@@ -512,6 +512,31 @@ at the time of a change, not current suite totals.
 
 ## Contact lookup and labels
 
+### Batch search targeting
+
+**Coverage**
+
+- `test_batch_filters.py` exercises the five batch commands with names, emails, phone suffixes,
+  company text, ID search, label filtering, AND combinations, and exact matching.
+- Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
+  Existing batch tests retain identifier ambiguity and account-only label coverage.
+- Mutation tests check preview-only runs, cancellation, subset selection, and `--apply` against
+  independently stored contacts. Filtering by one label and adding another affects only matches.
+- Case-only filter labels can be selected or cancelled; redirected runs report the filter option.
+  A missing filter label never creates it or falls back to account-label creation.
+- Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
+  ID lookup avoids the account scan. Read failures stop before field listing or writes.
+- Existing `list-contact` tests exercise the extracted shared search implementation and retain
+  the `--label` compatibility alias. Help tests cover all five command filter groups.
+
+**Regression evidence and limits**
+
+The initial 81 new cases failed against the implementation without batch filters. Temporarily
+bypassing the shared filter predicate caused 31 failures, including the label-target isolation
+case; the correct predicate was restored. Tests use the existing independently checked offline
+HTTP fixtures. No live Google reads or writes were performed for this change; API operations,
+scopes, and request shapes reuse the previously implemented contact search.
+
 ### Explicit contact filters
 
 `tests/test_contact_filters.py` covers explicit name, email, phone, company, and label filters;

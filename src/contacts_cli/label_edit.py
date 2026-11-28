@@ -78,9 +78,9 @@ def add_membership(api, person, group):
 def run_label_edit(args, api, confirm, heading):
     contact_number = 1
     if args.command == "add-label" and hasattr(args, "contact_identifiers"):
-        from .contact_resolution import resolve_contacts
+        from .contact_resolution import resolve_batch_contacts
 
-        resources = resolve_contacts(api, args.contact_identifiers)
+        resources = resolve_batch_contacts(api, args)
         if resources is None:
             emit("Cancelled; no changes made.")
             return 0

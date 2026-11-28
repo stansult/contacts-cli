@@ -93,6 +93,33 @@ def file_exclusions(paths):
     return addresses
 
 
+def add_contact_filters(command, *, label_alias=False):
+    group = command.add_argument_group("Find contacts")
+    group.add_argument(
+        "--search", help="Name text, complete email, phone suffix, contact ID, or URL"
+    )
+    for option, description in (
+        ("name", "Name contains text; --exact requires the complete name"),
+        ("email", "Complete email address, ignoring case"),
+        ("phone", "Phone suffix; --exact requires all base-number digits"),
+        ("company", "Company contains text; --exact requires the complete company"),
+    ):
+        group.add_argument(f"--{option}", help=description)
+    group.add_argument(
+        "--filter-label",
+        *(["--label"] if label_alias else []),
+        help="Find contacts with this existing label; never creates a label",
+    )
+    group.add_argument(
+        "--exact", action="store_true", help="Match complete names, phones, and companies"
+    )
+    if not label_alias:
+        command.description = (command.description or "") + (
+            "\nFind contacts using filters, or supply --contact/--contact-file; do not mix them."
+            "\nFilters combine with AND; --search combines only with --company/--filter-label."
+        )
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         description="Work with Google contacts.",
@@ -107,25 +134,9 @@ def parser() -> argparse.ArgumentParser:
         description="List every matching contact without selection or changes.\n"
         "Names contain the search text; phones end with the supplied digits.\n"
         "Use --exact for a complete name or phone number, and complete company.\n"
-        "Filters combine with AND. --search combines only with --company and --label.",
+        "Filters combine with AND. --search combines only with --company and --filter-label.",
     )
-    contact_listing.add_argument(
-        "--search",
-        help="Name text, complete email, phone number or suffix, contact ID, or URL",
-    )
-    for option, description in (
-        ("name", "Name contains text; --exact requires the complete name"),
-        ("email", "Complete email address, ignoring case"),
-        ("phone", "Phone number suffix; --exact requires all base-number digits"),
-        ("company", "Company contains text; --exact requires the complete company"),
-        ("label", "Complete existing contact label; case differences offer a choice"),
-    ):
-        contact_listing.add_argument(f"--{option}", help=description)
-    contact_listing.add_argument(
-        "--exact",
-        action="store_true",
-        help="Match the complete name or phone number (including country code), and company",
-    )
+    add_contact_filters(contact_listing, label_alias=True)
     creation = commands.add_parser(
         "add-contact",
         help="Preview or create new contacts",
@@ -266,7 +277,7 @@ def parser() -> argparse.ArgumentParser:
     listing = commands.add_parser(
         "list-email",
         help="List contacts' existing email entries",
-        description="List entries for one or several contacts. Multiple matches offer selection; "
+        description="List entries for one or several contacts. Ambiguous identifiers offer selection; "
         "missing contacts are skipped. No changes are made.",
     )
     listing.add_argument(
@@ -395,15 +406,16 @@ def parser() -> argparse.ArgumentParser:
         "--contact",
         action="append",
         help="Contact URL, ID, full name, email, or complete phone number; "
-        "repeatable; combines with --contact-file; omit both for account labels with counts",
+        "repeatable; combines with --contact-file",
     )
     label_listing.add_argument("--contact-file", type=Path, help="UTF-8 identifiers, one per line")
     label_listing.description = (
-        "List account labels with counts, or labels grouped by selected contact. "
-        "Multiple matches offer selection; missing contacts are skipped. No changes are made."
+        "Without identifiers or filters, list account labels with counts.\n"
+        "Otherwise list labels grouped by contact. "
+        "Ambiguous identifiers offer selection; missing contacts are skipped. No changes are made."
     )
     phone_commands[0].description += (
-        "\nList one or several contacts. Multiple matches offer selection; "
+        "\nList one or several contacts. Ambiguous identifiers offer selection; "
         "missing contacts are skipped. No changes are made."
     )
     label_commands = [label_listing]
@@ -421,7 +433,7 @@ def parser() -> argparse.ArgumentParser:
                 else (
                     "Add labels to saved contacts identified inline or in a file.\n"
                     "Choose among multiple matches; unmatched identifiers are skipped.\n"
-                    "Without contact inputs, create account labels.\n"
+                    "Without identifiers or filters, create account labels.\n"
                     "Contact-specific failures continue; "
                     "shared or uncertain failures stop the batch."
                 )
@@ -434,7 +446,7 @@ def parser() -> argparse.ArgumentParser:
             action="append" if action == "add" else SingleContact,
             help=(
                 "Contact identifier (repeatable; combines with --contact-file); "
-                "omit for account labels"
+                "omit identifiers and filters for account labels"
                 if action == "add"
                 else "Contact URL, ID, full name, email, or complete phone number"
             ),
@@ -529,6 +541,14 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the authorization URL without opening a browser",
     )
+    for batch_parser in (
+        listing,
+        phone_commands[0],
+        phone_commands[2],
+        label_listing,
+        label_commands[1],
+    ):
+        add_contact_filters(batch_parser)
     reference_sections = {
         contact_listing: "list-contact",
         creation: "add-contact",
@@ -1088,10 +1108,11 @@ def run_command(args):
             from .contact_resolution import contact_filters
 
             filters = contact_filters(
+                label=args.filter_label,
                 **{
                     key: getattr(args, key)
-                    for key in ("search", "name", "email", "phone", "company", "label", "exact")
-                }
+                    for key in ("search", "name", "email", "phone", "company", "exact")
+                },
             )
             api = connect_with_authorization(args.token, args.auth_timeout)
             if api is None:
@@ -1131,18 +1152,10 @@ def run_command(args):
 
             args.contact = load_identifiers(args.contact)[0]
             identifier_kind(args.contact)
-        if args.command in LIST_COMMANDS and (
-            args.command != "list-label"
-            or args.contact is not None
-            or args.contact_file is not None
-        ):
-            from .contact_resolution import load_batch_identifiers
+        from .contact_resolution import BATCH_COMMANDS, prepare_batch_targets
 
-            args.contact_identifiers = load_batch_identifiers(args.contact, args.contact_file)
-        if args.command == "format-phone":
-            from .contact_resolution import load_batch_identifiers
-
-            args.contact_identifiers = load_batch_identifiers(args.contact, args.contact_file)
+        if args.command in BATCH_COMMANDS:
+            prepare_batch_targets(args)
         if args.command == "add-custom-field":
             for number, (key, value) in enumerate(args.field, 1):
                 text_value(key, f"--field #{number} key")
@@ -1152,12 +1165,6 @@ def run_command(args):
             if args.value is not None:
                 text_value(args.value, "--value")
         elif args.command in {"add-label", "remove-label"}:
-            if args.command == "add-label" and (
-                args.contact is not None or args.contact_file is not None
-            ):
-                from .contact_resolution import load_batch_identifiers
-
-                args.contact_identifiers = load_batch_identifiers(args.contact, args.contact_file)
             for number, label in enumerate(args.label, 1):
                 text_value(label, f"--label #{number}")
         elif args.command == "duplicate":

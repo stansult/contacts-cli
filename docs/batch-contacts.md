@@ -3,8 +3,9 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `list-email`, `list-phone`, and `list-label` use this contract. Without contact inputs,
-`add-label` creates account labels and `list-label` lists account labels with contact counts.
+`add-label`, `list-email`, `list-phone`, and `list-label` use this contract. Without contact
+identifiers or search filters, `add-label` creates account labels and `list-label` lists account
+labels with contact counts.
 Other commands remain single-contact commands unless their help explicitly says otherwise.
 
 ## Inputs and matching
@@ -22,6 +23,41 @@ Other commands remain single-contact commands unless their help explicitly says 
   [contact identifiers](command-reference.md#contact-identifiers). Do not guess countries.
 - Read matching fields once when names, emails, or phones need resolution. ID-only inputs avoid
   that scan; each target is still read before its preview.
+
+## Search instead of identifiers
+
+The five commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+`--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
+these modes is an error before account access. `--exact` alone is not a search.
+
+Matching follows [list-contact](command-reference.md#search-options): partial names and companies,
+phone suffixes, complete emails, and complete existing label names. Filters combine with AND.
+`--search` combines only with `--company` and `--filter-label`. It does not search company fields.
+Each filter takes one value. No country is inferred; `--exact` requires complete names, companies,
+and phone base numbers. Identifier mode retains its complete-name/phone matching.
+
+`--filter-label` finds contacts already carrying a label. In `add-label`, `--label` specifies what
+label to add. Filter spelling choices never create a label; a missing filter label produces zero
+contacts. In redirected runs, case-only label matches require exact spelling even with `--apply`.
+
+```sh
+./contacts-cli add-label --filter-label Recruiter --label Follow-up
+./contacts-cli format-phone --company Example
+./contacts-cli list-email --name Jane --filter-label Recruiter
+```
+
+Search results are sorted by contact description and ID and receive stable contact numbers.
+Multiple results are intentional targets, not ambiguous identifiers. There is no separate contact
+selection prompt: read-only commands list every match; `add-label` selects contacts in its existing
+preview; `format-phone` selects phone changes grouped by contact. `--apply` processes all proposed
+changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
+choices, final approval, concurrency protection, and verification still apply.
+
+Zero matches finish successfully with no changes and never fall back to account-label mode.
+`add-label` and `list-label` use account-only mode only when no identifiers or filters are supplied.
+Search reads matching fields once across all pages, including memberships when filtering by label;
+ID/URL searches avoid the account scan. Commands then read full target details as before. Read
+failures stop before mutations. No new Google operation or authorization scope is required.
 
 ## Ambiguity and missing contacts
 
@@ -89,8 +125,8 @@ a failed verification read leaves the write uncertain and stops.
 
 `list-email`, `list-phone`, and `list-label` share input validation, complete-identifier matching,
 ambiguity selection, deduplication, and missing-contact skipping. `list-email` and `list-phone`
-require contact inputs. Supplying an empty `--contact-file` to `list-label` is an input error,
-not a request to list account labels.
+require identifiers or search filters. Supplying an empty `--contact-file` to `list-label` is an
+input error, not a request to list account labels.
 
 There is no change preview, final confirmation, or `--apply`. After resolving all identifiers,
 read each distinct contact once and display its entries. Multiple resolved contacts have separate
@@ -99,8 +135,8 @@ each contact; duplicate references stay within that contact. These numbers are i
 a second selection prompt. A single resolved contact retains the ordinary unnumbered heading.
 
 Empty email, phone, and label lists show zero entries or labels. For contact-specific `list-label`,
-read the paginated label names once and reuse them throughout the run; do not show account-wide
-contact counts on these lists.
+read the paginated label names once for display and reuse them across contacts (label filtering
+separately resolves its label); do not show account-wide contact counts on these lists.
 
 Explicitly missing contacts are skipped. Other read failures, including incomplete data, stop
 the listing with exit status 1; interruption returns 130. Results already displayed remain visible,

@@ -6,7 +6,7 @@ from copy import deepcopy
 import phonenumbers
 
 from .contact_matches import phone_key
-from .contact_resolution import describe_contact, resolve_contacts
+from .contact_resolution import describe_contact, resolve_batch_contacts
 from .core import field_update_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .output import emit, emit_list
@@ -80,7 +80,7 @@ def plan_rows(plan, selected):
 
 
 def run_format_contacts(args, api, confirm):
-    resources = resolve_contacts(api, args.contact_identifiers)
+    resources = resolve_batch_contacts(api, args)
     if resources is None:
         emit("Cancelled; no changes made.")
         return 0

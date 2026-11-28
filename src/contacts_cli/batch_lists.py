@@ -1,6 +1,6 @@
 """Read-only batch field listings with shared contact resolution and outcome reporting."""
 
-from .contact_resolution import read_resolved_contact, resolve_contacts
+from .contact_resolution import read_resolved_contact, resolve_batch_contacts
 from .core import CONTACT_FIELDS
 from .errors import SyncError
 from .label_data import contact_groups, memberships
@@ -12,7 +12,7 @@ LIST_COMMANDS = {"list-email", "list-phone", "list-label"}
 
 
 def run_field_lists(args, api, heading):
-    resources = resolve_contacts(api, args.contact_identifiers)
+    resources = resolve_batch_contacts(api, args)
     if resources is None:
         emit("Cancelled; no changes made.")
         return 0

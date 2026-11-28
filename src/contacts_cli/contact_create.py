@@ -34,12 +34,14 @@ class LabelChoiceCancelled(Exception):
     """The user declined label resolution before any writes."""
 
 
-def choose_label(name, similar, *, allow_create=True, on_contact=None, create_only=False):
+def choose_label(
+    name, similar, *, allow_create=True, on_contact=None, create_only=False, option="--label"
+):
     if not all(stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)):
         spellings = ", ".join(repr(label) for label in similar)
         raise SyncError(
             f"Label {name!r} differs only by case from {spellings}. "
-            "Use an exact existing spelling with --label, or run interactively to choose. "
+            f"Use an exact existing spelling with {option}, or run interactively to choose. "
             "--apply does not resolve label choices; no changes made."
         )
     if create_only:
@@ -100,7 +102,9 @@ def choose_label(name, similar, *, allow_create=True, on_contact=None, create_on
         emit(f"Enter a number from 1 to {len(options)}, or q to cancel.", file=sys.stderr)
 
 
-def resolve_labels(api, names, *, allow_create=True, memberships=None, create_only=False):
+def resolve_labels(
+    api, names, *, allow_create=True, memberships=None, create_only=False, option="--label"
+):
     names = list(dict.fromkeys(names))
     if not names:
         return {}, []
@@ -143,7 +147,11 @@ def resolve_labels(api, names, *, allow_create=True, memberships=None, create_on
                     )
                 else:
                     selected = choose_label(
-                        name, similar, allow_create=allow_create, create_only=create_only
+                        name,
+                        similar,
+                        allow_create=allow_create,
+                        create_only=create_only,
+                        option=option,
                     )
                 if selected != name:
                     candidates = [

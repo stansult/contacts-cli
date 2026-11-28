@@ -26,7 +26,7 @@ Later commands reuse the saved authorization. Local file validation needs no Goo
 - Replace the example values below with your own. `--contact` accepts a Google Contacts URL such
   as `https://contacts.google.com/person/c123456789` or its bare ID, `c123456789`.
   Contact lookup also accepts a full name, email, or complete phone number through
-  `--contact`. Multiple matches require selection; partial lookup remains in `list-contact`.
+  `--contact`. Multiple matches require selection; partial lookup uses search filters instead.
   See [contact identifiers](docs/command-reference.md#contact-identifiers).
 - Commands that change contacts or labels show a preview and ask for confirmation. With multiple
   choices, contact creation, sender-sync, email edits, custom-field edits, and label removal offer
@@ -47,18 +47,29 @@ Later commands reuse the saved authorization. Local file validation needs no Goo
 ./contacts-cli list-contact --search 'Jane Doe' --exact
 ./contacts-cli list-contact --search 'jane@example.com'
 ./contacts-cli list-contact --search '2025550142'
-./contacts-cli list-contact --name 'Jane' --company 'Example' --label Recruiter
+./contacts-cli list-contact --name 'Jane' --company 'Example' --filter-label Recruiter
 ```
 
 Shows all matches with names, IDs, companies, emails, and phones. Names contain the search text,
 ignoring case and extra spaces. Phones match numbers ending in the supplied digits, ignoring
 formatting. Use `--exact` for a complete name or phone number, including its country code.
 Emails match completely; IDs and Google Contacts URLs also work. For explicit fields, use
-`--name`, `--email`, `--phone`, `--company`, or `--label`. Different filters combine with AND.
+`--name`, `--email`, `--phone`, `--company`, or `--filter-label`. Different filters combine with AND.
 Company matching is partial unless `--exact` is supplied; labels match complete names, with a
 choice for case differences. `--search` can combine with company and label filters, but not with
 name, email, or phone filters. Generic search does not search company fields.
 No contact selection or changes. See [matching rules](docs/command-reference.md#list-contact).
+
+Batch commands `add-label`, `format-phone`, `list-email`, `list-phone`, and `list-label` also
+accept these search filters instead of `--contact`/`--contact-file`. For example:
+
+```sh
+./contacts-cli add-label --filter-label Recruiter --label Follow-up
+./contacts-cli list-email --company Example
+```
+
+`--filter-label` finds contacts; `--label` names the label to add. See the
+[batch search rules](docs/batch-contacts.md#search-instead-of-identifiers).
 
 ## Add contacts
 

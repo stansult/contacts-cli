@@ -119,7 +119,8 @@ def contact_filters(
     for key, value in values.items():
         if value is not None:
             if not value.strip() or any(ord(c) < 32 or ord(c) == 127 for c in value):
-                raise SyncError(f"--{key}: supply nonempty text without control characters.")
+                option = "filter-label" if key == "label" else key
+                raise SyncError(f"--{option}: supply nonempty text without control characters.")
             values[key] = value.strip()
     criteria = []
     for key, value in values.items():
@@ -325,3 +326,42 @@ def load_batch_identifiers(contacts=None, file=None):
         if value not in result:
             result.append(value)
     return result
+
+
+BATCH_COMMANDS = {"add-label", "format-phone", "list-email", "list-phone", "list-label"}
+FILTER_KEYS = ("search", "name", "email", "phone", "company")
+
+
+def prepare_batch_targets(args):
+    """Validate identifier/search modes before authorization; preserve account-only mode."""
+    values = {key: getattr(args, key, None) for key in FILTER_KEYS}
+    values["label"] = getattr(args, "filter_label", None)
+    exact = getattr(args, "exact", False)
+    searching = exact or any(value is not None for value in values.values())
+    explicit = args.contact is not None or args.contact_file is not None
+    if searching:
+        if explicit:
+            raise SyncError(
+                "Contact search filters cannot be combined with --contact or --contact-file."
+            )
+        args.contact_filters = contact_filters(**values, exact=exact)
+        args.contact_identifiers = []
+    elif explicit or args.command not in {"add-label", "list-label"}:
+        args.contact_identifiers = load_batch_identifiers(args.contact, args.contact_file)
+
+
+def resolve_batch_contacts(api, args):
+    """Search matches are intentional targets, not ambiguous individual identifiers."""
+    filters = getattr(args, "contact_filters", None)
+    if filters is None:
+        return resolve_contacts(api, args.contact_identifiers)
+    from .contact_search import find_contacts
+
+    people = find_contacts(api, filters)
+    resources = {person["resourceName"]: number for number, person in enumerate(people, 1)}
+    emit_list(
+        "Matching contacts",
+        ((resources[person["resourceName"]], describe_contact(person)) for person in people),
+        unit=("contact", "contacts"),
+    )
+    return resources

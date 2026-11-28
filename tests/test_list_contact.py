@@ -60,7 +60,7 @@ def test_plural_multiple_matches_no_prompt(api, server, monkeypatch, capsys):
 def test_id_avoids_account_scan(api, server, monkeypatch):
     _, _, baseline = setup(api, server, monkeypatch)
     monkeypatch.setattr(
-        "contacts_cli.contact_listing.read_match_contacts",
+        "contacts_cli.contact_search.read_match_contacts",
         lambda *a: pytest.fail("ID lookup must not scan the account"),
     )
     assert cli.main(["list-contact", "--search", "c123"]) == 0
@@ -79,7 +79,7 @@ def test_read_failure_does_not_show_empty_success(api, server, monkeypatch, caps
     def fail(*a):
         raise SyncError("Read failed")
 
-    monkeypatch.setattr("contacts_cli.contact_listing.read_match_contacts", fail)
+    monkeypatch.setattr("contacts_cli.contact_search.read_match_contacts", fail)
     assert cli.main(["list-contact", "--search", "Jane Example"]) == 1
     assert "Matching contacts:" not in capsys.readouterr().out
     assert server.writes == baseline

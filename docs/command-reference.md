@@ -66,8 +66,8 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. Company and label filters and partial lookup
-remain in `list-contact`.
+the command reads full target details as usual. The five batch commands also accept
+[search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
 ./contacts-cli list-email --contact 'Jane Example'
@@ -162,19 +162,19 @@ help uses the singular form. Each filter accepts one value.
 | `--email` | Complete email, ignoring case | Unchanged |
 | `--phone` | Base-number suffix, ignoring formatting | Complete base number |
 | `--company` | Any company name contains text, ignoring case and extra whitespace | Complete company name |
-| `--label` | Complete existing user-label name | Unchanged |
+| `--filter-label` | Complete existing user-label name | Unchanged |
 
-Different filters combine with AND. `--search` may combine with `--company` and `--label`,
+Different filters combine with AND. `--search` may combine with `--company` and `--filter-label`,
 but not with `--name`, `--email`, or `--phone`. Use explicit filters to combine those fields.
 Empty values, invalid explicit emails/phones, and incompatible combinations fail before authorization.
 Wildcards are not supported; `*` in name/company text is literal.
 
 ```sh
 ./contacts-cli list-contact --name Jane --company Example
-./contacts-cli list-contact --email jane@example.com --label Recruiter
+./contacts-cli list-contact --email jane@example.com --filter-label Recruiter
 ./contacts-cli list-contact --phone 2025550142 --company Example
-./contacts-cli list-contact --label Recruiter
-./contacts-cli list-contact --search Jane --label Recruiter
+./contacts-cli list-contact --filter-label Recruiter
+./contacts-cli list-contact --search Jane --filter-label Recruiter
 ./contacts-cli list-contact --company 'Example Ltd' --exact
 ```
 
@@ -182,6 +182,9 @@ Wildcards are not supported; `*` in name/company text is literal.
 `--search Josh` finds `Josh`, `Josh Smith`, and `Joshua`; `--name 123` explicitly searches names
 rather than interpreting the digits as a phone suffix. `--exact` affects every supplied name,
 phone, and company criterion.
+
+`list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
+The five batch commands use `--filter-label`; `add-label --label` names the label to add.
 
 ### Label filtering
 
@@ -194,7 +197,7 @@ Label choices only resolve the filter; they never add or remove labels.
 
 Email, ID, and URL searches reuse the [contact lookup rules](#contact-matching-rules) in both modes.
 Emails match completely, ignoring case. Other commands retain their existing matching behavior;
-partial names and phone suffixes apply only to `list-contact`.
+partial names and phone suffixes also apply to batch search filters, but not `--contact` identifiers.
 
 ### Phone matching
 
@@ -650,12 +653,15 @@ Sources: [Gmail listing contract](https://developers.google.com/workspace/gmail/
 
 ## List-email
 
+Supports [batch search filters](batch-contacts.md#search-instead-of-identifiers) as an
+alternative to contact identifiers.
+
 ```sh
 ./contacts-cli list-email --contact 'c123456789'
 ```
 
 Repeat `--contact` and optionally combine it with `--contact-file contacts.txt` to list several
-contacts. At least one contact input is required. The [read-only batch rules](batch-contacts.md#read-only-field-listings)
+contacts. Supply identifiers or search filters. The [read-only batch rules](batch-contacts.md#read-only-field-listings)
 cover ambiguity choices, skipped contacts, numbering, and incomplete results.
 
 Reads each contact once and lists every existing email entry in its stored order, with a total,
@@ -867,14 +873,17 @@ display name remains visible. This affects presentation only; saved contact data
 
 ## List-phone and remove-phone
 
+`list-phone` supports [batch search filters](batch-contacts.md#search-instead-of-identifiers) as an
+alternative to contact identifiers.
+
 ```sh
 ./contacts-cli list-phone --contact c123456789
 ./contacts-cli remove-phone --contact c123456789 --duplicates
 ./contacts-cli remove-phone --contact c123456789 --duplicates --apply
 ```
 
-`list-phone` accepts repeated `--contact`, a `--contact-file`, or both; at least one contact input
-is required. See the [read-only batch rules](batch-contacts.md#read-only-field-listings).
+`list-phone` requires identifiers (repeated `--contact`, a `--contact-file`, or both) or search
+filters. See the [read-only batch rules](batch-contacts.md#read-only-field-listings).
 `remove-phone` requires one [contact identifier](#contact-identifiers). Silent plural aliases `list-phones` and
 `remove-phones` are accepted. `remove-phone` currently requires `--duplicates`; removal by
 number, patterns, and input files is not supported. There is no `add-phone` command yet.
@@ -916,6 +925,9 @@ Generated canonical forms and translated labels may change without a verificatio
 Verification failures report an unverified update; they do not retry the write.
 
 ## Format-phone
+
+Supports [batch search filters](batch-contacts.md#search-instead-of-identifiers) as an
+alternative to contact identifiers.
 
 ```sh
 ./contacts-cli format-phone --contact c123456789
@@ -972,12 +984,15 @@ response/readback verification as [phone removal](#list-phone-and-remove-phone).
 
 ## List-label
 
+Supports [batch search filters](batch-contacts.md#search-instead-of-identifiers) as an
+alternative to contact identifiers.
+
 ```sh
 ./contacts-cli list-label
 ./contacts-cli list-label --contact c123456789
 ```
 
-Without `--contact` or `--contact-file`, lists all account user labels with their total contact
+Without identifiers or search filters, lists all account user labels with their total contact
 counts, including `0 contacts` for empty labels. Counts come from the same paginated label request, without
 reading individual contacts. If a returned count is malformed, the row says `count unavailable`.
 Repeat `--contact` and optionally combine it with `--contact-file` to list labels grouped by contact.
@@ -990,6 +1005,9 @@ alias `list-labels` is accepted. Global options work before or after the command
 
 ## Add-label
 
+Supports [batch search filters](batch-contacts.md#search-instead-of-identifiers) as an
+alternative to contact identifiers.
+
 ```sh
 ./contacts-cli add-label --label Recruiter --label Follow-up
 ./contacts-cli add-label --contact c123456789 --label Recruiter --label Follow-up
@@ -997,8 +1015,8 @@ alias `list-labels` is accepted. Global options work before or after the command
 
 ### Creating account labels
 
-Without either contact option, creates account labels without reading or editing any contact. Existing
-labels appear under `Already exists`; only missing labels are proposed for creation. If all
+Without contact identifiers or search filters, creates account labels without reading or editing
+any contact. Existing labels appear under `Already exists`; only missing labels are proposed for creation. If all
 requested labels exist, no changes are made. Confirmation asks only about creation; `--apply`
 creates all missing labels. Each creation is independently verified. On failure or interruption,
 creation stops, reports verified and unattempted counts, and leaves completed creations saved.

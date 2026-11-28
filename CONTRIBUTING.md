@@ -17,12 +17,15 @@ synchronized with the implementation.
 - `api.py` handles Google requests, conflict protection, and shared update verification;
   `auth.py` handles OAuth setup and token storage.
 - `contact_resolution.py` compiles reusable `ContactFilters` and evaluates AND matching without
-  prompts or writes. `list-contact` owns filter spelling choices and result presentation.
+  prompts or writes. `contact_search.py` shares filter spelling resolution and paginated search
+  execution across `list-contact` and batch commands; command modules own result presentation.
   `resolve_single_contact` reuses complete-identifier matching before single-target command
   dispatch; `resolve_contacts` supplies multiple-target lookup for labeling, phone formatting,
   and field listings. `batch_lists.py` shares read-only iteration and outcomes for email, phone,
   and label lists; existing field renderers preserve their display and duplicate conventions.
-  `load_batch_identifiers` combines repeatable inputs with shared file parsing. IDs bypass scans.
+  `load_batch_identifiers` combines repeatable inputs with shared file parsing.
+  `prepare_batch_targets` rejects mixed identifier/filter modes before authorization;
+  `resolve_batch_contacts` supplies stable targets through either mode. IDs bypass scans.
   Follow the [shared batch contract](docs/batch-contacts.md); it defines input ordering,
   selection, and failure handling.
   Command modules retain target reads, preview, write protection, and verification.
