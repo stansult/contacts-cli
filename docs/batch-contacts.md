@@ -3,7 +3,8 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `remove-label`, `list-email`, `list-phone`, and `list-label` use this contract.
+`add-label`, `remove-label`, `remove-email`, `list-email`, `list-phone`, and `list-label`
+use this contract.
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
 labels with contact counts.
 Other commands remain single-contact commands unless their help explicitly says otherwise.
@@ -26,7 +27,7 @@ Other commands remain single-contact commands unless their help explicitly says 
 
 ## Search instead of identifiers
 
-The six commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The seven commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
@@ -50,7 +51,8 @@ Search results are sorted by contact description and ID and receive stable conta
 Multiple results are intentional targets, not ambiguous identifiers. There is no separate contact
 selection prompt: read-only commands list every match; `add-label` selects contacts in its existing
 preview; `format-phone` selects phone changes grouped by contact; `remove-label` selects individual
-contact–label removals. `--apply` processes all proposed
+contact–label removals; `remove-email` selects individual stored email occurrences.
+`--apply` processes all proposed
 changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
 choices, final approval, concurrency protection, and verification still apply.
 
@@ -77,7 +79,7 @@ Resolve all inputs and prepare previews before writing. Assign contact numbers w
 encountered and preserve them across matching, unchanged, proposed, and selected lists.
 
 The command defines its selection unit: contacts for adding labels, contact–label pairs for
-removing labels, and phone entries for formatting.
+removing labels, stored email entries for removal, and phone entries for formatting.
 For commands selecting field changes, entry numbers must be unique across a batch. Prompts
 identify what the numbers select; contact headings are not field-entry choices. Filtering leaves gaps instead of renumbering.
 
@@ -178,3 +180,28 @@ already removed since preview, and verify other memberships remain. A refusal to
 last group is contact-specific: stop that contact and continue with the next. Shared label failures
 and uncertain writes stop the batch. Report earlier verified removals and unattempted labels when
 a contact partly succeeds. Completion totals distinguish saved removals from already-removed ones.
+
+## Batch email removal
+
+When `--duplicates` finds no duplicates in any checked contact, print one summary with the
+checked contact count and finish. Do not show a zero-removal preview, unchanged-contact list,
+or viewing menu. This applies to interactive and redirected output, including `--apply`.
+
+`remove-email` applies the same address/pattern inputs to each resolved contact, or uses
+`--duplicates` independently within each contact. Sharing an address across contacts is not a
+removal reason. Existing duplicate-survivor rules remain: first primary occurrence, otherwise
+first stored occurrence. Labels do not distinguish duplicate addresses.
+
+Read all contacts before writes and build plans using original stored occurrence indexes.
+Selectable numbers are unique across the batch and retained after subset selection. Each row
+identifies the entry and its contact; kept duplicates and unmatched requests are informational.
+Long lists use compact/full/page views. One remaining contact uses the existing single-contact
+layout. Validate the selected resulting email lists before final approval and saving.
+
+Save each selected contact once through the existing email-only guarded update. Reject stale
+previews rather than rebuilding them: duplicate positions may identify different entries after
+an edit. Verify the full remaining email list, retained primary choices, and other contact fields.
+Content mismatches are unverified contact-specific results; failed verification reads and uncertain
+writes stop the batch. Shared failure and interruption rules apply. Completion counts verified
+removals as stored entries, not distinct addresses, alongside contact outcomes and no-op/omitted
+contacts. No-op contacts receive no write. Removing every email leaves the contact intact.

@@ -91,3 +91,13 @@ Keep original matching entries and the replacement as structured update data. Th
 single-update confirmation use that same data to describe label addition/removal/replacement or
 duplicate consolidation. Do not serialize a dense before/after sentence and then parse it for
 confirmation. Selection still rebuilds only approved changes against the original snapshot.
+
+## Batch removal preserves occurrence identity
+
+Contact lookup is shared with other batch commands, but email plans remain contact-local.
+An address shared across contacts is not itself a duplicate. Keep selection tied to the original
+contact and stored occurrence index, and reject a changed preview before writing. Re-expanding
+patterns or reassigning duplicate positions after approval could remove an unapproved entry.
+Use the same planner, subset builder, and full-list verifier for one contact and many contacts.
+Batch result classification distinguishes a content mismatch from an uncertain write/readback,
+so only independent contact-specific failures allow processing to continue.

@@ -42,9 +42,10 @@ and a direct link to the detailed section below. A subcommand is required.
 ## Contact identifiers
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name, email, or complete
-phone number through `--contact`. This applies to `add-email`, `remove-email`, `remove-phone`,
+phone number through `--contact`. This applies to `add-email`, `remove-phone`,
 custom-field commands, `duplicate`, and `sender-sync`.
-`format-phone`, `add-label`, `remove-label`, `list-email`, `list-phone`, and `list-label` support
+`format-phone`, `add-label`, `remove-label`, `remove-email`, `list-email`, `list-phone`, and
+`list-label` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -66,7 +67,7 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. The six batch commands also accept
+the command reads full target details as usual. The seven batch commands also accept
 [search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
@@ -220,7 +221,7 @@ rather than interpreting the digits as a phone suffix. `--exact` affects every s
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The six batch commands use `--filter-label`; `add-label --label` names the label to add, while
+The seven batch commands use `--filter-label`; `add-label --label` names the label to add, while
 `remove-label --label` names labels to remove.
 
 ### Label filtering
@@ -711,7 +712,8 @@ editing commands.
 
 `add-email` accepts repeatable `--add 'address - Label'` and `--add-file PATH` options.
 `remove-email` accepts repeatable `--remove ADDRESS` and `--remove-file PATH` options.
-Both require `--contact`. Add-email also accepts `--from-url` instead of individual/file inputs.
+`add-email` requires one `--contact`; it also accepts `--from-url` instead of address/file inputs.
+`remove-email` accepts repeated `--contact`, `--contact-file`, or search filters.
 Remove-email also accepts `--duplicates` instead of individual/file inputs.
 Otherwise, at least one individual or file option is required. Use the same UTF-8 file
 format as exclusions: one address per line, optional ` - Label`, blank lines and whole-line `#`
@@ -721,6 +723,39 @@ Use a space on each side of the keyboard hyphen: `address@example.com - Label`.
 The same parser accepts spaced en/em dashes for compatibility with pasted preview output.
 Hyphens inside addresses and dashes within labels are preserved. This applies to inline
 add/remove inputs and addition, removal, and exclusion files.
+
+### Removing emails from multiple contacts
+
+When `--duplicates` finds no duplicates in any checked contact, print one summary with the
+checked contact count and finish. Do not show a zero-removal preview, unchanged-contact list,
+or viewing menu. This applies to interactive and redirected output, including `--apply`.
+
+Combine repeated `--contact` with `--contact-file`, or use shared search filters instead. Contact
+files contain one identifier per line; `--remove-file` contains addresses/patterns to remove.
+`--email` finds contacts by address; `--remove` identifies the email entries to remove.
+
+```sh
+./contacts-cli remove-email --contact c123456789 --contact c987654321 --duplicates
+./contacts-cli remove-email --contact-file contacts.txt --remove '*@example.com'
+./contacts-cli remove-email --company Example --filter-label Recruiter --duplicates
+```
+
+Resolve ambiguity before review; unmatched contacts are skipped. Each candidate is one stored
+email occurrence on one contact. Numbers are unique across the batch, retained for subsets,
+and accompanied by contact identity. Kept entries and not-found requests cannot be selected.
+Long lists offer full/page viewing. A single resolved contact keeps its existing preview layout.
+
+Choose all or individual numbers/ranges and confirm the email-entry and contact counts once.
+`--apply` selects all candidates; redirected runs otherwise only preview. Duplicate detection is
+within each contact, never across contacts. A shared address on different contacts remains unless
+explicit removal requests match it or extra occurrences exist within that contact.
+
+Read and plan all targets before writing; update each selected contact once. A contact changed
+since preview fails without rebuilding its selection. Other contact-specific failures and saved
+content mismatches can continue; connection, authorization, unrecovered quota, and uncertain writes
+stop the batch. Earlier changes remain saved. Completion reports entries removed and verified,
+contact outcomes, and contacts needing no changes or omitted from selection.
+See the [shared batch rules](batch-contacts.md#batch-email-removal).
 
 ### Removal patterns
 
@@ -846,7 +881,8 @@ rejections can retry; uncertain writes are never replayed.
 Both the response and an independent read verify the complete expected email list and labels.
 If the primary email is removed, Google may assign primary status to a remaining entry; this is
 allowed, while a surviving primary choice must be preserved. Failed verification reports an
-unverified update. These commands are not undo; [issue #5](https://github.com/stansult/contacts-cli/issues/5) tracks that separate enhancement.
+unverified update. Batch removal distinguishes content mismatches from failed verification reads
+as described above. These commands are not undo; [issue #5](https://github.com/stansult/contacts-cli/issues/5) tracks that separate enhancement.
 
 ### Webpage email input
 

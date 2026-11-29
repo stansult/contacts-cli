@@ -182,6 +182,17 @@ This keeps the primary entry for each address, or the first stored entry when no
 Review the extra entries and select which to remove; differing labels still count as duplicates.
 Unique addresses remain unchanged. `--apply` removes all proposed extra entries.
 
+For multiple contacts, combine repeated `--contact` with `--contact-file`, or use search filters:
+
+```sh
+./contacts-cli remove-email --company Example --duplicates
+./contacts-cli remove-email --contact-file contacts.txt --remove '*@example.com'
+```
+
+Choose individual email entries across the contacts and confirm once. Duplicate detection stays
+within each contact; an address shared by different contacts is not removed for that reason.
+`--email` finds contacts, while `--remove` specifies email entries to remove.
+
 For a webpage, use `--from-url` instead of address/file options:
 
 ```sh

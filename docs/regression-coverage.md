@@ -516,7 +516,7 @@ at the time of a change, not current suite totals.
 
 **Coverage**
 
-- `test_batch_filters.py` exercises the six batch commands with names, emails, phone suffixes,
+- `test_batch_filters.py` exercises the seven batch commands with names, emails, phone suffixes,
   company text, ID search, label filtering, AND combinations, and exact matching.
 - Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
   Existing batch tests retain identifier ambiguity and account-only label coverage.
@@ -527,7 +527,7 @@ at the time of a change, not current suite totals.
 - Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
   ID lookup avoids the account scan. Read failures stop before field listing or writes.
 - Existing `list-contact` tests exercise the extracted shared search implementation and retain
-  the `--label` compatibility alias. Help tests cover all six command filter groups.
+  the `--label` compatibility alias. Help tests cover all seven command filter groups.
 
 **Regression evidence and limits**
 
@@ -1655,9 +1655,9 @@ validation now accepts either inline identifiers or a file instead of requiring 
 
 ### Repeated targets on single-contact commands
 
-`tests/test_contact_argument.py` checks all seven single-contact commands: repeating `--contact`
+`tests/test_contact_argument.py` checks all six single-contact commands: repeating `--contact`
 with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the six
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the seven
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
 
@@ -1741,3 +1741,27 @@ shared search modes and validation before authorization.
 The first five batch regression cases failed against the previous single-contact implementation.
 Existing single-contact lookup expectations now reflect removal's batch skip semantics; label
 addition tests still cover the shared writer's original behavior.
+
+## Multiple-contact email removal
+
+`tests/test_batch_remove_email.py` exercises repeated/file targets, deduplication, shared search,
+address and wildcard removal, and duplicate-only mode. It checks per-contact survivor choices,
+identical occurrences, selecting a primary entry, differing labels, shared addresses across
+contacts, dot/plus distinctions, empty resulting lists, and untouched contact fields.
+
+Selection tests cover subsets, returning to selection, cancellation, kept-entry rejection,
+compact/full/page views, and hidden entry numbers. Ambiguity remains unresolved by `--apply`.
+Missing requests are grouped by contact; invalid inputs fail before account access.
+
+Failure tests exercise the actual guarded writer with stale previews, content mismatches,
+verification-read failure, interruption after a write, explicit rejection, and uncertain outcomes.
+No writes occur after incomplete preview reads. Patterns are not re-expanded after preview.
+The existing independent HTTP fixture contract verifies field replacement and etag enforcement.
+
+The initial three regression cases failed against the prior single-contact implementation.
+Shared filter and argument tests now include email removal; existing single-contact email tests
+continue to cover the planner, survivor rules, and verification.
+
+The batch duplicate all-clear regression uses twelve contacts and fails on any input request.
+It checks summary-only output without a contact list or viewing menu, both interactively and
+redirected, with and without `--apply`. All four cases failed before the summary-only change.

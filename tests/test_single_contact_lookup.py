@@ -48,11 +48,26 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
     monkeypatch.setattr(api, "get_contact", lambda *a: pytest.fail("command read"))
     assert cli.main([command, "--contact", "Missing Person", *options]) == (
         0
-        if command in {"format-phone", "list-email", "list-phone", "list-label", "remove-label"}
+        if command
+        in {
+            "format-phone",
+            "list-email",
+            "list-phone",
+            "list-label",
+            "remove-label",
+            "remove-email",
+        }
         else 1
     )
     output = capsys.readouterr()
-    if command in {"format-phone", "list-email", "list-phone", "list-label", "remove-label"}:
+    if command in {
+        "format-phone",
+        "list-email",
+        "list-phone",
+        "list-label",
+        "remove-label",
+        "remove-email",
+    }:
         assert "Unmatched inputs" in output.out
     else:
         assert "No saved contact matches" in output.err

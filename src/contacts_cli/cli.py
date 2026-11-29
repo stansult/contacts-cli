@@ -295,7 +295,9 @@ def parser() -> argparse.ArgumentParser:
             f"{action}-email",
             help=f"{action.title()} contact email entries",
             description=(
-                "Select individual matching email entries, including duplicates. "
+                "Remove individual email entries from one or several contacts. "
+                "--duplicates finds extra occurrences within each contact. "
+                "--email finds contacts; --remove selects entries to remove. "
                 "--apply removes all proposed entries."
                 if action == "remove"
                 else None
@@ -303,10 +305,15 @@ def parser() -> argparse.ArgumentParser:
         )
         command.add_argument(
             "--contact",
-            action=SingleContact,
-            required=True,
-            help="Contact URL, ID, full name, email, or complete phone number",
+            action="append" if action == "remove" else SingleContact,
+            required=action == "add",
+            help="Contact URL, ID, full name, email, or complete phone number"
+            + (" (repeatable; combines with --contact-file)" if action == "remove" else ""),
         )
+        if action == "remove":
+            command.add_argument(
+                "--contact-file", type=Path, help="UTF-8 contact identifiers, one per line"
+            )
         inputs = command.add_argument_group("Email inputs (at least one required)")
         if action == "remove":
             inputs.add_argument(
@@ -549,6 +556,7 @@ def parser() -> argparse.ArgumentParser:
         label_listing,
         label_commands[1],
         label_commands[2],
+        editing[1],
     ):
         add_contact_filters(batch_parser)
     reference_sections = {
@@ -824,9 +832,10 @@ def run(args, api) -> int:
     return 0
 
 
-def run_email_edit(args, api):
-    emit("Reading contact…", file=sys.stderr)
-    person = api.get_contact(contact_resource(args.contact))
+def run_email_edit(args, api, person=None):
+    if person is None:
+        emit("Reading contact…", file=sys.stderr)
+        person = api.get_contact(contact_resource(args.contact))
     emit(contact_heading(person) + "\n", primary=False)
     existing = person.get("emailAddresses", [])
     emit(f"Existing email entries: {len(existing)}", primary=False)
@@ -1154,6 +1163,7 @@ def run_command(args):
         if args.contact is not None and args.command not in {
             "add-label",
             "remove-label",
+            "remove-email",
             "format-phone",
             *LIST_COMMANDS,
         }:
@@ -1241,6 +1251,10 @@ def run_command(args):
         api.write_started = False
         if args.command in LIST_COMMANDS and hasattr(args, "contact_identifiers"):
             return run_field_lists(args, api, contact_heading)
+        if args.command == "remove-email":
+            from .batch_email_removal import run_remove_contacts
+
+            return run_remove_contacts(args, api, run_email_edit)
         if args.command == "format-phone":
             from .phone_format import run_format_contacts
 
@@ -1248,6 +1262,7 @@ def run_command(args):
         if args.contact is not None and args.command not in {
             "add-label",
             "remove-label",
+            "remove-email",
             "format-phone",
             *LIST_COMMANDS,
         }:
