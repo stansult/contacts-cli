@@ -3,7 +3,7 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `remove-label`, `remove-email`, `remove-phone`, `remove-custom-field`, `list-email`,
+`add-label`, `remove-label`, `add-custom-field`, `remove-email`, `remove-phone`, `remove-custom-field`, `list-email`,
 `list-phone`, and `list-label`
 use this contract.
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
@@ -28,7 +28,7 @@ Other commands remain single-contact commands unless their help explicitly says 
 
 ## Search instead of identifiers
 
-The nine commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The ten commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
@@ -53,7 +53,8 @@ Multiple results are intentional targets, not ambiguous identifiers. There is no
 selection prompt: read-only commands list every match; `add-label` selects contacts in its existing
 preview; `format-phone` selects phone changes grouped by contact; `remove-label` selects individual
 contact–label removals; `remove-email` and `remove-phone` select individual stored occurrences;
-`remove-custom-field` selects exact key/value pairs within a contact.
+`remove-custom-field` selects exact key/value pairs within a contact;
+`add-custom-field` selects individual contact–pair additions.
 `--apply` processes all proposed
 changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
 choices, final approval, concurrency protection, and verification still apply.
@@ -250,3 +251,30 @@ Save each selected contact once through the guarded `userDefined` update. Reject
 rather than recalculating matches. Verify retained values, order, metadata, and unrelated fields.
 Follow the shared contact-specific/uncertain-write failure rules; completed changes remain saved.
 Report removed entry counts, contact outcomes, and contacts unchanged or not selected.
+
+## Batch custom-field addition
+
+`add-custom-field` accepts repeated identifiers, a contact file, or shared search filters.
+Each supplied `--field KEY VALUE` is proposed for every resolved contact. Deduplicate identical
+input pairs in their supplied order. Skip exact pairs already present without consolidating
+stored duplicates; case variants and different values under the same key are separate additions.
+No existing custom-field value is replaced.
+
+Each selectable number identifies a contact and one new pair. Select all or numbers/ranges,
+then confirm the entry and contact counts once. Preserve original numbers in subset previews,
+and offer compact/full/page views for long lists. Similar existing pairs are informational,
+use separate nonselectable numbers, and remain unchanged. A single resolved contact retains
+its existing layout. If every requested pair already exists on all checked contacts, print
+one summary and finish without lists or a viewing menu.
+
+Validate all inputs before account access and all projected updates before approval or writing.
+Read every target preview first. Append only selected new pairs in input order, retaining the
+existing entries' order and metadata. Save selected contacts in resolved order, once per contact.
+`--apply` selects all additions but never resolves ambiguous identifiers; redirected runs otherwise
+only preview. Do not show existing or remaining custom-field counts.
+
+Addition and removal share target reads, guarded `userDefined` updates, verification, and batch
+outcomes. Reject stale previews without rebuilding them. Follow the shared continuation and
+uncertain-write rules. Report added entry counts, contact outcomes, and unchanged/unselected
+contacts. Adding different data to different contacts requires separate inputs/commands; there
+is no contact-specific field mapping file in this command.

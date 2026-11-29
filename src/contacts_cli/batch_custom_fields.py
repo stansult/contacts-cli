@@ -1,4 +1,4 @@
-"""Select exact custom-field pairs across contacts, preserving case-variant groups."""
+"""Shared batch custom-field reads, guarded saving, and removal review."""
 
 import sys
 
@@ -18,20 +18,20 @@ from .progress import StageProgress
 from .selection import review_selection
 
 
-def run_remove_fields(args, api, confirm, heading):
+def read_people(args, api, action):
     resources = resolve_batch_contacts(api, args, show_matches=False)
     if resources is None:
         emit("Cancelled; no changes made.")
-        return 0
+        return None
     if not resources:
         emit("No contacts selected; no changes made.")
-        return 0
+        return None
     people = {}
     with StageProgress() as progress:
         progress.start(
             "Reading contact"
             if len(resources) == 1
-            else "Reading contacts for custom field removal"
+            else f"Reading contacts for custom field {action}"
         )
         for resource, number in resources.items():
             person = read_resolved_contact(api, resource, CONTACT_FIELDS)
@@ -39,6 +39,13 @@ def run_remove_fields(args, api, confirm, heading):
                 people[number] = person
     if not people:
         emit("No contacts selected; no changes made.")
+        return None
+    return people
+
+
+def run_remove_fields(args, api, confirm, heading):
+    people = read_people(args, api, "removal")
+    if not people:
         return 0
     if len(people) == 1:
         person = next(iter(people.values()))
@@ -151,19 +158,19 @@ def run_remove_fields(args, api, confirm, heading):
             emit("Cancelled; no changes made.")
             return 0
     matched = {item[0] for item in choices.values()}
-    return save_removals(
+    return save_changes(
         api, plans, unchanged=len(people) - len(matched), unselected=len(matched) - len(plans)
     )
 
 
-def save_removals(api, plans, *, unchanged, unselected):
-    verified = failed = unverified = attempted = removed = 0
+def save_changes(api, plans, *, unchanged, unselected, remove=True):
+    progress = "Removing custom fields from" if remove else "Adding custom fields to"
+    completed = "Removed" if remove else "Added"
+    verified = failed = unverified = attempted = changed = 0
     status = 0
     for position, (number, (person, expected, body, count)) in enumerate(plans.items(), 1):
         attempted += 1
-        emit(
-            f"Removing custom fields from contact {position} of {len(plans)}: {describe_contact(person)}…"
-        )
+        emit(f"{progress} contact {position} of {len(plans)}: {describe_contact(person)}…")
         api.write_started = False
 
         def verify(saved, person=person, expected=expected):
@@ -192,8 +199,10 @@ def save_removals(api, plans, *, unchanged, unselected):
             break
         else:
             verified += 1
-            removed += count
-    emit(f"Removed and verified {removed} custom field {'entry' if removed == 1 else 'entries'}.")
+            changed += count
+    emit(
+        f"{completed} and verified {changed} custom field {'entry' if changed == 1 else 'entries'}."
+    )
     emit(
         f"Contacts: {verified} verified; {failed} failed; {unverified} unverified; "
         f"{len(plans) - attempted} not attempted."

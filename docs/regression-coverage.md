@@ -516,7 +516,7 @@ at the time of a change, not current suite totals.
 
 **Coverage**
 
-- `test_batch_filters.py` exercises the nine batch commands with names, emails, phone suffixes,
+- `test_batch_filters.py` exercises the ten batch commands with names, emails, phone suffixes,
   company text, ID search, label filtering, AND combinations, and exact matching.
 - Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
   Existing batch tests retain identifier ambiguity and account-only label coverage.
@@ -527,7 +527,7 @@ at the time of a change, not current suite totals.
 - Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
   ID lookup avoids the account scan. Read failures stop before field listing or writes.
 - Existing `list-contact` tests exercise the extracted shared search implementation and retain
-  the `--label` compatibility alias. Help tests cover all nine command filter groups.
+  the `--label` compatibility alias. Help tests cover all ten command filter groups.
 
 **Regression evidence and limits**
 
@@ -1655,9 +1655,9 @@ validation now accepts either inline identifiers or a file instead of requiring 
 
 ### Repeated targets on single-contact commands
 
-`tests/test_contact_argument.py` checks all four single-contact commands: repeating `--contact`
+`tests/test_contact_argument.py` checks all three single-contact commands: repeating `--contact`
 with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the nine
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the ten
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
 
@@ -1810,3 +1810,26 @@ an incorrect result was reported as verified. The correct verifier was restored 
 
 A separate regression failed when exact/case-different display grouping reordered contact writes.
 Saving now retains resolved contact order independently of preview grouping and selection order.
+
+## Multiple-contact custom-field addition
+
+`tests/test_batch_add_custom_field.py` covers repeated/file targets, shared filters, deduplicated
+contacts and input pairs, exact existing-pair skips, preservation of stored duplicates, case
+variants, different values under one key, and significant whitespace. Selection applies individual
+contact/pair additions while preserving existing entries, metadata, and input order.
+
+Tests exercise compact/full/page views, hidden choices, nonselectable similarities, return/cancel,
+redirected previews, `--apply`, ambiguity, missing targets, empty stored fields, and validation
+before account access. Twelve-contact all-present cases prohibit prompts and result lists.
+Read failures, malformed data, and projected size failures prevent all writes.
+Real guarded-write tests cover stale previews, explicit rejection, verification mismatch, failed
+readback, uncertain writes, and interruption, including continuation and not-attempted totals.
+
+The first six regressions failed against the old single-contact implementation. Addition and
+removal now share batch reads and saving in `batch_custom_fields.py`, while their review logic
+remains separate. Both single-contact and batch additions use the same exact-pair planner.
+Existing removal regressions and the independent custom-field transport contract verify that
+shared changes preserve removal behavior, field replacement, unrelated fields, and etag checks.
+
+Temporarily disabling the shared verifier made the addition mismatch regression fail: it returned
+success instead of an unverified result. The verifier was restored before final checks.

@@ -80,6 +80,20 @@ def removal_matches(current, key, value=None):
     return matches, similar
 
 
+def addition_changes(current, fields):
+    pairs = list(dict.fromkeys(tuple(pair) for pair in fields))
+    existing = {(e["key"], e["value"]) for e in current}
+    folded = {(key.casefold(), value.casefold()) for key, value in pairs}
+    similar = [
+        e
+        for e in current
+        if (e["key"], e["value"]) not in pairs
+        and (e["key"].casefold(), e["value"].casefold()) in folded
+    ]
+    changes = [{"key": key, "value": value} for key, value in pairs if (key, value) not in existing]
+    return changes, similar
+
+
 def run_custom_field(args, api, confirm, heading, person=None):
     remove = args.command == "remove-custom-field"
     if person is None:
@@ -92,15 +106,7 @@ def run_custom_field(args, api, confirm, heading, person=None):
         changes = matches + similar
         expected = [e for e in current if e not in changes]
     else:
-        pairs = list(dict.fromkeys(tuple(pair) for pair in args.field))
-        existing = {(e["key"], e["value"]) for e in current}
-        folded = {(key.casefold(), value.casefold()) for key, value in pairs}
-        similar = [
-            e
-            for e in current
-            if (e["key"], e["value"]) not in pairs
-            and (e["key"].casefold(), e["value"].casefold()) in folded
-        ]
+        changes, similar = addition_changes(current, args.field)
         if similar:
             emit_list("Similar entries (case differs)", rows(similar))
             emit(
@@ -108,9 +114,6 @@ def run_custom_field(args, api, confirm, heading, person=None):
                 primary=False,
             )
             emit("", primary=False)
-        changes = [
-            {"key": key, "value": value} for key, value in pairs if (key, value) not in existing
-        ]
         expected = current + changes
     if not changes:
         emit(

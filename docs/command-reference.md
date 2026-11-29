@@ -42,10 +42,9 @@ and a direct link to the detailed section below. A subcommand is required.
 ## Contact identifiers
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name, email, or complete
-phone number through `--contact`. This applies to `add-email`,
-`add-custom-field`, `duplicate`, and `sender-sync`.
+phone number through `--contact`. This applies to `add-email`, `duplicate`, and `sender-sync`.
 `format-phone`, `add-label`, `remove-label`, `remove-email`, `remove-phone`, `list-email`,
-`list-phone`, `list-label`, and `remove-custom-field` support
+`list-phone`, `list-label`, `add-custom-field`, and `remove-custom-field` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -67,7 +66,7 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. The nine batch commands also accept
+the command reads full target details as usual. The ten batch commands also accept
 [search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
@@ -221,7 +220,7 @@ rather than interpreting the digits as a phone suffix. `--exact` affects every s
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The nine batch commands use `--filter-label`; `add-label --label` names the label to add, while
+The ten batch commands use `--filter-label`; `add-label --label` names the label to add, while
 `remove-label --label` names labels to remove.
 
 ### Label filtering
@@ -1396,6 +1395,32 @@ value. The old addition syntax `--key KEY --value VALUE` is no longer accepted; 
 exact pairs are skipped without consolidating their stored duplicates. Case-different pairs are
 separate additions. All supplied pairs are validated, including any later left unselected.
 
+### Adding custom fields to multiple contacts
+
+```sh
+./contacts-cli add-custom-field --company Example --field Status Active
+./contacts-cli add-custom-field --contact-file contacts.txt --field Source Conference
+./contacts-cli add-custom-field --contact c123456789 --contact c987654321 \
+  --field Status Active --field Team Example
+```
+
+Supply repeated `--contact`, one `--contact-file`, or shared search filters. Do not mix identifier
+and filter modes. Every supplied pair is proposed for every matched contact, except exact pairs
+already present. Different values under the same key and case variants are appended as separate
+entries; existing entries and duplicates are preserved.
+
+Each number selects one new pair on one contact, so different subsets can be added to different
+contacts. Review all proposed additions and confirm once. Similar existing pairs remain
+informational and cannot be selected. If nothing needs adding, print a summary with the checked
+contact count and finish without a viewing prompt. A single resolved contact uses its usual layout.
+
+Validate all inputs before account access, read all previews before writes, and validate projected
+updates before final approval. Save each selected contact once, preserving existing fields and
+appending selected pairs in input order. Stale previews and contact-specific failures can continue
+with other contacts; uncertain writes and failed readbacks stop. `--apply` selects all additions
+but never resolves ambiguity automatically. See the
+[shared batch rules](batch-contacts.md#batch-custom-field-addition).
+
 ### Removing custom fields
 
 Removal retains required `--key` and optional `--value`. Supplying a value
@@ -1436,7 +1461,7 @@ under the same key is appended, never used as a replacement. Removal offers both
 and case-insensitive matches for the key and optional value, without a case-resolution prompt.
 Whitespace is preserved; supplied keys and values must be nonblank and contain no control characters.
 There is no file input for custom-field pairs, replacement option, or wildcard selector.
-Removal accepts contact identifier files.
+Both commands accept contact identifier files.
 
 ### Custom-field previews and selection
 
@@ -1469,7 +1494,7 @@ Both commands accept the [global options](#global-options) before or after the c
 The update sends only the complete intended `userDefined` list and contact source metadata.
 Unmatched custom fields are retained, as are other contact fields. A fresh read and source etag
 protect against concurrent changes; conflicts reject that contact rather than merging or retrying.
-Batch removal can continue with other contacts under the rules above. The response
+Batch commands can continue with other contacts under the rules above. The response
 and an independent read must both match the expected custom fields (including duplicate counts)
 and preserve the other fields in the contact read mask. Verification errors report an unverified
 update: inspect the contact before retrying. The shared local size guards, API error logging,

@@ -274,6 +274,7 @@ See [label choices](docs/command-reference.md#label-choices-and-output).
 
 ```sh
 ./contacts-cli add-custom-field --contact c123456789 --field 'Pipeline ID' P-001
+./contacts-cli add-custom-field --company Example --field Status Active
 ./contacts-cli remove-custom-field --contact c123456789 --key 'Pipeline ID' --value P-001
 ./contacts-cli remove-custom-field --contact c123456789 --key Created
 ./contacts-cli remove-custom-field --company Example --key 'Pipeline ID'

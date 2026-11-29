@@ -58,6 +58,7 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
             "remove-email",
             "remove-phone",
             "remove-custom-field",
+            "add-custom-field",
         }
         else 1
     )
@@ -71,6 +72,7 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
         "remove-email",
         "remove-phone",
         "remove-custom-field",
+        "add-custom-field",
     }:
         assert "Unmatched inputs" in output.out
     else:
