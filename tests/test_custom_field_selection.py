@@ -71,7 +71,7 @@ def test_selection(api, server, monkeypatch, capsys, answers, removed):
         assert "Selected custom field removals: 2 entries" in output
         assert "Removed and verified 2 custom field entries" in output
     if removed == {"b"}:
-        assert "Use only displayed item numbers" in output
+        assert "Use only item numbers from this list" in output
 
 
 def test_apply_all_without_prompt(api, server, monkeypatch):

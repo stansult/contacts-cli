@@ -117,6 +117,16 @@ def run_format_contacts(args, api, confirm):
             f"{heading}: {len(numbers)} phone {'entry' if len(numbers) == 1 else 'entries'} "
             f"on {count} {'contact' if count == 1 else 'contacts'}"
         )
+        if len(numbers) > 10:
+            emit_list(
+                "Phone changes",
+                [
+                    (n, f"Contact #{i}: {describe_contact(plan['person'])}\n     {text}")
+                    for i, plan in plans.items()
+                    for n, text in plan_rows(plan, numbers)
+                ],
+            )
+            return
         for i, plan in plans.items():
             rows = plan_rows(plan, numbers)
             if rows:
@@ -154,7 +164,11 @@ def run_format_contacts(args, api, confirm):
     if not args.apply:
         if all(stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)):
             chosen = review_selection(
-                [(n, text) for p in plans.values() for n, text in plan_rows(p, selected)],
+                [
+                    (n, f"Contact #{i}: {describe_contact(p['person'])}\n     {text}")
+                    for i, p in plans.items()
+                    for n, text in plan_rows(p, selected)
+                ],
                 noun="phone entries",
                 heading="Selected phone formatting",
                 unit=("entry", "entries"),

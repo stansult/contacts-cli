@@ -206,6 +206,21 @@ def match_rows(matches):
 def display_matches(number, person, matches, summaries=None):
     label = "possible match" if len(matches) == 1 else "possible matches"
     emit(f"{number}. {contact_title(person)} — {label}:", primary=False)
+    if len(matches) > 10:
+        from .output import emit_list
+
+        rows = [
+            (
+                i,
+                row
+                + ("\n" + summaries[identifier] if summaries and identifier in summaries else ""),
+            )
+            for i, ((identifier, _, _), row) in enumerate(
+                zip(matches, match_rows(matches), strict=True), 1
+            )
+        ]
+        emit_list("Possible matches", rows, unit=("contact", "contacts"), primary=False)
+        return
     for (identifier, _, _), row in zip(matches, match_rows(matches), strict=True):
         emit(f"   - {row}", primary=False)
         if summaries and identifier in summaries:

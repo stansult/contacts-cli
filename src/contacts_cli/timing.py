@@ -46,6 +46,15 @@ def waiting_for_input():
             timer.waited += max(0.0, timer.clock() - started)
 
 
-def read_input():
+def terminal_input():
+    """Raw terminal input for the viewer, still excluding wait time."""
     with waiting_for_input():
         return input()
+
+
+def read_input():
+    from .list_view import ACTIVE_LISTS
+
+    with waiting_for_input():
+        views = ACTIVE_LISTS.get()
+        return views.read() if views is not None else terminal_input()

@@ -40,6 +40,10 @@ synchronized with the implementation.
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
 - `deadline.py`, `persistent_reader.py`, and `read_worker.py` bound reads and reuse a
   command-scoped process/connection; writes stay in the parent transport.
+- `list_view.py` supplies command-scoped compact rendering and full/page browsing for `emit_list`.
+  Use the shared renderer for item lists and route terminal reads through `timing.read_input`.
+  Viewer controls never reach selection/approval handlers; preserve original numbers and full
+  redirected output. Batch field listings collect one combined results list.
 - `output.py` and `progress.py` provide shared presentation; `metrics.py` and `error_logs.py`
   record local diagnostics.
 
@@ -146,6 +150,10 @@ credentials.
   cosmetic correction unless the user explicitly requests that cleanup.
 - A request to “commit and sync” authorizes committing and pushing the reviewed changes. It does
   not authorize subsequent cleanup pushes. A tool finding does not expand that authorization.
+- After pushing, monitor GitHub Actions for that exact commit through completion. Report the
+  result and run link; do not treat a successful push as successful CI. Investigate failed jobs
+  before declaring delivery complete, and report any blocker or fix requiring further approval.
+  Run checks after the final code or help edit so the tested state matches the pushed state.
 - For ordinary Markdown-only changes, review the full diff and rendered wording, confirm that
   every changed file is Markdown, verify local links, and inspect whitespace diagnostics. Full
   runtime suites are unnecessary unless the Markdown drives automation or artifact generation.

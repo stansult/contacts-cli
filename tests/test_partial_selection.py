@@ -52,7 +52,7 @@ def test_excluded_numbers_cannot_be_selected(api, server, monkeypatch, capsys):
     before = deepcopy(server.person["emailAddresses"])
     assert cli.main(["sender-sync", "--contact", "c123", "--search", query]) == 0
     assert server.person["emailAddresses"] == before + [{"value": "spam@example.com"}]
-    assert "Use only displayed item numbers." in capsys.readouterr().out
+    assert "Use only item numbers from this list." in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("tty", [(False, True, True), (True, False, True), (True, True, False)])

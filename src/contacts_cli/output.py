@@ -60,6 +60,11 @@ def emit(text, *, file=None, end="\n", flush=True, primary=True):
                 lines[index] = stamp(line, stream)
                 break
         text = "\n".join(lines)
+    from .list_view import ACTIVE_LISTS
+
+    views = ACTIVE_LISTS.get()
+    if views is not None:
+        views.remember_prompt(text, stream, end, False)
     print(text, file=stream, end=end, flush=flush)
 
 
@@ -85,6 +90,7 @@ def emit_list(
     note=None,
     total=None,
     separator=": ",
+    compact=True,
 ):
     """Render a total followed by aligned, numbered rows; preserve supplied numbers."""
     rows = list(rows)
@@ -92,6 +98,12 @@ def emit_list(
     emit(f"{heading}{separator}{count} {unit[count != 1]}{suffix}", primary=primary)
     if note:
         emit(note + "\n", primary=False)
-    width = max((len(str(number)) for number, _ in rows), default=1)
-    for number, text in rows:
-        emit(f"  {number:>{width}}. {text}", primary=False)
+    from .list_view import ACTIVE_LISTS, numbered_lines
+
+    views = ACTIVE_LISTS.get()
+    title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}"
+    if views is not None and compact:
+        views.render(title, rows, note)
+    else:
+        for line in numbered_lines(rows):
+            emit(line, primary=False)

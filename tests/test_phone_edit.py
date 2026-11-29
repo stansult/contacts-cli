@@ -208,7 +208,7 @@ def test_kept_entry_not_selectable(api, server, monkeypatch, capsys):
     _, _, baseline = setup(api, server, monkeypatch, ["3", "q"])
     server.person["phoneNumbers"] = phones()
     assert cli.main(["remove-phone", "--contact", "c123", "--duplicates"]) == 0
-    assert "Use only displayed item numbers" in capsys.readouterr().out
+    assert "Use only item numbers from this list" in capsys.readouterr().out
     assert server.writes == baseline
 
 

@@ -45,7 +45,7 @@ def test_subset_then_remaining_and_invalid_number(api, server, monkeypatch, tmp_
     assert not saved[1].get("organizations")
     out = capsys.readouterr().out
     assert "Available merges without conflicts: 3 contacts" in out
-    assert "Use only displayed item numbers." in out
+    assert "Use only item numbers from this list." in out
     assert "Selected merges: 3 contacts. Not saved yet." in out
 
 

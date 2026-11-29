@@ -2,6 +2,7 @@
 
 import json
 import random
+import sys
 import time
 from collections import deque
 from datetime import UTC, datetime
@@ -9,7 +10,8 @@ from email.utils import parsedate_to_datetime
 
 from googleapiclient.errors import HttpError
 
-from .output import emit
+from .output import ACTIVE_PROGRESS, emit
+from .progress import StageProgress
 
 PEOPLE_REQUESTS_PER_MINUTE = 80
 WINDOW_SECONDS = 60
@@ -30,8 +32,22 @@ class PeopleQuota:
         self.sent = deque()
 
     def wait(self, seconds, message):
-        emit(f"{message} Waiting {seconds:.1f}s; Ctrl+C cancels.")
-        self.sleep(seconds)
+        if not sys.stderr.isatty():
+            emit(f"{message} Waiting {seconds:.1f}s; Ctrl+C cancels.")
+            self.sleep(seconds)
+            return
+        outer = ACTIVE_PROGRESS.get()
+        if outer is not None:
+            outer.pause()
+        deadline = self.clock() + seconds
+        with StageProgress(clock=self.clock, background=False) as progress:
+            progress.start(message.rstrip("."), details=f"{seconds:.1f}s remaining; Ctrl+C cancels")
+            while (remaining := max(0.0, deadline - self.clock())) > 0:
+                self.sleep(min(1.0, remaining))
+                remaining = max(0.0, deadline - self.clock())
+                progress.update(f"{remaining:.1f}s remaining; Ctrl+C cancels", force=True)
+            progress.details = ""
+            progress.finish("Quota wait finished")
 
     def acquire(self):
         while True:

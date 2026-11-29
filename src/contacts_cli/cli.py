@@ -125,6 +125,7 @@ def parser() -> argparse.ArgumentParser:
         description="Work with Google contacts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Use contacts-cli COMMAND --help for options.\n"
+        "Long lists: v views full lists; p views pages at prompts.\n"
         "Guide: https://github.com/stansult/contacts-cli/blob/main/docs/command-reference.md",
     )
     commands = result.add_subparsers(dest="command", required=True)
@@ -277,7 +278,8 @@ def parser() -> argparse.ArgumentParser:
     listing = commands.add_parser(
         "list-email",
         help="List contacts' existing email entries",
-        description="List entries for one or several contacts. Ambiguous identifiers offer selection; "
+        description="List entries for one or several contacts. "
+        "Ambiguous identifiers offer selection; "
         "missing contacts are skipped. No changes are made.",
     )
     listing.add_argument(
@@ -581,6 +583,7 @@ def parser() -> argparse.ArgumentParser:
         if not top_level:
             command.formatter_class = argparse.RawDescriptionHelpFormatter
             command.epilog = (
+                "Long lists: v views full lists; p views pages at prompts.\n"
                 "See contacts-cli --help for global options.\n"
                 "Details: https://github.com/stansult/contacts-cli/blob/main/"
                 f"docs/command-reference.md#{reference_sections[command]}"
@@ -1067,8 +1070,13 @@ def main(argv=None) -> int:
                 )
     token = ERROR_LOG_COMMAND.set(args.command)
     try:
-        with OperationalOutput(), CommandTimer():
-            return execute_command(args)
+        from .list_view import ListViews
+
+        with OperationalOutput(), CommandTimer(), ListViews() as views:
+            result = execute_command(args)
+            if result != 130:
+                views.finish()
+            return result
     finally:
         ERROR_LOG_COMMAND.reset(token)
 

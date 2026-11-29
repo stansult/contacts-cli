@@ -103,7 +103,7 @@ before retrying; a failed batch can leave earlier changes saved.
 
 ## Numbered selections
 
-Enter `all`, displayed numbers, or ascending ranges directly. These rules apply to shared
+Enter `all`, item numbers, or ascending ranges directly. These rules apply to shared
 selections for contacts, email addresses, labels, custom fields, and grouped import review.
 
 | Input | Meaning |
@@ -115,8 +115,9 @@ selections for contacts, email addresses, labels, custom fields, and grouped imp
 | `18,18-37` | Combine selections; overlapping items count once |
 | `q` or end-of-input | Cancel without saving |
 
-Results stay in displayed order. Ranges never include hidden, excluded, or already-reviewed
-items. An empty range contributes nothing to a combined selection. If the whole selection is
+Results stay in list order. Collapsed entries remain selectable, including through ranges and
+`all`. Ranges never include excluded or already-reviewed items. An empty range contributes nothing
+to a combined selection. If the whole selection is
 empty, or the input is blank, malformed, or reversed, the prompt asks again.
 
 ## Output and timestamps
@@ -124,6 +125,34 @@ empty, or the input is blank, malformed, or reversed, the prompt asks again.
 Email, label, and custom-field lists show totals and numbered rows. Preview headings describe
 proposed changes; with `--apply`,
 action headings describe the intended writes. Only completion messages confirm verified success.
+
+### Long lists
+
+In an interactive terminal, lists over 10 items show the total, first two entries, and how many
+remain hidden. Multiline lists over 20 lines also collapse; their preview shows entry headings.
+Short lists stay fully visible. Original numbers, labels, primary markers, and duplicate
+references are preserved in the full view. Collapsing changes presentation, not eligibility.
+
+At the existing selection or confirmation prompt:
+
+- `v` shows the full pending lists, including their notes, then returns to that prompt.
+- `p` opens pages sized for the terminal, up to 20 lines. Enter or `n` advances; `b` goes back;
+  `q` returns to the original prompt. The last page also returns on Enter.
+- Viewing does not select, confirm, or save anything. To cancel the command, return from pages
+  and use the command's cancel option.
+- `all` selects the entire eligible list, including collapsed entries. Long-list selection menus
+  include the count. Informational entries remain nonselectable.
+
+Read-only results offer a final viewing prompt; Enter or `q` closes it. Results produced without
+another decision prompt, including interactive `--apply` output, can also be browsed after the
+operation finishes. Closing that viewer does not undo saved changes. Viewer input time is excluded
+from Active time. EOF closes viewing; Ctrl+C at a command decision retains normal interruption
+behavior. No viewing prompt is added after a cancelled decision or an interrupted command.
+
+Redirecting any standard stream disables compact viewing: full results are printed without
+viewer prompts or pagination controls. To save the complete list, redirect output to a file.
+
+### Timestamps and progress
 
 Operational output begins with a local `[YYYY-MM-DD]` date line. Primary messages use local
 `[HH:MM:SS]` timestamps, including stage messages, confirmation prompts, completion, and errors.
@@ -1434,8 +1463,14 @@ This is a local guard, not a complete model of Google's quota buckets: other run
 applications, and earlier runs are not counted. Gmail requests are unaffected. Current contact
 batch reads request one contact at a time.
 
-Before exceeding this budget, the CLI reports how long it will wait. An explicit HTTP 429 with
-Google's structured `RATE_LIMIT_EXCEEDED` reason can retry the same request up to three times,
+Before exceeding this budget, the CLI reports how long it will wait. On interactive stderr,
+quota and retry waits show remaining seconds, refreshed once per second. Ctrl+C stops the wait;
+the live line is finished on completion, failure, or interruption. Redirected stderr retains one
+plain wait message without animation. Requests still use the existing burst allowance; the
+countdown does not spread requests out or change retry delays.
+
+An explicit HTTP 429 with Google's structured `RATE_LIMIT_EXCEEDED` reason can retry the same
+request up to three times,
 waiting approximately 30, 60, then 120 seconds with a small random delay. `Retry-After` is honored;
 if it requests more than 121 seconds, the command stops rather than retrying early. Daily quota
 exhaustion, unclassified 429 errors, authorization errors, and uncertain writes are not retried.

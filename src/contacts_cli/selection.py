@@ -20,7 +20,7 @@ def parse_selection(answer, numbers):
         first = int(match[1])
         if match[2] is None:
             if first not in available:
-                raise ValueError("Use only displayed item numbers.")
+                raise ValueError("Use only item numbers from this list.")
             selected.add(first)
             continue
         last = int(match[2])
@@ -29,7 +29,7 @@ def parse_selection(answer, numbers):
         # Filter existing rows; never allocate a potentially enormous numeric span.
         selected.update(number for number in available if first <= number <= last)
     if not selected:
-        raise ValueError("No displayed items fall within this selection.")
+        raise ValueError("No items from this list fall within this selection.")
     return [number for number in numbers if number in selected]
 
 
@@ -39,8 +39,9 @@ def select_numbers(
     """Return a subset, [] for enabled skip, or None for q/EOF; never confirm or write."""
     numbers = list(numbers)
     emit(f"Choose {noun}:")
+    all_label = f"Select all {len(numbers)} {noun}" if len(numbers) > 10 else "Select all"
     emit(
-        "  all     Select all\n  3-5,8   Select by number or range\n"
+        f"  all     {all_label}\n  3-5,8   Select by number or range\n"
         + (f"  s       {skip_label}\n" if skip_label else "")
         + f"  q       {cancel_label}",
         primary=False,
@@ -82,6 +83,11 @@ def review_selection(rows, *, noun, heading, unit, question, action, preview=Non
             return None
     while True:
         emit("", primary=False)
+        from .list_view import ACTIVE_LISTS
+
+        views = ACTIVE_LISTS.get()
+        if views is not None:
+            views.restore_selection(heading, rows, unit)
         selected = select_numbers(numbers, noun=noun)
         if selected is None:
             return None

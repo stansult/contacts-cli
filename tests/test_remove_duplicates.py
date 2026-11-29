@@ -99,4 +99,4 @@ def test_kept_numbers_invalid_and_return_to_selection(api, server, monkeypatch, 
     setup(api, monkeypatch, ["4", "1", "n", "2", "y"])
     assert cli.main(["remove-email", "--contact", "c123", "--duplicates"]) == 0
     assert server.person["emailAddresses"] == before[:3] + before[4:]
-    assert "Use only displayed item numbers." in capsys.readouterr().out
+    assert "Use only item numbers from this list." in capsys.readouterr().out

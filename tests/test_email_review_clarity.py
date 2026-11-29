@@ -33,7 +33,7 @@ def test_one_existing_decision_with_new_address(
     output = capsys.readouterr()
     assert "  a   " not in output.err and "  s   " not in output.err
     assert "You supplied no label." in output.err
-    assert "Unchanged: 1 entry\n  saved@example.com — test\n" in output.out
+    assert "Unchanged: 1 entry\n  1. saved@example.com — test\n" in output.out
     assert "Skipped conflicts" not in output.out and "requested label:" not in output.out
     assert "Add new@example.com to this contact? [y/N]" in output.out
     assert server.person["emailAddresses"] == (

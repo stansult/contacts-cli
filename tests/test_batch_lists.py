@@ -36,7 +36,7 @@ def test_combined_inputs_read_once_and_never_write(
     )
     assert reads == ["people/c123", "people/c456"]
     output = capsys.readouterr().out
-    assert "Contact #1:" in output and "Contact #2:" in output
+    assert "1. Jane Example (c123)" in output and "2. Other Example (c456)" in output
     assert "Contacts: 2 listed; 0 skipped; 0 failed; 0 not attempted." in output
     assert server.writes == baseline
 
@@ -46,7 +46,7 @@ def test_missing_id_leaves_number_gap(command, api, server, monkeypatch, capsys)
     setup(api, server, monkeypatch)
     assert cli.main([command, "--contact", "c999", "--contact", "c123"]) == 0
     output = capsys.readouterr().out
-    assert "Contact #2:" in output
+    assert "2. Jane Example (c123)" in output
     assert "1 listed; 1 skipped; 0 failed; 0 not attempted" in output
 
 
@@ -119,7 +119,7 @@ def test_label_pages_read_once_per_batch(api, server, monkeypatch, capsys):
     assert len(calls) == 2
     assert {tuple(q.get("pageToken", [])) for q in calls} == {(), ("1",)}
     out = capsys.readouterr().out
-    first_block, second_block = out.split("Contact #2:")
+    first_block, second_block = out.split("2. Other Example (c456)")
     assert "  1. Test" in first_block and "  1. Second" not in first_block
     assert "  1. Second" in second_block and "  1. Test" not in second_block
     assert server.writes == baseline
@@ -161,7 +161,7 @@ def test_empty_lists_and_single_contact_output(
     assert cli.main([command, "--contact", "c123"]) == 0
     out = capsys.readouterr().out
     assert heading in out and "Contact: 'name: Jane Example' (c123)" in out
-    assert "Contact #1:" not in out and "Contacts: 1 listed" not in out
+    assert "1. Jane Example (c123)" not in out and "Contacts: 1 listed" not in out
 
 
 @pytest.mark.parametrize("command", COMMANDS)
@@ -212,7 +212,7 @@ def test_incomplete_contact_data_stops_without_misleading_empty_result(
     other[field] = "incomplete"
     assert cli.main([command, "--contact", "c123", "--contact", "c456", "--contact", "c789"]) == 1
     out = capsys.readouterr().out
-    assert "Contact #1:" in out and "Contact #2:" not in out
+    assert "1. Jane Example (c123)" in out and "2. Other Example (c456)" not in out
     assert "Listing incomplete" in out
     assert "1 listed; 0 skipped; 1 failed; 1 not attempted" in out
     assert server.writes == baseline
@@ -260,5 +260,27 @@ def test_file_only_lists_contacts_not_account_labels(
     monkeypatch.setattr(api, "write", lambda *a, **k: pytest.fail("write"))
     assert cli.main([command, "--contact-file", str(path)]) == 0
     out = capsys.readouterr().out
-    assert "Contact #1:" in out and "Contact #2:" in out
+    assert "1. Jane Example (c123)" in out and "2. Other Example (c456)" in out
     assert "Contacts: 2 listed; 0 skipped; 0 failed; 0 not attempted." in out
+
+
+@pytest.mark.parametrize("command", COMMANDS)
+@pytest.mark.parametrize("interactive", [False, True])
+def test_search_results_one_combined_list(command, interactive, api, server, monkeypatch, capsys):
+    _, _, baseline = setup(api, server, monkeypatch, ["v", ""] if interactive else None)
+    for i in range(3, 14):
+        person = deepcopy(server.person)
+        resource = f"people/c{i}00"
+        person["resourceName"] = resource
+        person["metadata"]["sources"][0]["id"] = f"{i}00"
+        person["names"] = [{"displayName": f"Example Person {i:02}"}]
+        server.created[resource] = person
+    assert cli.main([command, "--name", "Example"]) == 0
+    text = capsys.readouterr().out
+    assert "Matching contacts:" not in text
+    assert text.count(" by contact: 13 contacts") == (2 if interactive else 1)
+    assert "Example Person 13" in text
+    assert "13 listed; 0 skipped; 0 failed; 0 not attempted" in text
+    assert server.writes == baseline
+    if interactive:
+        assert "11 more items" in text

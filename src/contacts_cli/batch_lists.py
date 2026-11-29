@@ -1,18 +1,21 @@
 """Read-only batch field listings with shared contact resolution and outcome reporting."""
 
+from .contact_matches import contact_title
 from .contact_resolution import read_resolved_contact, resolve_batch_contacts
 from .core import CONTACT_FIELDS
 from .errors import SyncError
 from .label_data import contact_groups, memberships
 from .label_edit import LABEL_FIELDS, label_rows
+from .list_view import numbered_lines
 from .output import email_rows, emit, emit_list
 from .phone_edit import phone_entries, phone_rows
+from .progress import StageProgress
 
 LIST_COMMANDS = {"list-email", "list-phone", "list-label"}
 
 
 def run_field_lists(args, api, heading):
-    resources = resolve_batch_contacts(api, args)
+    resources = resolve_batch_contacts(api, args, show_matches=False)
     if resources is None:
         emit("Cancelled; no changes made.")
         return 0
@@ -23,54 +26,78 @@ def run_field_lists(args, api, heading):
     listed = skipped = failed = 0
     labels = None
     status = 0
-    for resource, number in resources.items():
-        try:
-            emit("Reading contact…")
-            fields = LABEL_FIELDS if args.command == "list-label" else CONTACT_FIELDS
-            person = read_resolved_contact(api, resource, fields)
-            if person is None:
-                skipped += 1
-                continue
-            if args.command == "list-email":
-                title, rows, unit = (
-                    "Email addresses",
-                    email_rows(person.get("emailAddresses", [])),
-                    ("entry", "entries"),
+    results = []
+    with StageProgress() as progress:
+        if multiple:
+            progress.start("Reading contact details", details=f"0 of {len(resources)} contacts")
+        for resource, number in resources.items():
+            try:
+                if multiple:
+                    progress.update(f"{listed + skipped + 1} of {len(resources)} contacts")
+                else:
+                    emit("Reading contact…")
+                fields = LABEL_FIELDS if args.command == "list-label" else CONTACT_FIELDS
+                person = read_resolved_contact(api, resource, fields)
+                if person is None:
+                    skipped += 1
+                    continue
+                if args.command == "list-email":
+                    title, rows, unit = (
+                        "Email addresses",
+                        email_rows(person.get("emailAddresses", [])),
+                        ("entry", "entries"),
+                    )
+                elif args.command == "list-phone":
+                    title, rows, unit = (
+                        "Phone numbers",
+                        phone_rows(phone_entries(person)),
+                        ("entry", "entries"),
+                    )
+                else:
+                    if labels is None:
+                        if not multiple:
+                            emit("Reading contact labels…")
+                        labels = contact_groups(api)
+                    title, rows, unit = (
+                        "Labels",
+                        label_rows(labels, memberships(person)),
+                        ("label", "labels"),
+                    )
+                # Keep complete earlier results available if a later read fails.
+                if multiple:
+                    text = (
+                        f"{contact_title(person)} ({resource.removeprefix('people/')})"
+                        f" — {len(rows)} {unit[len(rows) != 1]}"
+                    )
+                    text += "\n" + "\n".join("   " + line for line in numbered_lines(rows))
+                    results.append((number, text.rstrip()))
+                else:
+                    emit(heading(person) + "\n", primary=False)
+                    emit_list(title, rows, unit=unit)
+                listed += 1
+            except (SyncError, KeyboardInterrupt) as exc:
+                failed += 1
+                interrupted = isinstance(exc, KeyboardInterrupt)
+                status = 130 if interrupted else 1
+                emit(
+                    ("\n" if interrupted else "")
+                    + f"Listing incomplete at contact #{number}: "
+                    + ("interrupted." if interrupted else str(exc))
                 )
-            elif args.command == "list-phone":
-                title, rows, unit = (
-                    "Phone numbers",
-                    phone_rows(phone_entries(person)),
-                    ("entry", "entries"),
-                )
-            else:
-                if labels is None:
-                    emit("Reading contact labels…")
-                    labels = contact_groups(api)
-                title, rows, unit = (
-                    "Labels",
-                    label_rows(labels, memberships(person)),
-                    ("label", "labels"),
-                )
-            # Render each complete result together; a failed read never leaves an empty heading.
-            contact_title = heading(person)
-            if multiple:
-                contact_title = contact_title.replace("Contact:", f"Contact #{number}:", 1)
-            emit(contact_title + "\n", primary=False)
-            emit_list(title, rows, unit=unit)
-            listed += 1
-            if multiple:
-                emit("", primary=False)
-        except (SyncError, KeyboardInterrupt) as exc:
-            failed += 1
-            interrupted = isinstance(exc, KeyboardInterrupt)
-            status = 130 if interrupted else 1
-            emit(
-                ("\n" if interrupted else "")
-                + f"Listing incomplete at contact #{number}: "
-                + ("interrupted." if interrupted else str(exc))
+                break
+        if multiple:
+            progress.finish(
+                status="interrupted" if status == 130 else "failed" if status else "finished"
             )
-            break
+    if multiple and results:
+        title = {
+            "list-email": "Email addresses",
+            "list-phone": "Phone numbers",
+            "list-label": "Labels",
+        }[args.command]
+        emit_list(
+            title + " by contact", results, unit=("contact", "contacts"), compact=status != 130
+        )
     if multiple or status:
         emit(
             f"Contacts: {listed} listed; {skipped} skipped; {failed} failed; "

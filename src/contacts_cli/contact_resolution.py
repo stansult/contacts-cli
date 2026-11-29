@@ -152,7 +152,7 @@ def describe_contact(person):
     return " — ".join(details)
 
 
-def resolve_contacts(api, identifiers):
+def resolve_contacts(api, identifiers, *, show_matches=True):
     """Return resources mapped to stable review numbers, or None on cancellation."""
     parsed = [(value, *identifier_kind(value)) for value in identifiers]
     people = []
@@ -169,12 +169,13 @@ def resolve_contacts(api, identifiers):
     def flush_matches():
         nonlocal shown
         if pending:
-            emit("", primary=False)
-            emit_list(
-                "More matched contacts" if shown else "Matched contacts",
-                sorted(pending.items()),
-                unit=("contact", "contacts"),
-            )
+            if show_matches:
+                emit("", primary=False)
+                emit_list(
+                    "More matched contacts" if shown else "Matched contacts",
+                    sorted(pending.items()),
+                    unit=("contact", "contacts"),
+                )
             pending.clear()
             shown = True
 
@@ -350,18 +351,19 @@ def prepare_batch_targets(args):
         args.contact_identifiers = load_batch_identifiers(args.contact, args.contact_file)
 
 
-def resolve_batch_contacts(api, args):
+def resolve_batch_contacts(api, args, *, show_matches=True):
     """Search matches are intentional targets, not ambiguous individual identifiers."""
     filters = getattr(args, "contact_filters", None)
     if filters is None:
-        return resolve_contacts(api, args.contact_identifiers)
+        return resolve_contacts(api, args.contact_identifiers, show_matches=show_matches)
     from .contact_search import find_contacts
 
     people = find_contacts(api, filters)
     resources = {person["resourceName"]: number for number, person in enumerate(people, 1)}
-    emit_list(
-        "Matching contacts",
-        ((resources[person["resourceName"]], describe_contact(person)) for person in people),
-        unit=("contact", "contacts"),
-    )
+    if show_matches:
+        emit_list(
+            "Matching contacts",
+            ((resources[person["resourceName"]], describe_contact(person)) for person in people),
+            unit=("contact", "contacts"),
+        )
     return resources

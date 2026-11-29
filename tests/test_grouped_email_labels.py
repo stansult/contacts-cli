@@ -275,7 +275,7 @@ def test_group_choices_reprompt_invalid_values(api, server, monkeypatch, tmp_pat
     assert cli.main(args) == 0 and server.writes == 0
     output = capsys.readouterr().out
     assert "Enter r, k, i, q, or displayed numbers/ranges." in output
-    assert "Use only displayed item numbers." in output
+    assert "Use only item numbers from this list." in output
 
 
 def test_grouping_adds_no_contact_reads(api, server, monkeypatch, tmp_path):
@@ -364,7 +364,7 @@ def test_remaining_group_supports_multiple_subset_decisions(
     out = capsys.readouterr().out
     assert "Available email label changes: 3 contacts" in out
     assert "Available email label changes: 2 contacts" in out
-    assert "Use only displayed item numbers." in out
+    assert "Use only item numbers from this list." in out
     assert "Choose an option (Enter = skip this input)" not in out
     remaining = out.split("Available email label changes: 3 contacts")[1].split(
         "Choose an option (Enter = review individually)"
@@ -452,7 +452,7 @@ def test_group_range_ignores_already_reviewed_numbers(api, server, monkeypatch, 
     assert cli.main(args) == 0 and server.writes == 3
     assert [p["emailAddresses"][0]["type"] for p in saved] == ["Event", "WORK", "Event", "Event"]
     out = capsys.readouterr().out
-    assert "Use only displayed item numbers." not in out
+    assert "Use only item numbers from this list." not in out
 
 
 @pytest.mark.parametrize("action", ["r", "k"])

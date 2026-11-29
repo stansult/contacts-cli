@@ -348,7 +348,7 @@ def test_conflicts_use_local_numbers_after_consolidation(connected, server, monk
         "  2. A@example.com — Second [duplicate of #1]" in text
     )
     assert "Already exists: 1 entry\n  1. b@example.com — Third" in text
-    assert "Unchanged: 1 entry\n  b@example.com — Third" in text
+    assert "Unchanged: 1 entry\n  1. b@example.com — Third" in text
     assert server.writes == 0
 
 

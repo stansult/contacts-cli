@@ -1660,3 +1660,36 @@ with either the same or a different value fails before authorization. The second
 uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the five
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
+
+## Compact lists and browsing
+
+`tests/test_compact_lists.py` covers the shared terminal view: lists over ten items and tall
+multiline lists collapse, retain original numbers, and expose full or paginated details.
+Tests check threshold boundaries, terminal-width wrapping, page navigation, invalid choices,
+EOF, interruption, and command-local cleanup. Redirecting any standard stream keeps complete
+output without browsing prompts. Time spent browsing is excluded from active time.
+
+Selection tests cover hidden eligible numbers, selecting all, returning from a subset to the
+complete list, and multiple pending lists. Viewing cannot approve a write. Integration cases
+exercise long merge conflicts, possible matches, and phone-formatting previews; conflict target
+indices remain unchanged. The batch-list suite checks all three field listings with thirteen
+synthetic contacts, both interactively and redirected: one combined results list, no preliminary
+matching list, complete details when expanded, unchanged reads, and no writes.
+
+Two initial regression cases failed before implementation. Raising the compact threshold to
+1,000 temporarily made the compact-output test fail; restoring ten made it pass. Existing
+selection and email-review assertions were updated for hidden-item wording and numbered
+unchanged entries while retaining their outcome checks. These checks use synthetic local
+fixtures, not live Google contacts.
+
+## Quota wait countdown
+
+`tests/test_quota_countdown.py` uses virtual time and an in-memory terminal to check countdown
+updates, fractional and zero waits, 60/121-second boundaries, oversleep handling, clean redirected
+output, and nested progress restoration. Retry integration confirms the full Retry-After delay
+before replay and no second write after interruption. Failures clean up the live line; quota
+waiting remains included in active time. Existing quota tests retain rolling-budget and bounded
+retry coverage, including the independently checked scripted HTTP rejection fixture.
+
+Three countdown regressions failed against the previous implementation before the change.
+These tests use no network requests or real waits.

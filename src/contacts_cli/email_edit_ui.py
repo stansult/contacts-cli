@@ -94,9 +94,7 @@ def finish_email_edit(args, api, plan, *, interactive):
     choices = edit_choices(plan, remove=remove)
     numbers = list(range(1, len(choices) + 1))
     if plan.skipped:
-        emit(f"Unchanged: {len(plan.skipped)} {'entry' if len(plan.skipped) == 1 else 'entries'}")
-        for entry in plan.skipped:
-            emit("  " + email_rows([entry])[0][1], primary=False)
+        emit_list("Unchanged", email_rows(plan.skipped))
         emit("", primary=False)
     show_changes(plan, choices, numbers, remove=remove, apply=args.apply)
     next_number = len(choices) + 1

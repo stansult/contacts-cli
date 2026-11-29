@@ -2,10 +2,11 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
+from dataclasses import replace as replace_dataclass
 
 from .contact_inputs import SINGLETONS, validate_date
 from .errors import SyncError
-from .output import emit
+from .output import emit, emit_list
 from .timing import read_input
 
 
@@ -257,7 +258,16 @@ def choose_conflict(conflict, *, position=None, total=None):
             kind = "email label"
         step = f"{position} of {total}" if total is not None else f"decision {position}"
         emit(f"Review {kind} difference ({step})")
-    emit(conflict.describe())
+    if len(conflict.saved) > 10:
+        emit_list(
+            "Saved entries with conflicts",
+            [
+                (i, replace_dataclass(conflict, saved=[entry]).describe())
+                for i, entry in enumerate(conflict.saved, 1)
+            ],
+        )
+    else:
+        emit(conflict.describe())
     keep, replace, both = conflict.choice_labels()
     emit(f"  k   {keep}\n  r   {replace}", primary=False)
     if conflict.both:

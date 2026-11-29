@@ -39,7 +39,7 @@ def test_empty_range_reprompts(monkeypatch, capsys):
     answers = iter(["60-62", "59-100"])
     monkeypatch.setattr("builtins.input", lambda: next(answers))
     assert select_numbers([18, 59, 63]) == [59, 63]
-    assert "No displayed items fall within this selection." in capsys.readouterr().out
+    assert "No items from this list fall within this selection." in capsys.readouterr().out
 
 
 def test_top_level_help_points_to_selection_reference(capsys):

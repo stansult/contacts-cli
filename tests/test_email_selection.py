@@ -139,7 +139,7 @@ def test_informational_numbers_rejected(api, server, monkeypatch, capsys):
     assert server.person["emailAddresses"] == [{"value": "b@example.com"}]
     output = capsys.readouterr().out
     assert "3. missing@example.com" in output
-    assert "Use only displayed item numbers." in output
+    assert "Use only item numbers from this list." in output
 
 
 @pytest.mark.parametrize("action", ["add", "remove"])
@@ -247,7 +247,7 @@ def test_skipped_conflict_cannot_be_selected(api, server, monkeypatch, capsys):
         {"value": "old@example.com", "type": "Old"},
         {"value": "new@example.com"},
     ]
-    assert "Use only displayed item numbers." in capsys.readouterr().out
+    assert "Use only item numbers from this list." in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("selected", [0, 1, 2])
