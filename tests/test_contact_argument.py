@@ -10,7 +10,6 @@ SINGLE = [
     ("add-email", ["--add", "new@example.com"]),
     ("remove-email", ["--duplicates"]),
     ("remove-phone", ["--duplicates"]),
-    ("remove-label", ["--label", "Test"]),
     ("add-custom-field", ["--field", "Status", "Active"]),
     ("remove-custom-field", ["--key", "Status"]),
 ]
@@ -39,6 +38,7 @@ def test_single_target_still_parses(command, options):
         ("list-label", []),
         ("format-phone", []),
         ("add-label", ["--label", "Test"]),
+        ("remove-label", ["--label", "Test"]),
     ],
 )
 def test_batch_targets_remain_repeatable(command, options):

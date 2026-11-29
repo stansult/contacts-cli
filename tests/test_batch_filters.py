@@ -6,11 +6,15 @@ from contacts_cli import cli
 
 from .test_contact_resolution import setup
 
-COMMANDS = ["list-email", "list-phone", "list-label", "format-phone", "add-label"]
+COMMANDS = ["list-email", "list-phone", "list-label", "format-phone", "add-label", "remove-label"]
 
 
 def arguments(command, options):
-    return [command, *options, *(["--label", "New"] if command == "add-label" else [])]
+    return [
+        command,
+        *options,
+        *(["--label", "New"] if command in {"add-label", "remove-label"} else []),
+    ]
 
 
 @pytest.mark.parametrize("command", COMMANDS)

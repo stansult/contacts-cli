@@ -43,8 +43,8 @@ and a direct link to the detailed section below. A subcommand is required.
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name, email, or complete
 phone number through `--contact`. This applies to `add-email`, `remove-email`, `remove-phone`,
-custom-field commands, `duplicate`, `sender-sync`, and `remove-label`.
-`format-phone`, `add-label`, `list-email`, `list-phone`, and `list-label` support
+custom-field commands, `duplicate`, and `sender-sync`.
+`format-phone`, `add-label`, `remove-label`, `list-email`, `list-phone`, and `list-label` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -66,7 +66,7 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. The five batch commands also accept
+the command reads full target details as usual. The six batch commands also accept
 [search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
@@ -220,7 +220,8 @@ rather than interpreting the digits as a phone suffix. `--exact` affects every s
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The five batch commands use `--filter-label`; `add-label --label` names the label to add.
+The six batch commands use `--filter-label`; `add-label --label` names the label to add, while
+`remove-label --label` names labels to remove.
 
 ### Label filtering
 
@@ -1176,12 +1177,36 @@ API contract: [modify contact group members](https://developers.google.com/peopl
 ./contacts-cli remove-label --contact c123456789 --label Recruiter --label Follow-up
 ```
 
-Removes selected labels from one existing contact without deleting label definitions or changing
-other contacts. Repeat `--label` with literal names or quoted `*` patterns:
+Removes selected labels from existing contacts without deleting label definitions or changing
+unselected contacts. Repeat `--label` with literal names or quoted `*` patterns:
 
 ```sh
 ./contacts-cli remove-label --contact c123456789 --label 'Recruit*' --label 'Follow-up'
 ```
+
+### Multiple contacts and search filters
+
+Combine repeatable `--contact` with `--contact-file`, or use the shared search filters instead.
+At least one targeting mode is required. Unmatched identifiers are skipped; ambiguous identifiers
+require resolution, even with `--apply`. See the [shared batch rules](batch-contacts.md).
+
+```sh
+./contacts-cli remove-label --contact c123456789 --contact c987654321 --label 'test*'
+./contacts-cli remove-label --contact-file contacts.txt --label Follow-up
+./contacts-cli remove-label --company Example --filter-label Recruiter --label Follow-up
+```
+
+`--filter-label` selects contacts; `--label` selects memberships to remove. For multiple contacts,
+each numbered choice is one label on one contact, with case-only matches marked. Select all or
+numbers/ranges, then confirm the total removals and affected contacts once. Subsets retain numbers;
+long previews offer full/page viewing. Contacts with no matching labels need no changes.
+Single-contact runs retain the grouped label preview described below.
+
+All previews precede writes. `--apply` removes all proposed memberships; redirected runs otherwise
+preview only. Each contact is processed once, with contact-specific failures reported before
+continuing. Shared failures and uncertain outcomes stop the batch. Earlier successful removals
+remain saved. The completion summary distinguishes verified, failed, unverified, and unattempted
+contacts, and removals already satisfied since preview. Account labels themselves are never deleted.
 
 ### Label removal patterns
 
@@ -1214,9 +1239,11 @@ Each request removes only this contact from one label. A fresh contact read chec
 current memberships before the write; a label removed since preview is skipped. Independent
 readback verifies the removed label is absent and other memberships remain. Other contact fields
 are never sent for replacement. Labels themselves remain, even if empty. Google may refuse removal
-of a contact's last contact-group membership; that refusal is reported and processing stops.
+of a contact's last contact-group membership. Report that refusal for the contact and continue
+with the next contact in a batch.
 
-On errors or interruption, verified removals remain saved and later removals stop. Mutation requests
+On errors or interruption, verified removals remain saved. Later removals on that contact stop;
+batch continuation follows the shared failure rules above. Mutation requests
 retry only explicit transient rate-limit rejections. Inspect the contact before retrying; a fresh preview skips labels
 already removed. Shared [error logs](error-logs.md) capture failed HTTP responses.
 

@@ -1,11 +1,11 @@
-"""Plan label additions to resolved contacts before performing any writes."""
+"""Plan label additions and share verified batch membership saving."""
 
 import sys
 
 from .contact_create import CreationState, LabelChoiceCancelled, create_label, resolve_labels
 from .contact_resolution import describe_contact, read_resolved_contact
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
-from .label_edit import LABEL_FIELDS, add_membership, memberships
+from .label_edit import LABEL_FIELDS, add_membership, edit_membership, memberships
 from .output import emit, emit_list
 from .selection import review_selection
 
@@ -121,14 +121,16 @@ def run_bulk_labels(args, api, resources, confirm):
     )
 
 
-def save_label_plans(api, plans, selected, labels, *, unchanged=0, unselected=0):
-    """Save shared labels first; retain per-label evidence if a contact partly succeeds."""
+def save_label_plans(api, plans, selected, labels, *, unchanged=0, unselected=0, remove=False):
+    """Create labels for additions; save memberships with per-contact failure evidence."""
     created = []
+    verb = "Removing" if remove else "Adding"
+    operation = "removals" if remove else "additions"
     state = CreationState()
     try:
         for number in selected:
             for name in plans[number][1]:
-                if name in labels:
+                if remove or name in labels:
                     continue
                 state = CreationState()
                 api.write_started = False
@@ -155,11 +157,18 @@ def save_label_plans(api, plans, selected, labels, *, unchanged=0, unselected=0)
         person, names = plans[number]
         satisfied = []
         current_name = ""
-        emit(f"Adding labels to contact {position} of {len(selected)}: {describe_contact(person)}…")
+        emit(
+            f"{verb} labels {'from' if remove else 'to'} contact "
+            f"{position} of {len(selected)}: {describe_contact(person)}…"
+        )
         try:
             for current_name in names:
                 api.write_started = False
-                changed = add_membership(api, person, labels[current_name])
+                changed = (
+                    edit_membership(api, person, labels[current_name], remove=True)
+                    if remove
+                    else add_membership(api, person, labels[current_name])
+                )
                 satisfied.append(current_name)
                 additions_verified += 1
                 added += bool(changed)
@@ -182,7 +191,7 @@ def save_label_plans(api, plans, selected, labels, *, unchanged=0, unselected=0)
             if satisfied:
                 emit("Labels verified on this contact: " + ", ".join(satisfied), primary=False)
             emit(
-                f"Label {'unverified' if uncertain else 'not applied'}: {current_name}",
+                f"Label {'unverified' if uncertain else 'not removed' if remove else 'not applied'}: {current_name}",
                 primary=False,
             )
             remaining = names[len(satisfied) + 1 :]
@@ -195,8 +204,9 @@ def save_label_plans(api, plans, selected, labels, *, unchanged=0, unselected=0)
         f"{len(selected) - completed} not attempted."
     )
     emit(
-        f"Label additions: {added} saved; "
-        f"{additions_verified - added} already applied since preview."
+        f"Label {operation}: {added} saved; "
+        f"{additions_verified - added} already "
+        f"{'removed' if remove else 'applied'} since preview."
     )
     if unchanged or unselected:
         emit(f"Contacts unchanged: {unchanged}; not selected: {unselected}.")

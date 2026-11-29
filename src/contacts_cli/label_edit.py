@@ -48,7 +48,9 @@ def edit_membership(api, person, group, *, remove=False):
     if result.get("notFoundResourceNames"):
         raise ContactFailure(f"Google could not find the contact; label {action} was not applied.")
     if result.get("canNotRemoveLastContactGroupResourceNames"):
-        raise SyncError("Google refused to remove the contact’s last contact-group membership.")
+        raise ContactFailure(
+            "Google refused to remove the contact’s last contact-group membership."
+        )
     try:
         saved = api.get_contact(resource, LABEL_FIELDS)
     except SyncError as exc:
@@ -77,7 +79,7 @@ def add_membership(api, person, group):
 
 def run_label_edit(args, api, confirm, heading):
     contact_number = 1
-    if args.command == "add-label" and hasattr(args, "contact_identifiers"):
+    if hasattr(args, "contact_identifiers"):
         from .contact_resolution import resolve_batch_contacts
 
         resources = resolve_batch_contacts(api, args)
@@ -87,6 +89,10 @@ def run_label_edit(args, api, confirm, heading):
         if not resources:
             emit("No contacts selected; no changes made.")
             return 0
+        if args.command == "remove-label" and len(resources) > 1:
+            from .bulk_label_removal import run_bulk_removals
+
+            return run_bulk_removals(args, api, resources, confirm)
         if len(resources) > 1:
             from .bulk_labels import run_bulk_labels
 
@@ -99,7 +105,7 @@ def run_label_edit(args, api, confirm, heading):
     verb, participle = ("Remove", "Removed") if remove else ("Add", "Added")
     operation = "removals" if remove else "additions"
     emit("Reading contact…")
-    if args.command == "add-label":
+    if hasattr(args, "contact_identifiers"):
         from .contact_resolution import read_resolved_contact
 
         person = read_resolved_contact(api, contact_resource(args.contact), LABEL_FIELDS)

@@ -3,8 +3,8 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `list-email`, `list-phone`, and `list-label` use this contract. Without contact
-identifiers or search filters, `add-label` creates account labels and `list-label` lists account
+`add-label`, `remove-label`, `list-email`, `list-phone`, and `list-label` use this contract.
+Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
 labels with contact counts.
 Other commands remain single-contact commands unless their help explicitly says otherwise.
 
@@ -26,7 +26,7 @@ Other commands remain single-contact commands unless their help explicitly says 
 
 ## Search instead of identifiers
 
-The five commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The six commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
@@ -37,8 +37,8 @@ Each filter takes one value. No country is inferred; `--exact` requires complete
 and phone base numbers. Identifier mode retains its complete-name/phone matching.
 
 `--filter-label` finds contacts already carrying a label. In `add-label`, `--label` specifies what
-label to add. Filter spelling choices never create a label; a missing filter label produces zero
-contacts. In redirected runs, case-only label matches require exact spelling even with `--apply`.
+label to add; in `remove-label`, it specifies labels to detach. Filter spelling choices never
+create a label; a missing filter label produces zero contacts. In redirected runs, case-only label matches require exact spelling even with `--apply`.
 
 ```sh
 ./contacts-cli add-label --filter-label Recruiter --label Follow-up
@@ -49,7 +49,8 @@ contacts. In redirected runs, case-only label matches require exact spelling eve
 Search results are sorted by contact description and ID and receive stable contact numbers.
 Multiple results are intentional targets, not ambiguous identifiers. There is no separate contact
 selection prompt: read-only commands list every match; `add-label` selects contacts in its existing
-preview; `format-phone` selects phone changes grouped by contact. `--apply` processes all proposed
+preview; `format-phone` selects phone changes grouped by contact; `remove-label` selects individual
+contact–label removals. `--apply` processes all proposed
 changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
 choices, final approval, concurrency protection, and verification still apply.
 
@@ -75,7 +76,8 @@ separate because an identifier can match several contacts and several identifier
 Resolve all inputs and prepare previews before writing. Assign contact numbers when first
 encountered and preserve them across matching, unchanged, proposed, and selected lists.
 
-The command defines its selection unit: contacts for labeling, phone entries for formatting.
+The command defines its selection unit: contacts for adding labels, contact–label pairs for
+removing labels, and phone entries for formatting.
 For commands selecting field changes, entry numbers must be unique across a batch. Prompts
 identify what the numbers select; contact headings are not field-entry choices. Filtering leaves gaps instead of renumbering.
 
@@ -157,3 +159,22 @@ complete listings omit this redundant summary; the results heading already gives
 An interrupted read counts as failed.
 Unmatched identifiers remain in the separate input-resolution summary. A successfully displayed
 empty list counts as a listed contact. No matching contacts is a successful empty result.
+
+## Batch label removal
+
+`remove-label` requires identifiers or filters and never deletes account labels. Read all target
+previews before writing and reuse one label catalog for removal matching. Only active user labels
+on those contacts are candidates. Expand case-insensitive names and `*` patterns once; overlapping
+requests do not duplicate a membership. Later matching labels are not added to the plan.
+
+Each numbered removal identifies a label and its contact; case-only matches are marked. Numbers
+are unique across the batch and retained after subset selection. This allows different labels to
+be removed from different contacts. Long previews use compact/full/page views. A single resolved
+contact retains its existing label groups and selection. Contacts with no candidates are unchanged.
+
+One final confirmation gives the selected membership and contact counts. Save sequentially using
+the shared outcome rules above. Recheck identity and memberships for each operation, skip labels
+already removed since preview, and verify other memberships remain. A refusal to remove a contact's
+last group is contact-specific: stop that contact and continue with the next. Shared label failures
+and uncertain writes stop the batch. Report earlier verified removals and unattempted labels when
+a contact partly succeeds. Completion totals distinguish saved removals from already-removed ones.

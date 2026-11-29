@@ -427,10 +427,11 @@ def parser() -> argparse.ArgumentParser:
             help=(
                 "Create labels or add them to contacts"
                 if action == "add"
-                else "Remove labels from a contact"
+                else "Remove labels from contacts"
             ),
             description=(
-                "Choose all or numbers/ranges from matching labels, then confirm removal."
+                "Remove matching labels from contacts identified inline, in a file, or by filters. "
+                "Select individual removals and confirm once; account labels remain saved."
                 if action == "remove"
                 else (
                     "Add labels to saved contacts identified inline or in a file.\n"
@@ -444,20 +445,18 @@ def parser() -> argparse.ArgumentParser:
         targets = labeling
         targets.add_argument(
             "--contact",
-            required=action == "remove",
-            action="append" if action == "add" else SingleContact,
+            action="append",
             help=(
                 "Contact identifier (repeatable; combines with --contact-file); "
                 "omit identifiers and filters for account labels"
                 if action == "add"
-                else "Contact URL, ID, full name, email, or complete phone number"
+                else "URL, ID, full name, email, or complete phone number (repeatable)"
             ),
         )
-        if action == "add":
-            targets.add_argument(
-                "--contact-file",
-                help="UTF-8 file: one contact identifier per line; blanks and # comments ignored",
-            )
+        targets.add_argument(
+            "--contact-file",
+            help="UTF-8 file: one contact identifier per line; blanks and # comments ignored",
+        )
         labeling.add_argument(
             "--label",
             required=True,
@@ -473,7 +472,7 @@ def parser() -> argparse.ArgumentParser:
             "--apply",
             action="store_true",
             help=(
-                "Remove all matching user labels on this contact without selection or confirmation"
+                "Remove all proposed memberships without selection or final confirmation"
                 if action == "remove"
                 else "Apply to all resolved contacts; "
                 "ambiguous contacts and label choices still require resolution"
@@ -549,6 +548,7 @@ def parser() -> argparse.ArgumentParser:
         phone_commands[2],
         label_listing,
         label_commands[1],
+        label_commands[2],
     ):
         add_contact_filters(batch_parser)
     reference_sections = {
@@ -1153,6 +1153,7 @@ def run_command(args):
         # Reject bad input before touching credentials or the network.
         if args.contact is not None and args.command not in {
             "add-label",
+            "remove-label",
             "format-phone",
             *LIST_COMMANDS,
         }:
@@ -1246,6 +1247,7 @@ def run_command(args):
             return run_format_contacts(args, api, confirm_apply)
         if args.contact is not None and args.command not in {
             "add-label",
+            "remove-label",
             "format-phone",
             *LIST_COMMANDS,
         }:

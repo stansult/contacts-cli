@@ -516,7 +516,7 @@ at the time of a change, not current suite totals.
 
 **Coverage**
 
-- `test_batch_filters.py` exercises the five batch commands with names, emails, phone suffixes,
+- `test_batch_filters.py` exercises the six batch commands with names, emails, phone suffixes,
   company text, ID search, label filtering, AND combinations, and exact matching.
 - Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
   Existing batch tests retain identifier ambiguity and account-only label coverage.
@@ -527,7 +527,7 @@ at the time of a change, not current suite totals.
 - Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
   ID lookup avoids the account scan. Read failures stop before field listing or writes.
 - Existing `list-contact` tests exercise the extracted shared search implementation and retain
-  the `--label` compatibility alias. Help tests cover all five command filter groups.
+  the `--label` compatibility alias. Help tests cover all six command filter groups.
 
 **Regression evidence and limits**
 
@@ -1647,7 +1647,7 @@ The initial cases failed 21 tests against the old single-contact implementation.
 refetching labels for each contact failed the pagination/reuse test; continuing after a read
 failure failed all six interruption/failure cases. Both faults were restored before final checks.
 Older lookup assertions now reflect missing-target skips and shared batch ambiguity presentation
-for these three listings; mutation commands retain their single-target behavior.
+for these three listings; other commands retain their documented targeting behavior.
 The worker-cleanup regression now injects failures at the shared listing entry point and still
 verifies subprocess/pipe/transport cleanup on success, reported errors, interruption, and unexpected
 exceptions across repeated invocations. Missing-input tests retain the pre-authorization guard;
@@ -1655,9 +1655,9 @@ validation now accepts either inline identifiers or a file instead of requiring 
 
 ### Repeated targets on single-contact commands
 
-`tests/test_contact_argument.py` checks all eight single-contact commands: repeating `--contact`
+`tests/test_contact_argument.py` checks all seven single-contact commands: repeating `--contact`
 with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the five
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the six
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
 
@@ -1724,3 +1724,20 @@ Read-only full-view regressions supply only `v` (also after returning from pages
 prompt fails the test. Batch listings run with the same single-answer contract. Existing
 selection and confirmation cases verify that viewing still returns to the pending decision
 and cannot authorize a write. Both new cases failed before the read-only exit change.
+
+## Multiple-contact label removal
+
+`tests/test_batch_remove_labels.py` covers combined inline/file targets, deduplication, previews,
+individual membership selection, cancellation and returning to selection, ambiguous identifiers,
+missing/no-op contacts, and long-list full/page browsing with hidden numbers. Existing label
+removal fixture contracts independently verify membership removal and last-group refusal.
+
+The suite exercises shared saving policy for contact failures, content-verification failures,
+shared-resource errors, unknown write outcomes, and interruption. It checks partial success,
+already-removed memberships, one catalog read, patterns frozen at preview, preservation of new
+memberships, and retention of account labels. `test_batch_filters.py` also exercises removal's
+shared search modes and validation before authorization.
+
+The first five batch regression cases failed against the previous single-contact implementation.
+Existing single-contact lookup expectations now reflect removal's batch skip semantics; label
+addition tests still cover the shared writer's original behavior.

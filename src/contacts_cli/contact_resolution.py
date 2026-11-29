@@ -329,7 +329,14 @@ def load_batch_identifiers(contacts=None, file=None):
     return result
 
 
-BATCH_COMMANDS = {"add-label", "format-phone", "list-email", "list-phone", "list-label"}
+BATCH_COMMANDS = {
+    "remove-label",
+    "add-label",
+    "format-phone",
+    "list-email",
+    "list-phone",
+    "list-label",
+}
 FILTER_KEYS = ("search", "name", "email", "phone", "company")
 
 

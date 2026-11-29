@@ -249,9 +249,11 @@ With neither contact option, it creates account labels. Case-only matches may re
 even with `--apply`.
 Repeat `--label` for multiple labels when adding or removing.
 
-`remove-label` requires a contact and offers only labels attached to it. It accepts names or
-quoted `*` patterns such as `--label 'Recruit*'`, including case variants. Choose all or numbered
-labels before confirming; `--apply` removes all matches. Removal detaches labels from this contact;
+`remove-label` accepts repeated `--contact`, `--contact-file`, or search filters such as
+`--company Example --filter-label Recruiter`. It offers only labels attached to those contacts.
+Use names or quoted `*` patterns such as `--label 'Recruit*'`, including case variants.
+Choose all or individual contact–label removals before confirming once; `--apply` removes all
+proposed matches. Removal detaches labels from selected contacts;
 the labels themselves remain available in the account.
 See [label choices](docs/command-reference.md#label-choices-and-output).
 

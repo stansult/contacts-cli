@@ -187,13 +187,14 @@ def test_bulk_failure_stops_and_reports(api, server, monkeypatch, tmp_path, caps
     assert "Label additions: 1 saved" in capsys.readouterr().out
 
 
-def test_contact_file_only_add(monkeypatch):
-    for args in [
-        ["remove-label", "--contact", "c123", "--contact-file", "list.txt", "--label", "Test"],
-    ]:
-        with pytest.raises(SystemExit) as exc:
-            cli.main(args)
-        assert exc.value.code == 2
+def test_remove_contact_file_missing_before_access(monkeypatch):
+    monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: pytest.fail("account access"))
+    assert (
+        cli.main(
+            ["remove-label", "--contact", "c123", "--contact-file", "list.txt", "--label", "Test"]
+        )
+        == 1
+    )
 
 
 @pytest.mark.parametrize(
