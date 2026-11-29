@@ -129,22 +129,29 @@ action headings describe the intended writes. Only completion messages confirm v
 ### Long lists
 
 In an interactive terminal, lists over 10 items show the total, first two entries, and how many
-remain hidden. Multiline lists over 20 lines also collapse; their preview shows entry headings.
+remain hidden. Multiline lists over 20 lines also collapse. Previews include field values for the
+first two entries, up to eight lines per entry; longer details remain available in the viewer.
 Short lists stay fully visible. Original numbers, labels, primary markers, and duplicate
 references are preserved in the full view. Collapsing changes presentation, not eligibility.
 
-At the existing selection or confirmation prompt:
+Viewing controls appear once beside the existing selection or confirmation prompt:
 
 - `v` shows the full pending lists, including their notes, then returns to that prompt.
 - `p` opens pages sized for the terminal, up to 20 lines. Enter or `n` advances; `b` goes back;
-  `q` returns to the original prompt. The last page also returns on Enter.
+  `q` returns to the original prompt. The last page also returns on Enter. Invalid input repeats
+  only the prompt, not the page. Page transitions use one blank line. Entries stay together
+  when they fit on a page; oversized entries repeat their heading with “continued” on later pages.
+  Single-contact email, phone, and label pages repeat the contact identity while keeping field
+  numbers. Extremely small pages preserve content when a heading would leave no room for it.
 - Viewing does not select, confirm, or save anything. To cancel the command, return from pages
   and use the command's cancel option.
 - `all` selects the entire eligible list, including collapsed entries. Long-list selection menus
   include the count. Informational entries remain nonselectable.
 
-Read-only results offer a final viewing prompt; Enter or `q` closes it. Results produced without
-another decision prompt, including interactive `--apply` output, can also be browsed after the
+Read-only list commands offer one menu for full lists, pages, or closing. `v` prints the full
+results and finishes the command; Enter or `q` closes without expanding. Pages return to the
+viewer menu. During selection or confirmation, `v` still returns to that decision prompt.
+Results produced without another decision prompt, including interactive `--apply` output, can also be browsed after the
 operation finishes. Closing that viewer does not undo saved changes. Viewer input time is excluded
 from Active time. EOF closes viewing; Ctrl+C at a command decision retains normal interruption
 behavior. No viewing prompt is added after a cancelled decision or an interrupted command.
@@ -1465,7 +1472,9 @@ batch reads request one contact at a time.
 
 Before exceeding this budget, the CLI reports how long it will wait. On interactive stderr,
 quota and retry waits show remaining seconds, refreshed once per second. Ctrl+C stops the wait;
-the live line is finished on completion, failure, or interruption. Redirected stderr retains one
+only remaining time is shown, without a spinner or a second elapsed counter. Successful waits clear silently
+and resume the main progress display with its original start time. Failures and interruptions
+still finish the line with their status. Redirected stderr retains one
 plain wait message without animation. Requests still use the existing burst allowance; the
 countdown does not spread requests out or change retry delays.
 

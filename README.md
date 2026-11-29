@@ -40,7 +40,7 @@ Later commands reuse the saved authorization. Local file validation needs no Goo
 - Use `./contacts-cli <command> --help` for command options. Global options, including `--token`,
   appear in `./contacts-cli --help` and work before or after the command.
 
-Long terminal lists show totals and the first two items. At prompts, use `v` for full lists or
+Long terminal lists show totals and the first two items with their details. At prompts, use `v` for full lists or
 `p` for pages; viewing never approves changes. `all` includes collapsed eligible items. Redirected
 output stays complete. See [list viewing](docs/command-reference.md#long-lists).
 

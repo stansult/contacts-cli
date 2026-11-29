@@ -103,7 +103,7 @@ def emit_list(
     views = ACTIVE_LISTS.get()
     title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}"
     if views is not None and compact:
-        views.render(title, rows, note)
+        views.render(title, rows, note, unit)
     else:
         for line in numbered_lines(rows):
             emit(line, primary=False)

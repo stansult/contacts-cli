@@ -1,12 +1,14 @@
 """Read-only batch field listings with shared contact resolution and outcome reporting."""
 
+import re
+
 from .contact_matches import contact_title
 from .contact_resolution import read_resolved_contact, resolve_batch_contacts
 from .core import CONTACT_FIELDS
 from .errors import SyncError
 from .label_data import contact_groups, memberships
 from .label_edit import LABEL_FIELDS, label_rows
-from .list_view import numbered_lines
+from .list_view import ACTIVE_LISTS
 from .output import email_rows, emit, emit_list
 from .phone_edit import phone_entries, phone_rows
 from .progress import StageProgress
@@ -65,14 +67,22 @@ def run_field_lists(args, api, heading):
                     )
                 # Keep complete earlier results available if a later read fails.
                 if multiple:
-                    text = (
-                        f"{contact_title(person)} ({resource.removeprefix('people/')})"
-                        f" — {len(rows)} {unit[len(rows) != 1]}"
-                    )
-                    text += "\n" + "\n".join("   " + line for line in numbered_lines(rows))
+                    text = f"{contact_title(person)} ({resource.removeprefix('people/')})"
+                    prefix = "\t" if args.command == "list-phone" else "- "
+                    details = [
+                        prefix + re.sub(r"\[duplicate of #\d+\]", "[duplicate]", value)
+                        for _, value in rows
+                    ]
+                    if details:
+                        text += "\n" + "\n".join(details)
+                    else:
+                        text += f" — No {title.lower()}"
                     results.append((number, text.rstrip()))
                 else:
                     emit(heading(person) + "\n", primary=False)
+                    views = ACTIVE_LISTS.get()
+                    if views is not None:
+                        views.page_context = heading(person)
                     emit_list(title, rows, unit=unit)
                 listed += 1
             except (SyncError, KeyboardInterrupt) as exc:
@@ -86,9 +96,12 @@ def run_field_lists(args, api, heading):
                 )
                 break
         if multiple:
-            progress.finish(
-                status="interrupted" if status == 130 else "failed" if status else "finished"
-            )
+            if status:
+                progress.finish(status="interrupted" if status == 130 else "failed")
+            else:
+                progress.details = ""
+                progress.finish(f"Read details for {listed} contacts")
+            emit("", primary=False)
     if multiple and results:
         title = {
             "list-email": "Email addresses",
@@ -98,7 +111,7 @@ def run_field_lists(args, api, heading):
         emit_list(
             title + " by contact", results, unit=("contact", "contacts"), compact=status != 130
         )
-    if multiple or status:
+    if skipped or status:
         emit(
             f"Contacts: {listed} listed; {skipped} skipped; {failed} failed; "
             f"{len(resources) - listed - skipped - failed} not attempted."

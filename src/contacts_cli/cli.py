@@ -1075,7 +1075,7 @@ def main(argv=None) -> int:
         with OperationalOutput(), CommandTimer(), ListViews() as views:
             result = execute_command(args)
             if result != 130:
-                views.finish()
+                views.finish(close_after_full=args.command.startswith("list-"))
             return result
     finally:
         ERROR_LOG_COMMAND.reset(token)

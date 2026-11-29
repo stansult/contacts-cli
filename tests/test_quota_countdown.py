@@ -27,8 +27,8 @@ def test_countdown_updates_and_preserves_duration(monkeypatch):
     assert "2.5s remaining" in text
     assert "1.5s remaining" in text
     assert "0.5s remaining" in text
-    assert "Quota wait finished" in text
-    assert text.endswith("\n")
+    assert "Quota wait finished" not in text
+    assert text.endswith("\r")
 
 
 def test_redirected_wait_is_single_clean_message(monkeypatch, capsys):
@@ -105,7 +105,8 @@ def test_countdown_wait_boundaries(monkeypatch, seconds):
     PeopleQuota(clock=clock, sleep=clock.sleep).wait(seconds, "Wait.")
     assert clock.now == seconds
     assert all(0 < delay <= 1 for delay in clock.waits)
-    assert "Quota wait finished" in stream.getvalue()
+    assert "Quota wait finished" not in stream.getvalue()
+    assert stream.getvalue().endswith("\r")
 
 
 def test_countdown_sleep_failure_restores_progress(monkeypatch):
@@ -123,3 +124,24 @@ def test_countdown_sleep_failure_restores_progress(monkeypatch):
     assert ACTIVE_PROGRESS.get() is None
     assert "failed" in stream.getvalue()
     assert stream.getvalue().endswith("\n")
+
+
+def test_countdown_has_only_remaining_and_no_completion_lines(monkeypatch):
+    stream = Terminal()
+    monkeypatch.setattr(sys, "stderr", stream)
+    clock = Clock()
+    with StageProgress(clock=clock, background=False) as outer:
+        outer.start("Reading contact details")
+        quota = PeopleQuota(clock=clock, sleep=clock.sleep)
+        quota.wait(7, "Pacing Google Contacts requests.")
+        quota.wait(0.2, "Pacing Google Contacts requests.")
+        text = stream.getvalue()
+        assert "Quota wait finished" not in text
+        wait_lines = [line for line in text.split("\r") if "remaining" in line]
+        assert wait_lines and all("elapsed" not in line for line in wait_lines)
+        from contacts_cli.progress import SPINNER
+
+        assert all(not any(frame in line for frame in SPINNER) for line in wait_lines)
+        assert text.rsplit("\r", 1)[-1].startswith("Reading contact details")
+        assert outer.started == 0
+        assert any(frame in text.rsplit("\r", 1)[-1] for frame in SPINNER)

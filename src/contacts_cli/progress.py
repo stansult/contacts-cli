@@ -15,11 +15,15 @@ SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
 
 class StageProgress:
-    def __init__(self, stream=None, clock=None, *, background=True):
+    def __init__(
+        self, stream=None, clock=None, *, background=True, show_elapsed=True, show_spinner=True
+    ):
         self.stream = stream if stream is not None else sys.stderr
         self.clock = clock or time.monotonic
         self.terminal = self.stream.isatty()
         self.background = background
+        self.show_elapsed = show_elapsed
+        self.show_spinner = show_spinner
         self.lock = threading.RLock()
         self.stop = threading.Event()
         self.thread = None
@@ -72,9 +76,10 @@ class StageProgress:
             + (f": {self.display_details}" if self.display_details else "…")
         )
         if self.terminal:
-            text += " " + SPINNER[self.frame % len(SPINNER)]
+            if self.show_spinner:
+                text += " " + SPINNER[self.frame % len(SPINNER)]
             elapsed = max(0, self.clock() - self.started)
-            if elapsed >= ELAPSED_AFTER:
+            if self.show_elapsed and elapsed >= ELAPSED_AFTER:
                 text += f" · elapsed {int(elapsed)}s"
             print(
                 "\r" + text + " " * max(0, self.width - len(text)),
@@ -111,6 +116,27 @@ class StageProgress:
             if self.width:
                 print(file=self.stream, flush=True)
                 self.width = 0
+
+    def clear(self, *, complete=False):
+        """Erase a transient stage without adding a completion line."""
+        self._stop()
+        with self.lock:
+            if self.width:
+                print("\r" + " " * self.width + "\r", end="", file=self.stream, flush=True)
+                self.width = 0
+            if complete:
+                self.label = None
+
+    def resume(self):
+        """Resume an interrupted display without resetting the stage's elapsed time."""
+        if self.label is None:
+            return
+        with self.lock:
+            self._render()
+        if self.terminal and self.background:
+            self.stop.clear()
+            self.thread = threading.Thread(target=self._animate, name="stage-progress", daemon=True)
+            self.thread.start()
 
     def finish(self, text=None, *, status="finished"):
         self._stop()

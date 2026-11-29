@@ -38,16 +38,19 @@ class PeopleQuota:
             return
         outer = ACTIVE_PROGRESS.get()
         if outer is not None:
-            outer.pause()
+            outer.clear()
         deadline = self.clock() + seconds
-        with StageProgress(clock=self.clock, background=False) as progress:
+        with StageProgress(
+            clock=self.clock, background=False, show_elapsed=False, show_spinner=False
+        ) as progress:
             progress.start(message.rstrip("."), details=f"{seconds:.1f}s remaining; Ctrl+C cancels")
             while (remaining := max(0.0, deadline - self.clock())) > 0:
                 self.sleep(min(1.0, remaining))
                 remaining = max(0.0, deadline - self.clock())
                 progress.update(f"{remaining:.1f}s remaining; Ctrl+C cancels", force=True)
-            progress.details = ""
-            progress.finish("Quota wait finished")
+            progress.clear(complete=True)
+        if outer is not None:
+            outer.resume()
 
     def acquire(self):
         while True:

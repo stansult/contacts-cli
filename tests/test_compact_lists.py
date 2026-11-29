@@ -236,7 +236,7 @@ def test_long_conflicts_view_preserves_replacement_index(monkeypatch, capsys):
     monkeypatch.setattr(cli, "execute_command", run)
     assert cli.main(["list-email", "--contact", "c123"]) == 0
     text = capsys.readouterr().out
-    assert "9 more items" in text and "label-10" in text
+    assert "9 more entries" in text and "label-10" in text
 
 
 def test_many_possible_matches_use_shared_view(monkeypatch, capsys):
@@ -257,7 +257,7 @@ def test_many_possible_matches_use_shared_view(monkeypatch, capsys):
     monkeypatch.setattr(cli, "execute_command", run)
     assert cli.main(["list-email", "--contact", "c123"]) == 0
     text = capsys.readouterr().out
-    assert "9 more items" in text and "Person-10" in text
+    assert "9 more contacts" in text and "Person-10" in text
 
 
 def test_long_formatting_preview_view_never_writes(api, server, monkeypatch, capsys):
@@ -267,7 +267,7 @@ def test_long_formatting_preview_view_never_writes(api, server, monkeypatch, cap
     server.person["phoneNumbers"] = [{"value": f"+120255501{i:02}"} for i in range(11)]
     assert cli.main(["format-phone", "--contact", "c123"]) == 0
     text = capsys.readouterr().out
-    assert "9 more items" in text and "11. Contact #1" in text
+    assert "9 more entries" in text and "11. Contact #1" in text
     assert server.writes == baseline
 
 
@@ -281,3 +281,123 @@ def test_early_and_final_page_navigation_invalid_choice(monkeypatch, capsys):
     assert run_list(monkeypatch, [(i, f"item-{i:02}") for i in range(1, 12)]) == 0
     text = capsys.readouterr().out
     assert "Page 3 of 3" in text and "item-11" in text and "Choose n, b, or q." in text
+
+
+def test_preview_shows_fields_and_one_menu(monkeypatch, capsys):
+    terminal(monkeypatch, [""])
+    rows = [(i, f"Person {i}\n     Email: person{i}@example.com") for i in range(1, 12)]
+    assert run_list(monkeypatch, rows) == 0
+    text = capsys.readouterr().out
+    assert "Email: person1@example.com" in text
+    assert "Email: person2@example.com" in text
+    assert "person3@example.com" not in text
+    assert text.count("View full list") == 1
+    assert text.count("View pages") == 1
+    assert "at the next prompt" not in text
+    assert "Choose an option (Enter = close):" in text
+
+
+def test_pages_keep_entries_together_and_repeat_split_heading(monkeypatch, capsys):
+    import os
+
+    terminal(monkeypatch, ["p", "n", "n", "q", ""])
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 12))
+    )
+    rows = [
+        (1, "First\n     Email: first@example.com"),
+        (2, "Second\n" + "\n".join(f"     Email: second{i}@example.com" for i in range(25))),
+    ]
+    assert run_list(monkeypatch, rows) == 0
+    text = capsys.readouterr().out
+    assert "Second (continued)" in text
+
+
+def test_page_packing_preserves_all_fields_and_bounded_pages():
+    from contacts_cli.list_view import list_pages
+
+    rows = [
+        (3, "Small\n     Email: a@example.com\n     Email: b@example.com"),
+        (9, "Large\n" + "\n".join(f"     Phone: phone-{i:02}" for i in range(23))),
+    ]
+    pages = list_pages([("Contacts", rows, None)], 80, 7)
+    assert all(len(page) <= 7 for page in pages)
+    assert any(
+        all(value in "\n".join(page) for value in ["3. Small", "a@example.com", "b@example.com"])
+        for page in pages
+    )
+    text = "\n".join("\n".join(page) for page in pages)
+    assert "9. Large (continued)" in text
+    for i in range(23):
+        assert text.count(f"phone-{i:02}") == 1
+
+
+def test_narrow_pages_preserve_content():
+    from contacts_cli.list_view import list_pages
+
+    pages = list_pages([("Title", [(1, "A very long heading\nfield-value")], None)], 5, 1)
+    assert all(len(page) == 1 for page in pages)
+    assert "field-value" in "".join(line for page in pages for line in page)
+
+
+def test_single_contact_pages_repeat_identity_without_renumbering():
+    from contacts_cli.list_view import list_pages
+
+    rows = [(i, f"email-{i:02}@example.com") for i in range(1, 22)]
+    pages = list_pages([("Emails", rows, None)], 80, 7, context="Jane Example (c123)")
+    assert pages[0][0] == "Jane Example (c123)"
+    assert all(page[0] == "Jane Example (c123) (continued)" for page in pages[1:])
+    assert all(len(page) <= 7 for page in pages)
+    assert any("21. email-21@example.com" in line for page in pages for line in page)
+
+
+@pytest.mark.parametrize("count", [3, 13, 103])
+def test_dash_details_align_in_full_and_paginated_views(count):
+    from contacts_cli.list_view import list_pages, numbered_lines
+
+    rows = [
+        (i, f"Person {i}\n- person{i}@example.com — work [duplicate]") for i in range(1, count + 1)
+    ]
+    full = numbered_lines(rows)
+    name_column = full[0].index("Person")
+    assert name_column == len(str(count)) + 4
+    assert full[1].index("- ") == name_column
+    assert full[-1].index("- ") == name_column
+    pages = list_pages([("Contacts", rows, None)], 100, 20)
+    details = [line for page in pages for line in page if "@example.com" in line]
+    assert len(details) == count
+    assert all(line.index("- ") == name_column for line in details)
+    assert all("— work [duplicate]" in line for line in details)
+
+
+def test_compact_dash_indentation_uses_preview_numbers(monkeypatch, capsys):
+    terminal(monkeypatch, [""])
+    rows = [(i, f"Person {i}\n- person{i}@example.com") for i in range(1, 104)]
+    assert run_list(monkeypatch, rows) == 0
+    text = capsys.readouterr().out
+    assert "  1. Person 1\n     - person1@example.com" in text
+    assert "  2. Person 2\n     - person2@example.com" in text
+
+
+def test_invalid_paging_input_reprompts_without_reprinting(monkeypatch, capsys):
+    import os
+
+    terminal(monkeypatch, ["p", "m", "n", "q", ""])
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 12))
+    )
+    assert run_list(monkeypatch, [(i, f"item-{i:02}") for i in range(1, 14)]) == 0
+    text = capsys.readouterr().out
+    assert text.count("Page 1 of") == 1
+    assert "Choose n, b, or q.\nEnter/n:" in text
+    assert "return: \nPage 2 of" in text
+    assert "return: \n\nPage 2 of" not in text
+
+
+@pytest.mark.parametrize("answers", [["v"], ["p", "q", "v"]])
+def test_read_only_full_view_finishes_without_another_prompt(monkeypatch, capsys, answers):
+    terminal(monkeypatch, answers)
+    assert run_list(monkeypatch, [(i, f"item-{i:02}") for i in range(1, 12)]) == 0
+    text = capsys.readouterr().out
+    assert "item-11" in text
+    assert text.count("Choose an option (Enter = close):") == len(answers) - answers.count("q")

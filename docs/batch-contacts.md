@@ -130,25 +130,30 @@ input error, not a request to list account labels.
 
 There is no change preview, final confirmation, or `--apply`. After resolving all identifiers,
 read each distinct contact once. Multiple contacts appear in one combined list: each numbered
-contact row contains its name, ID, field count, and locally numbered field entries. Contact numbers
-retain their original matching numbers; field numbering restarts at 1 within each contact and
-duplicate references remain local. These numbers are informational, not selection choices.
-A single resolved contact retains the ordinary heading and field list.
+contact row contains its name and ID, followed by detail rows aligned with its name using each
+view’s number width. Emails and labels have dash prefixes; phone numbers do not. Stored phone
+formatting, extensions, labels, primary indicators, and duplicate markers are preserved.
+Contact numbers retain their original matching numbers; fields are not numbered again and
+later duplicate occurrences use `[duplicate]`. Empty statuses appear on the contact line:
+“No email addresses”, “No phone numbers”, or “No labels”. These contact numbers
+are informational, not selection choices. A single resolved contact retains its numbered field
+list and precise duplicate references, including when that one contact has many entries.
 
 Do not print a separate matching-contact list before these results. Identifier ambiguities still
 require their resolution prompt. One progress stage reports contact reads; the complete combined
 list follows. Long results use the [shared compact view](command-reference.md#long-lists): total,
-first two contact headings, and full/page viewing options. No data is dropped from expanded or
-redirected output. This display change does not eliminate the per-contact detail reads.
+first two contacts with field values, and one full/page viewing menu. No data is dropped from
+expanded or redirected output. This display change does not eliminate the per-contact detail reads.
 
-Empty email, phone, and label lists show zero entries or labels. For contact-specific `list-label`,
+Empty single-contact lists still show zero entries or labels. For contact-specific `list-label`,
 read the paginated label names once for display and reuse them across contacts (label filtering
 separately resolves its label); do not show account-wide contact counts on these lists.
 
 Explicitly missing contacts are skipped. Other read failures, including incomplete data, stop
 the listing with exit status 1; interruption returns 130. Complete results collected before the
 failure are still reported, and the command says the listing is incomplete. Multiple-contact runs
-and failures summarize
-listed, skipped, failed, and not-attempted contacts. An interrupted read counts as failed.
+with skips or failures summarize listed, skipped, failed, and not-attempted contacts. Successful
+complete listings omit this redundant summary; the results heading already gives the total.
+An interrupted read counts as failed.
 Unmatched identifiers remain in the separate input-resolution summary. A successfully displayed
 empty list counts as a listed contact. No matching contacts is a successful empty result.

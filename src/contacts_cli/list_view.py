@@ -11,9 +11,84 @@ PREVIEW_ITEMS = 2
 PAGE_LINES = 20
 
 
-def numbered_lines(rows):
-    width = max((len(str(number)) for number, _ in rows), default=1)
-    return [line for number, text in rows for line in f"  {number:>{width}}. {text}".splitlines()]
+def numbered_lines(rows, *, width=None):
+    if width is None:
+        width = max((len(str(number)) for number, _ in rows), default=1)
+    lines = []
+    for number, text in rows:
+        first, *details = text.split("\n")
+        lines.append(f"  {number:>{width}}. {first}")
+        for line in details:
+            # A leading tab marks a plain detail aligned to the name, not a literal tab stop.
+            if line.startswith("\t"):
+                lines.append(" " * (width + 4) + line[1:])
+            elif line.startswith("- "):
+                lines.append(" " * (width + 4) + line)
+            else:
+                lines.append(line)
+    return lines
+
+
+def wrap_lines(lines, width):
+    return [
+        part
+        for line in lines
+        for part in (
+            textwrap.wrap(line, width=width, replace_whitespace=False, drop_whitespace=False)
+            or [""]
+        )
+    ]
+
+
+def list_pages(views, width, height, *, context=None):
+    """Pack complete entries; repeat identity when an oversized entry must span pages."""
+    if context:
+        first = wrap_lines([context], width)
+        continued = wrap_lines([context + " (continued)"], width)
+        reserve = max(len(first), len(continued))
+        if reserve < height:
+            pages = list_pages(views, width, height - reserve)
+            return [(first if i == 0 else continued) + page for i, page in enumerate(pages)]
+    pages, current = [], []
+
+    def flush():
+        nonlocal current
+        if current:
+            pages.append(current)
+            current = []
+
+    for title, rows, note in views:
+        header = wrap_lines([title] + (note.splitlines() if note else []), width)
+        for line in header:
+            if len(current) == height:
+                flush()
+            current.append(line)
+        number_width = max((len(str(n)) for n, _ in rows), default=1)
+        for number, text in rows:
+            raw = numbered_lines([(number, text)], width=number_width)
+            block = wrap_lines(raw, width)
+            if len(block) <= height:
+                if len(current) + len(block) > height:
+                    flush()
+                current.extend(block)
+                continue
+            flush()
+            continuation = wrap_lines([raw[0] + " (continued)"], width)
+            # On extremely small terminals a header alone may fill a page. Preserve every
+            # content line rather than repeating a header with no space to advance.
+            if len(continuation) >= height:
+                pages.extend(block[i : i + height] for i in range(0, len(block), height))
+                continue
+            pages.append(block[:height])
+            remaining = block[height:]
+            while remaining:
+                room = height - len(continuation)
+                current = continuation + remaining[:room]
+                remaining = remaining[room:]
+                if remaining:
+                    flush()
+        flush()
+    return pages
 
 
 class ListViews:
@@ -23,6 +98,10 @@ class ListViews:
         self.after_answer = False
         self.prompt = None
         self.viewing = False
+        self.menu_shown = False
+        self.closing = False
+        self.page_context = None
+        self.close_after_full = False
 
     def __enter__(self):
         self.token = ACTIVE_LISTS.set(self)
@@ -34,13 +113,22 @@ class ListViews:
     def remember_prompt(self, text, stream, end, primary):
         if not self.viewing and end == "" and text:
             self.prompt = (text, stream, primary)
+            if self.enabled and self.views and not self.menu_shown:
+                from .output import emit
 
-    def render(self, title, rows, note):
+                self.menu_shown = True
+                noun = "list" if len(self.views) == 1 else "lists"
+                emit(f"\n  v   View full {noun}\n  p   View pages", file=stream, primary=False)
+                if self.closing:
+                    emit("  q   Close", file=stream, primary=False)
+
+    def render(self, title, rows, note, unit=("item", "items")):
         from .output import emit
 
         if self.after_answer:
             self.views.clear()
             self.after_answer = False
+            self.menu_shown = False
         lines = numbered_lines(rows)
         # Multiline entries can overflow a screen even with ten or fewer items.
         compact = self.enabled and (len(rows) > COMPACT_AFTER or len(lines) > PAGE_LINES)
@@ -51,23 +139,29 @@ class ListViews:
         view = (title, rows, note)
         if view not in self.views:
             self.views.append(view)
-        for line in numbered_lines(
-            [(n, (text.splitlines() or [""])[0]) for n, text in rows[:PREVIEW_ITEMS]]
-        ):
-            emit(line, primary=False)
+        preview_rows = rows[:PREVIEW_ITEMS]
+        preview_width = max((len(str(n)) for n, _ in preview_rows), default=1)
+        for number, text in preview_rows:
+            preview = numbered_lines([(number, text)], width=preview_width)
+            for line in preview[:8]:
+                emit(line, primary=False)
+            if len(preview) > 8:
+                emit("     … more details", primary=False)
         remaining = max(0, len(rows) - PREVIEW_ITEMS)
-        details = any("\n" in text for _, text in rows)
-        summary = f"  … {remaining} more items" if remaining else "  … additional details hidden"
-        if remaining and details:
-            summary += "; entry details hidden"
-        emit(summary, primary=False)
-        emit("  v   View full lists    p   View pages (at the next prompt)", primary=False)
+        if remaining:
+            emit(f"  … {remaining} more {unit[remaining != 1]}", primary=False)
+        elif any(len(text.splitlines()) > 8 for _, text in rows):
+            emit("  … additional details hidden", primary=False)
 
     def restore_selection(self, heading, rows, unit):
         """Restore the complete choices after a subset confirmation returns to selection."""
         from .output import emit_list
 
-        if self.enabled and len(rows) > COMPACT_AFTER and not any(v[1] == rows for v in self.views):
+        if (
+            self.enabled
+            and (len(rows) > COMPACT_AFTER or len(numbered_lines(rows)) > PAGE_LINES)
+            and not any(v[1] == rows for v in self.views)
+        ):
             emit_list(heading, rows, unit=unit)
 
     def view(self, paged):
@@ -90,27 +184,19 @@ class ListViews:
             size = shutil.get_terminal_size(fallback=(80, 24))
             width = max(20, size.columns - 1)
             height = max(1, min(PAGE_LINES, size.lines - 5))
-            wrapped = [
-                piece
-                for line in lines
-                for piece in (
-                    textwrap.wrap(
-                        line, width=width, replace_whitespace=False, drop_whitespace=False
-                    )
-                    or [""]
-                )
-            ]
-            pages = [wrapped[i : i + height] for i in range(0, len(wrapped), height)]
+            pages = list_pages(self.views, width, height, context=self.page_context)
             page = 0
+            shown_page = None
             while pages:
-                emit(f"\nPage {page + 1} of {len(pages)}", primary=False)
-                emit("\n".join(pages[page]), primary=False)
+                if page != shown_page:
+                    emit(f"\nPage {page + 1} of {len(pages)}", primary=False)
+                    emit("\n".join(pages[page]), primary=False)
+                    shown_page = page
                 emit("Enter/n: next page; b: previous page; q: return: ", end="", primary=False)
                 try:
                     answer = terminal_input().strip().casefold()
                 except EOFError:
                     return
-                emit("", primary=False)
                 if answer == "q":
                     return
                 if answer == "b":
@@ -120,7 +206,7 @@ class ListViews:
                         return
                     page += 1
                 else:
-                    emit("Choose n, b, or q.", primary=False)
+                    emit("\nChoose n, b, or q.", primary=False)
         finally:
             self.viewing = False
 
@@ -135,22 +221,30 @@ class ListViews:
                 self.after_answer = True
                 raise
             if self.enabled and self.views and answer.strip().casefold() in {"v", "p"}:
-                self.view(answer.strip().casefold() == "p")
+                paged = answer.strip().casefold() == "p"
+                self.view(paged)
+                if self.close_after_full and not paged:
+                    self.after_answer = True
+                    return "q"
                 if self.prompt is not None:
                     text, stream, primary = self.prompt
+                    self.menu_shown = False
                     emit(text, file=stream, end="", primary=primary)
                 continue
             self.after_answer = True
             return answer
 
-    def finish(self):
+    def finish(self, *, close_after_full=False):
         """Offer browsing only for fresh results with no subsequent decision prompt."""
         from .output import emit
         from .timing import read_input
 
         if self.enabled and self.views and not self.after_answer:
+            self.closing = True
+            self.close_after_full = close_after_full
+            self.menu_shown = False
             emit(
-                "\nView results: v = full lists; p = pages; Enter/q = close: ",
+                "Choose an option (Enter = close): ",
                 end="",
                 primary=False,
             )

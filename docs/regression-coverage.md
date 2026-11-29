@@ -1693,3 +1693,34 @@ retry coverage, including the independently checked scripted HTTP rejection fixt
 
 Three countdown regressions failed against the previous implementation before the change.
 These tests use no network requests or real waits.
+
+
+### Readability follow-up
+
+Compact-view tests check field values in previews, one viewing menu, whole-entry page packing,
+continued headings for oversized entries, and preservation of every field on narrow pages.
+Batch listing tests retain single-contact numbering and verify unnumbered multi-contact fields,
+duplicate markers, label membership isolation, and summaries only for incomplete outcomes.
+Countdown tests verify remaining-only text, silent successful cleanup, and resumed outer-stage
+timing; interruption and retry safety assertions remain in place. Initial output regressions
+failed before the changes; existing assertions for removed completion lines and success summaries
+were updated alongside the approved behavior. All examples are synthetic and offline.
+
+
+Dash-alignment regressions cover one-, two-, and three-digit contact numbering in full and paged
+views, plus compact-preview numbering independent of the complete list width. Field values,
+labels, and duplicate markers remain intact; batch tests cover all three field-list commands.
+All four new cases failed before the alignment change. Single-contact numbered lists are unchanged.
+
+
+Inline empty-status cases cover email, phone, and label batch listings while keeping single-contact
+output unchanged. Phone-format examples preserve international, national, and extension text
+without dash prefixes. Pager regressions check that invalid input repeats only the prompt and
+that page transitions have one blank line. All five cases failed against the previous behavior;
+fixtures use synthetic contacts and no writes.
+
+
+Read-only full-view regressions supply only `v` (also after returning from pages), so any extra
+prompt fails the test. Batch listings run with the same single-answer contract. Existing
+selection and confirmation cases verify that viewing still returns to the pending decision
+and cannot authorize a write. Both new cases failed before the read-only exit change.
