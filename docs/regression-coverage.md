@@ -516,7 +516,7 @@ at the time of a change, not current suite totals.
 
 **Coverage**
 
-- `test_batch_filters.py` exercises the eight batch commands with names, emails, phone suffixes,
+- `test_batch_filters.py` exercises the nine batch commands with names, emails, phone suffixes,
   company text, ID search, label filtering, AND combinations, and exact matching.
 - Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
   Existing batch tests retain identifier ambiguity and account-only label coverage.
@@ -527,7 +527,7 @@ at the time of a change, not current suite totals.
 - Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
   ID lookup avoids the account scan. Read failures stop before field listing or writes.
 - Existing `list-contact` tests exercise the extracted shared search implementation and retain
-  the `--label` compatibility alias. Help tests cover all eight command filter groups.
+  the `--label` compatibility alias. Help tests cover all nine command filter groups.
 
 **Regression evidence and limits**
 
@@ -1655,9 +1655,9 @@ validation now accepts either inline identifiers or a file instead of requiring 
 
 ### Repeated targets on single-contact commands
 
-`tests/test_contact_argument.py` checks all five single-contact commands: repeating `--contact`
+`tests/test_contact_argument.py` checks all four single-contact commands: repeating `--contact`
 with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the eight
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the nine
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
 
@@ -1787,3 +1787,26 @@ The first six regressions failed against the previous single-contact implementat
 
 Temporarily disabling the batch phone verifier made the saved-content regression fail because
 an incorrect saved list was reported as successful. The verifier was restored before full checks.
+
+## Multiple-contact custom-field removal
+
+`tests/test_batch_remove_custom_field.py` covers repeated/file targets, shared filters, deduplicated
+contacts, exact and case-different key/value matches, significant whitespace, empty stored values,
+and identical pairs. Selection counts all occurrences of a chosen pair within its contact while
+preserving pairs on other contacts, unrelated fields, and unselected entries.
+
+Tests cover subsets across both match groups, full/page viewing and hidden numbers, returning to
+selection, cancellation, redirected previews, `--apply`, ambiguity, missing targets, malformed
+stored data, and input validation. Twelve-contact no-match tests reject any prompt or result list.
+Real guarded-write tests cover stale previews, explicit rejection, verification mismatch, failed
+readback, uncertain writes, and interruption. Failed preview reads never write.
+
+The first six regressions failed against the prior single-contact implementation. Existing
+single-contact tests also exercise the extracted shared matching helper. The independent
+custom-field fixture contract verifies field replacement, preservation, and stale-etag rejection.
+
+Temporarily disabling the batch custom-field verifier made the saved-content regression fail:
+an incorrect result was reported as verified. The correct verifier was restored before full checks.
+
+A separate regression failed when exact/case-different display grouping reordered contact writes.
+Saving now retains resolved contact order independently of preview grouping and selection order.

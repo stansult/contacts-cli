@@ -68,25 +68,27 @@ def removal_rows(groups):
     ]
 
 
-def run_custom_field(args, api, confirm, heading):
+def removal_matches(current, key, value=None):
+    matches = [e for e in current if e["key"] == key and (value is None or e["value"] == value)]
+    similar = [
+        e
+        for e in current
+        if e not in matches
+        and e["key"].casefold() == key.casefold()
+        and (value is None or e["value"].casefold() == value.casefold())
+    ]
+    return matches, similar
+
+
+def run_custom_field(args, api, confirm, heading, person=None):
     remove = args.command == "remove-custom-field"
-    emit("Reading contact…")
-    person = api.get_contact(contact_resource(args.contact))
+    if person is None:
+        emit("Reading contact…")
+        person = api.get_contact(contact_resource(args.contact))
     current = entries(person)
     emit(heading(person) + "\n", primary=False)
     if remove:
-        matches = [
-            e
-            for e in current
-            if e["key"] == args.key and (args.value is None or e["value"] == args.value)
-        ]
-        similar = [
-            e
-            for e in current
-            if e not in matches
-            and e["key"].casefold() == args.key.casefold()
-            and (args.value is None or e["value"].casefold() == args.value.casefold())
-        ]
+        matches, similar = removal_matches(current, args.key, args.value)
         changes = matches + similar
         expected = [e for e in current if e not in changes]
     else:

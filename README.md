@@ -276,6 +276,8 @@ See [label choices](docs/command-reference.md#label-choices-and-output).
 ./contacts-cli add-custom-field --contact c123456789 --field 'Pipeline ID' P-001
 ./contacts-cli remove-custom-field --contact c123456789 --key 'Pipeline ID' --value P-001
 ./contacts-cli remove-custom-field --contact c123456789 --key Created
+./contacts-cli remove-custom-field --company Example --key 'Pipeline ID'
+./contacts-cli remove-custom-field --contact-file contacts.txt --key Status --value Active
 ```
 
 Repeat `--field KEY VALUE` to add multiple pairs; quote text containing spaces. Addition matches

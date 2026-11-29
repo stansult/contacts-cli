@@ -492,20 +492,27 @@ def parser() -> argparse.ArgumentParser:
     for action in ("add", "remove"):
         custom = commands.add_parser(
             f"{action}-custom-field",
-            help=f"{action.title()} custom fields on a contact",
+            help=f"{action.title()} custom fields on "
+            + ("contacts" if action == "remove" else "a contact"),
             description=(
                 "Choose all or numbers/ranges from exact and case-different matches;\n"
-                "identical duplicates are removed together."
+                "identical duplicates are removed together within each contact.\n"
+                "Select fields across contacts, then confirm once."
                 if action == "remove"
                 else None
             ),
         )
         custom.add_argument(
             "--contact",
-            action=SingleContact,
-            required=True,
-            help="Contact URL, ID, full name, email, or complete phone number",
+            action="append" if action == "remove" else SingleContact,
+            required=action == "add",
+            help="Contact URL, ID, full name, email, or complete phone number"
+            + (" (repeatable; combines with --contact-file)" if action == "remove" else ""),
         )
+        if action == "remove":
+            custom.add_argument(
+                "--contact-file", type=Path, help="UTF-8 contact identifiers, one per line"
+            )
         if action == "add":
             custom.add_argument(
                 "--field",
@@ -560,6 +567,7 @@ def parser() -> argparse.ArgumentParser:
         label_commands[2],
         editing[1],
         phone_commands[1],
+        custom_commands[1],
     ):
         add_contact_filters(batch_parser)
     reference_sections = {
@@ -1168,6 +1176,7 @@ def run_command(args):
             "remove-label",
             "remove-email",
             "remove-phone",
+            "remove-custom-field",
             "format-phone",
             *LIST_COMMANDS,
         }:
@@ -1259,6 +1268,10 @@ def run_command(args):
             from .batch_email_removal import run_remove_contacts
 
             return run_remove_contacts(args, api, run_email_edit)
+        if args.command == "remove-custom-field":
+            from .batch_custom_removal import run_remove_fields
+
+            return run_remove_fields(args, api, confirm_apply, contact_heading)
         if args.command == "remove-phone":
             from .batch_phone_removal import run_remove_phones
 
@@ -1272,6 +1285,7 @@ def run_command(args):
             "remove-label",
             "remove-email",
             "remove-phone",
+            "remove-custom-field",
             "format-phone",
             *LIST_COMMANDS,
         }:

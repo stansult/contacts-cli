@@ -15,6 +15,7 @@ COMMANDS = [
     "remove-label",
     "remove-email",
     "remove-phone",
+    "remove-custom-field",
 ]
 
 
@@ -22,6 +23,7 @@ def arguments(command, options):
     return [
         command,
         *options,
+        *(["--key", "Status"] if command == "remove-custom-field" else []),
         *(["--label", "New"] if command in {"add-label", "remove-label"} else []),
         *(["--duplicates"] if command in {"remove-email", "remove-phone"} else []),
     ]

@@ -43,9 +43,9 @@ and a direct link to the detailed section below. A subcommand is required.
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name, email, or complete
 phone number through `--contact`. This applies to `add-email`,
-custom-field commands, `duplicate`, and `sender-sync`.
+`add-custom-field`, `duplicate`, and `sender-sync`.
 `format-phone`, `add-label`, `remove-label`, `remove-email`, `remove-phone`, `list-email`,
-`list-phone`, and `list-label` support
+`list-phone`, `list-label`, and `remove-custom-field` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -67,7 +67,7 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. The eight batch commands also accept
+the command reads full target details as usual. The nine batch commands also accept
 [search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
@@ -221,7 +221,7 @@ rather than interpreting the digits as a phone suffix. `--exact` affects every s
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The eight batch commands use `--filter-label`; `add-label --label` names the label to add, while
+The nine batch commands use `--filter-label`; `add-label --label` names the label to add, while
 `remove-label --label` names labels to remove.
 
 ### Label filtering
@@ -1404,6 +1404,30 @@ under the key and its case variants.
 Removing a selected pair removes all its identical duplicates. Removing `Created` or `Duplicate`
 affects only those stored custom fields, not the contact itself. These markers receive no special treatment.
 
+### Removing custom fields from multiple contacts
+
+```sh
+./contacts-cli remove-custom-field --company Example --key 'Pipeline ID'
+./contacts-cli remove-custom-field --contact-file contacts.txt --key Status --value Active
+./contacts-cli remove-custom-field --contact c123456789 --contact c987654321 --key Created
+```
+
+Use repeated `--contact`, one `--contact-file`, or shared search filters. Identifier and filter
+modes cannot be mixed. `--filter-label` selects contacts by their Google Contacts label;
+`--key` selects the custom-field name to remove. Missing contacts are skipped; ambiguous
+identifiers require resolution before review, even with `--apply`.
+
+The preview groups exact and case-different matches across contacts. Each numbered choice names
+its contact and represents one exact key/value pair there, including all identical occurrences.
+Choose all or numbers/ranges, then confirm the total entry and contact counts once. A single
+resolved contact retains the usual layout. If there are no matches anywhere, print one summary
+with the checked-contact count and finish without a viewing menu.
+
+All previews are read before any writes. Update each selected contact once. Stale previews and
+contact-specific failures can continue with other contacts; uncertain writes and failed readbacks
+stop the batch. The summary distinguishes verified, failed, unverified, and unattempted contacts.
+See the [shared batch rules](batch-contacts.md#batch-custom-field-removal).
+
 ### Custom-field matching rules
 
 Addition matches exactly and case-sensitively; case-only similarities remain informational.
@@ -1411,7 +1435,8 @@ Adding an exact pair already present skips it, preserving stored duplicates. A d
 under the same key is appended, never used as a replacement. Removal offers both exact matches
 and case-insensitive matches for the key and optional value, without a case-resolution prompt.
 Whitespace is preserved; supplied keys and values must be nonblank and contain no control characters.
-There is no file input, replacement option, or wildcard selector.
+There is no file input for custom-field pairs, replacement option, or wildcard selector.
+Removal accepts contact identifier files.
 
 ### Custom-field previews and selection
 
@@ -1443,7 +1468,8 @@ Both commands accept the [global options](#global-options) before or after the c
 
 The update sends only the complete intended `userDefined` list and contact source metadata.
 Unmatched custom fields are retained, as are other contact fields. A fresh read and source etag
-protect against concurrent changes; conflicts stop rather than merging or retrying. The response
+protect against concurrent changes; conflicts reject that contact rather than merging or retrying.
+Batch removal can continue with other contacts under the rules above. The response
 and an independent read must both match the expected custom fields (including duplicate counts)
 and preserve the other fields in the contact read mask. Verification errors report an unverified
 update: inspect the contact before retrying. The shared local size guards, API error logging,

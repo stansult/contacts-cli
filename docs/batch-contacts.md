@@ -3,7 +3,8 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `remove-label`, `remove-email`, `remove-phone`, `list-email`, `list-phone`, and `list-label`
+`add-label`, `remove-label`, `remove-email`, `remove-phone`, `remove-custom-field`, `list-email`,
+`list-phone`, and `list-label`
 use this contract.
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
 labels with contact counts.
@@ -27,7 +28,7 @@ Other commands remain single-contact commands unless their help explicitly says 
 
 ## Search instead of identifiers
 
-The eight commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The nine commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
@@ -51,7 +52,8 @@ Search results are sorted by contact description and ID and receive stable conta
 Multiple results are intentional targets, not ambiguous identifiers. There is no separate contact
 selection prompt: read-only commands list every match; `add-label` selects contacts in its existing
 preview; `format-phone` selects phone changes grouped by contact; `remove-label` selects individual
-contact–label removals; `remove-email` and `remove-phone` select individual stored occurrences.
+contact–label removals; `remove-email` and `remove-phone` select individual stored occurrences;
+`remove-custom-field` selects exact key/value pairs within a contact.
 `--apply` processes all proposed
 changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
 choices, final approval, concurrency protection, and verification still apply.
@@ -225,3 +227,26 @@ Update each selected contact once, only changing `phoneNumbers`. Reject stale pr
 than recalculating duplicates. Verify retained values, labels, primary choices, identity, and
 unrelated fields. Follow the shared failure and uncertain-write rules above; count removals as
 stored entries. This command does not format numbers or remove arbitrary phone numbers.
+
+## Batch custom-field removal
+
+`remove-custom-field` accepts repeated identifiers, a contact file, or shared search filters.
+Apply required `--key` and optional `--value` independently to each contact. Offer exact matches
+first, then case-different matches, using the existing matching rules. Whitespace remains
+significant. A matching pair on another contact is a separate choice.
+
+Numbers are unique across both groups and all contacts. Each row identifies its contact;
+identical key/value pairs within that contact share one number and show their entry count.
+Selecting a pair removes all its identical occurrences. Totals and confirmation count stored
+entries, not selectable pairs. Preserve original numbers for subsets; long lists offer full/page
+views. A single resolved contact retains its current layout.
+
+Read all previews and validate selected updates before saving. Confirm once; `--apply` selects
+all matches but never resolves ambiguous identifiers automatically. Redirected runs otherwise
+only preview. No candidates across the batch means one checked-contact count summary, with no
+list or viewing menu. Do not show existing or remaining custom-field counts.
+
+Save each selected contact once through the guarded `userDefined` update. Reject stale previews
+rather than recalculating matches. Verify retained values, order, metadata, and unrelated fields.
+Follow the shared contact-specific/uncertain-write failure rules; completed changes remain saved.
+Report removed entry counts, contact outcomes, and contacts unchanged or not selected.
