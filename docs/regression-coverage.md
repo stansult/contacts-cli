@@ -516,7 +516,7 @@ at the time of a change, not current suite totals.
 
 **Coverage**
 
-- `test_batch_filters.py` exercises the seven batch commands with names, emails, phone suffixes,
+- `test_batch_filters.py` exercises the eight batch commands with names, emails, phone suffixes,
   company text, ID search, label filtering, AND combinations, and exact matching.
 - Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
   Existing batch tests retain identifier ambiguity and account-only label coverage.
@@ -527,7 +527,7 @@ at the time of a change, not current suite totals.
 - Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
   ID lookup avoids the account scan. Read failures stop before field listing or writes.
 - Existing `list-contact` tests exercise the extracted shared search implementation and retain
-  the `--label` compatibility alias. Help tests cover all seven command filter groups.
+  the `--label` compatibility alias. Help tests cover all eight command filter groups.
 
 **Regression evidence and limits**
 
@@ -1655,9 +1655,9 @@ validation now accepts either inline identifiers or a file instead of requiring 
 
 ### Repeated targets on single-contact commands
 
-`tests/test_contact_argument.py` checks all six single-contact commands: repeating `--contact`
+`tests/test_contact_argument.py` checks all five single-contact commands: repeating `--contact`
 with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the seven
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the eight
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
 
@@ -1765,3 +1765,25 @@ continue to cover the planner, survivor rules, and verification.
 The batch duplicate all-clear regression uses twelve contacts and fails on any input request.
 It checks summary-only output without a contact list or viewing menu, both interactively and
 redirected, with and without `--apply`. All four cases failed before the summary-only change.
+
+## Multiple-contact duplicate phone removal
+
+`tests/test_batch_remove_phone.py` covers repeated/file targets, shared search, deduplication,
+within-contact duplicate grouping, primary retention, and individual occurrence selection.
+Normalized formats and canonical numbers reuse `test_phone_edit.py` fixtures; distinct extensions,
+countryless numbers without canonical forms, and unsupported values remain separate or unchanged.
+The independent phone fixture contract verifies field replacement, unrelated-field preservation,
+and stale-etag rejection directly against the HTTP fake.
+
+Batch tests cover full/page viewing, hidden numbers, kept-entry rejection, return/cancel,
+redirected previews, `--apply`, ambiguity, missing contacts, and validation before authorization.
+Twelve-contact all-clear cases prohibit prompts and lists with and without `--apply`, in both
+interactive and redirected runs. Shared numbers across contacts never trigger removal.
+
+Real guarded-write tests cover stale previews, explicit rejection, saved-content mismatch,
+failed readback, uncertain writes, and interruption after a write. They distinguish continuation
+from stopping and check not-attempted totals. Incomplete preview reads never write.
+The first six regressions failed against the previous single-contact implementation.
+
+Temporarily disabling the batch phone verifier made the saved-content regression fail because
+an incorrect saved list was reported as successful. The verifier was restored before full checks.

@@ -56,6 +56,7 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
             "list-label",
             "remove-label",
             "remove-email",
+            "remove-phone",
         }
         else 1
     )
@@ -67,6 +68,7 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
         "list-label",
         "remove-label",
         "remove-email",
+        "remove-phone",
     }:
         assert "Unmatched inputs" in output.out
     else:

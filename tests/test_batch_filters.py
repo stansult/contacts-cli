@@ -14,6 +14,7 @@ COMMANDS = [
     "add-label",
     "remove-label",
     "remove-email",
+    "remove-phone",
 ]
 
 
@@ -22,7 +23,7 @@ def arguments(command, options):
         command,
         *options,
         *(["--label", "New"] if command in {"add-label", "remove-label"} else []),
-        *(["--duplicates"] if command == "remove-email" else []),
+        *(["--duplicates"] if command in {"remove-email", "remove-phone"} else []),
     ]
 
 

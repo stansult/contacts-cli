@@ -42,10 +42,10 @@ and a direct link to the detailed section below. A subcommand is required.
 ## Contact identifiers
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name, email, or complete
-phone number through `--contact`. This applies to `add-email`, `remove-phone`,
+phone number through `--contact`. This applies to `add-email`,
 custom-field commands, `duplicate`, and `sender-sync`.
-`format-phone`, `add-label`, `remove-label`, `remove-email`, `list-email`, `list-phone`, and
-`list-label` support
+`format-phone`, `add-label`, `remove-label`, `remove-email`, `remove-phone`, `list-email`,
+`list-phone`, and `list-label` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -67,7 +67,7 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. The seven batch commands also accept
+the command reads full target details as usual. The eight batch commands also accept
 [search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
@@ -221,7 +221,7 @@ rather than interpreting the digits as a phone suffix. `--exact` affects every s
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The seven batch commands use `--filter-label`; `add-label --label` names the label to add, while
+The eight batch commands use `--filter-label`; `add-label --label` names the label to add, while
 `remove-label --label` names labels to remove.
 
 ### Label filtering
@@ -957,9 +957,11 @@ alternative to contact identifiers.
 
 `list-phone` requires identifiers (repeated `--contact`, a `--contact-file`, or both) or search
 filters. See the [read-only batch rules](batch-contacts.md#read-only-field-listings).
-`remove-phone` requires one [contact identifier](#contact-identifiers). Silent plural aliases `list-phones` and
+`remove-phone` accepts repeated `--contact`, `--contact-file`, or the same search filters.
+Silent plural aliases `list-phones` and
 `remove-phones` are accepted. `remove-phone` currently requires `--duplicates`; removal by
-number, patterns, and input files is not supported. There is no `add-phone` command yet.
+number, patterns, and files of phone numbers is not supported. Contact identifier files are
+supported. There is no `add-phone` command yet.
 
 ### Listing and duplicate matching
 
@@ -979,6 +981,26 @@ Duplicate detection uses these rules:
 - Labels do not affect duplicate identity. Unparseable numbers and conflicting extension
   information are excluded from duplicate removal and remain visible in listing.
 
+### Multiple contacts
+
+```sh
+./contacts-cli remove-phone --company Example --duplicates
+./contacts-cli remove-phone --contact c123456789 --contact c987654321 --duplicates
+./contacts-cli remove-phone --contact-file contacts.txt --duplicates
+```
+
+Duplicate detection stays within each contact. A number shared by two contacts is not a duplicate
+for removal. `--phone` filters contacts; it does not limit which duplicate entries are proposed.
+Choose entries from a single numbered list across contacts, then confirm once. Each row identifies
+its contact. All previews are read before saving; each selected contact receives one update.
+`--apply` removes all proposed extras but does not resolve ambiguous identifiers automatically.
+
+A stale preview or contact-specific rejection is reported and processing continues. Saved-content
+verification mismatches are reported as unverified and can continue. Authorization, connection,
+unrecovered quota, uncertain writes, or failed verification reads stop the batch. Completion
+reports verified removals and contact outcomes; earlier saved changes remain. See the
+[shared batch rules](batch-contacts.md#batch-duplicate-phone-removal).
+
 ### Selecting and saving removals
 
 For each duplicate group, keep its first primary entry, or its first stored entry when none
@@ -989,7 +1011,8 @@ copies. Choosing a subset leaves all unselected occurrences unchanged; kept entr
 Multiple choices use the shared all/number/range selection and final confirmation. A single extra
 entry uses a yes/no confirmation. Return-to-selection and cancellation follow the usual rules.
 Noninteractive runs without `--apply` only preview. `--apply` removes every proposed extra.
-No duplicates means a successful no-op.
+No duplicates means a successful no-op. For a batch with no duplicates, show only the checked
+contact count and finish without a list or viewing menu.
 
 Saving rereads the contact and rejects changes since preview. Only `phoneNumbers` is updated.
 Verification checks the exact retained values, labels, counts, primary choices, contact identity,

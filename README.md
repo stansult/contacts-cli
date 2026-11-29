@@ -209,6 +209,8 @@ See [webpage input](docs/command-reference.md#webpage-email-input) and
 ```sh
 ./contacts-cli list-phone --contact c123456789
 ./contacts-cli remove-phone --contact c123456789 --duplicates
+./contacts-cli remove-phone --company Example --duplicates
+./contacts-cli remove-phone --contact-file contacts.txt --duplicates
 ```
 
 Listing shows labels, primary status, and duplicate references. Duplicate removal keeps the

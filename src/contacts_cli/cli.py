@@ -382,17 +382,15 @@ def parser() -> argparse.ArgumentParser:
         )
         command.add_argument(
             "--contact",
-            required=action == "remove",
-            action=SingleContact if action == "remove" else "append",
+            action="append",
             help="Contact URL, ID, full name, email, or complete phone number"
-            + (" (repeatable; combines with --contact-file)" if action != "remove" else ""),
+            + " (repeatable; combines with --contact-file)",
         )
-        if action != "remove":
-            command.add_argument(
-                "--contact-file",
-                type=Path,
-                help="UTF-8 identifiers, one per line; combines with --contact",
-            )
+        command.add_argument(
+            "--contact-file",
+            type=Path,
+            help="UTF-8 identifiers, one per line; combines with --contact",
+        )
         if action == "remove":
             command.add_argument(
                 "--duplicates",
@@ -405,7 +403,7 @@ def parser() -> argparse.ArgumentParser:
                 "--apply",
                 action="store_true",
                 help="Save all proposed changes without final confirmation"
-                + ("; ambiguous contacts still prompt" if action == "format" else ""),
+                + "; ambiguous contacts still prompt",
             )
         phone_commands.append(command)
     label_listing = commands.add_parser(
@@ -426,6 +424,10 @@ def parser() -> argparse.ArgumentParser:
     phone_commands[0].description += (
         "\nList one or several contacts. Ambiguous identifiers offer selection; "
         "missing contacts are skipped. No changes are made."
+    )
+    phone_commands[1].description += (
+        "\nSelect duplicate phone entries across contacts, then confirm once. "
+        "Shared numbers on different contacts are not duplicates."
     )
     label_commands = [label_listing]
     for action in ("add", "remove"):
@@ -557,6 +559,7 @@ def parser() -> argparse.ArgumentParser:
         label_commands[1],
         label_commands[2],
         editing[1],
+        phone_commands[1],
     ):
         add_contact_filters(batch_parser)
     reference_sections = {
@@ -1164,6 +1167,7 @@ def run_command(args):
             "add-label",
             "remove-label",
             "remove-email",
+            "remove-phone",
             "format-phone",
             *LIST_COMMANDS,
         }:
@@ -1255,6 +1259,10 @@ def run_command(args):
             from .batch_email_removal import run_remove_contacts
 
             return run_remove_contacts(args, api, run_email_edit)
+        if args.command == "remove-phone":
+            from .batch_phone_removal import run_remove_phones
+
+            return run_remove_phones(args, api, confirm_apply, contact_heading)
         if args.command == "format-phone":
             from .phone_format import run_format_contacts
 
@@ -1263,6 +1271,7 @@ def run_command(args):
             "add-label",
             "remove-label",
             "remove-email",
+            "remove-phone",
             "format-phone",
             *LIST_COMMANDS,
         }:
@@ -1279,10 +1288,6 @@ def run_command(args):
             return run_list_labels(api)
         if args.command in {"add-label", "remove-label"}:
             return run_label_edit(args, api, confirm_apply, contact_heading)
-        if args.command == "remove-phone":
-            from .phone_edit import run_phone
-
-            return run_phone(args, api, confirm_apply, contact_heading)
         if args.command in {"add-email", "remove-email"}:
             return run_email_edit(args, api)
         return run_duplicate(args, api) if args.command == "duplicate" else run(args, api)

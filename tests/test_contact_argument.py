@@ -8,7 +8,6 @@ SINGLE = [
     ("duplicate", []),
     ("sender-sync", ["--search", "from:example.com"]),
     ("add-email", ["--add", "new@example.com"]),
-    ("remove-phone", ["--duplicates"]),
     ("add-custom-field", ["--field", "Status", "Active"]),
     ("remove-custom-field", ["--key", "Status"]),
 ]
@@ -39,6 +38,7 @@ def test_single_target_still_parses(command, options):
         ("add-label", ["--label", "Test"]),
         ("remove-label", ["--label", "Test"]),
         ("remove-email", ["--duplicates"]),
+        ("remove-phone", ["--duplicates"]),
     ],
 )
 def test_batch_targets_remain_repeatable(command, options):

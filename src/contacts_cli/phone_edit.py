@@ -115,9 +115,10 @@ def verify_phones(person, expected, saved):
             raise SyncError(f"Contact field {field} changed during the update.")
 
 
-def run_phone(args, api, confirm, heading):
-    emit("Reading contact…")
-    person = api.get_contact(contact_resource(args.contact))
+def run_phone(args, api, confirm, heading, person=None):
+    if person is None:
+        emit("Reading contact…")
+        person = api.get_contact(contact_resource(args.contact))
     entries = phone_entries(person)
     emit(heading(person) + "\n", primary=False)
     candidates, kept = duplicate_phones(entries)

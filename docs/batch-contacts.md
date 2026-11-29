@@ -3,7 +3,7 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `remove-label`, `remove-email`, `list-email`, `list-phone`, and `list-label`
+`add-label`, `remove-label`, `remove-email`, `remove-phone`, `list-email`, `list-phone`, and `list-label`
 use this contract.
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
 labels with contact counts.
@@ -27,7 +27,7 @@ Other commands remain single-contact commands unless their help explicitly says 
 
 ## Search instead of identifiers
 
-The seven commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The eight commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
@@ -51,7 +51,7 @@ Search results are sorted by contact description and ID and receive stable conta
 Multiple results are intentional targets, not ambiguous identifiers. There is no separate contact
 selection prompt: read-only commands list every match; `add-label` selects contacts in its existing
 preview; `format-phone` selects phone changes grouped by contact; `remove-label` selects individual
-contact–label removals; `remove-email` selects individual stored email occurrences.
+contact–label removals; `remove-email` and `remove-phone` select individual stored occurrences.
 `--apply` processes all proposed
 changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
 choices, final approval, concurrency protection, and verification still apply.
@@ -205,3 +205,23 @@ Content mismatches are unverified contact-specific results; failed verification 
 writes stop the batch. Shared failure and interruption rules apply. Completion counts verified
 removals as stored entries, not distinct addresses, alongside contact outcomes and no-op/omitted
 contacts. No-op contacts receive no write. Removing every email leaves the contact intact.
+
+## Batch duplicate phone removal
+
+`remove-phone --duplicates` accepts the same identifier/file and filter modes. Duplicate groups
+are local to each contact: sharing a phone across contacts is not a removal reason. Reuse the
+existing normalized-number and extension rules, without country guessing or reformatting values.
+Keep the first primary occurrence in each group, otherwise its first stored occurrence.
+
+Read all previews before writing. Select individual surplus occurrences using unique batch
+numbers; kept entries are informational and cannot be selected. Preserve numbers through subset
+review and compact/full/page views. Confirm the selected entry and contact counts once.
+A single resolved contact retains its existing layout. `--apply` removes all proposed extras;
+redirected runs without it only preview.
+
+If every checked contact has no duplicates, print one count summary and finish without lists or
+a viewing prompt. Otherwise report contacts needing no changes separately from those not selected.
+Update each selected contact once, only changing `phoneNumbers`. Reject stale previews rather
+than recalculating duplicates. Verify retained values, labels, primary choices, identity, and
+unrelated fields. Follow the shared failure and uncertain-write rules above; count removals as
+stored entries. This command does not format numbers or remove arbitrary phone numbers.
