@@ -10,9 +10,9 @@ def contact_row(person):
     lines = [describe_contact(person)]
     for field, label in (("emailAddresses", "Email"), ("phoneNumbers", "Phone")):
         for entry in person.get(field, []):
-            if field == "phoneNumbers" and entry.get("canonicalForm") == entry.get("value"):
+            if field == "phoneNumbers":
                 entry = {key: value for key, value in entry.items() if key != "canonicalForm"}
-            lines.append(f"     {label}: {format_entry(field, entry)}")
+            lines.append(f"\t{label}: {format_entry(field, entry)}")
     return "\n".join(lines)
 
 

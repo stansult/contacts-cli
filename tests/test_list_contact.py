@@ -97,14 +97,15 @@ def test_later_page_match(api, server, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    "value,canonical,shown",
+    "value,canonical",
     [
-        ("+12025550142", "+12025550142", False),
-        ("(202) 555-0142", "+12025550142", True),
-        ("+12025550142", None, False),
+        ("+12025550142", "+12025550142"),
+        ("(202) 555-0142", "+12025550142"),
+        ("214-224-7115 ext 146", "+12142247115"),
+        ("+12025550142", None),
     ],
 )
-def test_redundant_canonical_phone_hidden(value, canonical, shown):
+def test_canonical_phone_hidden(value, canonical):
     from contacts_cli.contact_listing import contact_row
 
     phone = {"value": value, "type": "mobile"}
@@ -114,7 +115,7 @@ def test_redundant_canonical_phone_hidden(value, canonical, shown):
     before = deepcopy(person)
     output = contact_row(person)
     assert f"Phone: {value} — mobile" in output
-    assert ("Canonical form:" in output) is shown
+    assert "Canonical form:" not in output
     assert person == before
 
 
@@ -206,3 +207,27 @@ def test_help_explains_phone_suffix(capsys):
     output = " ".join(capsys.readouterr().out.split())
     assert "phones end with the supplied digits" in output
     assert "complete name or phone number" in output
+
+
+@pytest.mark.parametrize("count", [2, 17, 101])
+def test_contact_detail_alignment_across_views(count):
+    from contacts_cli.contact_listing import contact_row
+    from contacts_cli.list_view import list_pages, numbered_lines
+
+    person = {
+        "resourceName": "people/c123",
+        "names": [{"displayName": "Jane Example"}],
+        "emailAddresses": [{"value": "jane@example.com"}],
+        "phoneNumbers": [{"value": "+12025550142"}],
+    }
+    rows = [(n, contact_row(person)) for n in range(1, count + 1)]
+    views = [numbered_lines(rows[:2]), numbered_lines(rows)]
+    views += list_pages([("Contacts", rows, None)], width=120, height=20)
+    for lines in views:
+        indent = None
+        for line in lines:
+            if "Jane Example" in line:
+                indent = line.index("Jane Example")
+            elif "Email:" in line or "Phone:" in line:
+                assert indent is not None
+                assert len(line) - len(line.lstrip()) == indent

@@ -1833,3 +1833,14 @@ shared changes preserve removal behavior, field replacement, unrelated fields, a
 
 Temporarily disabling the shared verifier made the addition mismatch regression fail: it returned
 success instead of an unverified result. The verifier was restored before final checks.
+
+## Contact-list phone display
+
+`test_list_contact.py::test_canonical_phone_hidden` checks equal, differently formatted, and
+missing canonical forms, including a stored extension. Listings retain the stored number and
+label without showing canonical forms or modifying the source contact. The differently formatted
+and extension cases failed against the previous formatter before the display change.
+
+Contact detail alignment tests cover compact previews, full lists, and pages with one-, two-,
+and three-digit numbering. The two larger cases failed with fixed indentation; detail rows now
+use the shared renderer’s name-alignment marker.

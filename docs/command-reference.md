@@ -249,7 +249,8 @@ must match exactly in both modes. Extensions are never treated as part of the ba
 ### Results and account reads
 
 All matching saved contacts appear in a numbered list with name, ID, first company, emails,
-and phones. A canonical phone form is omitted when it repeats the displayed number.
+and phones. Phone rows show the stored number, extension, and label without a second canonical
+form. Canonical numbers remain available internally for matching and duplicate detection.
 Multiple matches need no selection, including in redirected output. Zero matches
 (including a missing ID) produce a zero count and successful exit; read failures remain errors.
 The command does not modify contacts. Name, email, phone, company, and label filters read the
