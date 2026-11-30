@@ -30,10 +30,10 @@ def count_text(added, updated):
     )
 
 
-def confirm_changes(count, contacts, *, can_reselect):
+def confirm_changes(count, contacts, *, can_reselect, kind="email"):
     if not can_reselect:
         emit(
-            f"Apply {count} email {'change' if count == 1 else 'changes'} "
+            f"Apply {count} {kind} {'change' if count == 1 else 'changes'} "
             f"to {contacts} {'contact' if contacts == 1 else 'contacts'}? [y/N] ",
             end="",
         )
@@ -42,11 +42,11 @@ def confirm_changes(count, contacts, *, can_reselect):
         except EOFError:
             return "q"
     emit(
-        f"Apply {count} email {'change' if count == 1 else 'changes'} "
+        f"Apply {count} {kind} {'change' if count == 1 else 'changes'} "
         f"to {contacts} {'contact' if contacts == 1 else 'contacts'}?"
     )
     emit(
-        "  y   Apply selected email changes\n"
+        f"  y   Apply selected {kind} changes\n"
         + ("  n   Return to selection\n" if can_reselect else "  n   Cancel\n")
         + "  q   Cancel",
         primary=False,

@@ -489,7 +489,9 @@ def run_create(args, api, contacts, confirm):
     if args.label and len(compact_numbers) != len(contacts):
         emit("Labels for every contact: " + ", ".join([*labels, *missing]), primary=False)
     question = (
-        "Create these contacts" + (f" and {len(missing)} new label(s)" if missing else "") + "?"
+        ("Create this contact" if len(contacts) == 1 else "Create these contacts")
+        + (f" and {len(missing)} new label(s)" if missing else "")
+        + "?"
     )
     selected = list(range(1, len(contacts) + 1))
     interactive = all(s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr))

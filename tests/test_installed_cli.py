@@ -59,6 +59,8 @@ def test_subprocess_guard_contract(guarded_cli, code):
         [],
         ["list-contact"],
         ["format-phone"],
+        ["add-phone"],
+        ["remove-phone"],
         ["authorize"],
         ["sender-sync"],
         ["duplicate"],
@@ -117,6 +119,18 @@ def test_installed_phone_formatter(guarded_cli):
         "from contacts_cli.phone_format import formatted_phone; "
         "assert formatted_phone({'value': '+442079460018 x0042'}) == "
         "('+44 20 7946 0018 ext. 0042', None)"
+    )
+    result, log = guarded_cli(["-c", code], python=True)
+    assert result.returncode == 0, result.stderr
+    assert log == "guard ready\n"
+
+
+def test_installed_phone_edit_inputs(guarded_cli):
+    code = (
+        "from contacts_cli.phone_inputs import phone_inputs; "
+        "from contacts_cli.phone_addition import PhoneChange; "
+        "assert phone_inputs(['+12025550142 - work'], [], remove=False)[0][:2] == "
+        "('+12025550142', 'work')"
     )
     result, log = guarded_cli(["-c", code], python=True)
     assert result.returncode == 0, result.stderr

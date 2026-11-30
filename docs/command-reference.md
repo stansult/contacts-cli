@@ -14,7 +14,7 @@ or `[Y/n]`, with the capital letter indicating the Enter default.
   [numbered selections](#numbered-selections), [output](#output-and-timestamps)
 - [List-contact](#list-contact), [Add-contact](#add-contact), [duplicate](#duplicate-a-contact), [sender-sync](#sender-sync-preview-and-apply)
 - [List-email](#list-email), [add-email and remove-email](#add-email-and-remove-email)
-- [List-phone and remove-phone](#list-phone-and-remove-phone)
+- [Phone listing, addition, and removal](#list-phone-and-remove-phone)
 - [Format-phone](#format-phone)
 - [List-label](#list-label), [add-label](#add-label), [remove-label](#remove-label), [label choices](#label-choices-and-output)
 - [Custom fields](#add-custom-field-and-remove-custom-field), [validate-contact](#validate-contact),
@@ -43,7 +43,7 @@ and a direct link to the detailed section below. A subcommand is required.
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name/company-only name, email, or complete
 phone number through `--contact`. This applies to `duplicate` and `sender-sync`.
-`format-phone`, `add-label`, `remove-label`, `add-email`, `remove-email`, `remove-phone`, `list-email`,
+`format-phone`, `add-label`, `remove-label`, `add-email`, `remove-email`, `add-phone`, `remove-phone`, `list-email`,
 `list-phone`, `list-label`, `add-custom-field`, and `remove-custom-field` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
@@ -1038,10 +1038,89 @@ alternative to contact identifiers.
 `list-phone` requires identifiers (repeated `--contact`, a `--contact-file`, or both) or search
 filters. See the [read-only batch rules](batch-contacts.md#read-only-field-listings).
 `remove-phone` accepts repeated `--contact`, `--contact-file`, or the same search filters.
-Silent plural aliases `list-phones` and
-`remove-phones` are accepted. `remove-phone` currently requires `--duplicates`; removal by
-number, patterns, and files of phone numbers is not supported. Contact identifier files are
-supported. There is no `add-phone` command yet.
+`add-phone` accepts the same target inputs. Silent plural aliases `list-phones`, `add-phones`,
+and `remove-phones` are accepted. `--phone` searches for contacts; `--add` and `--remove`
+specify the entries to edit. Identifier inputs and search filters cannot be mixed.
+
+### Adding phones
+
+```sh
+./contacts-cli add-phone --contact 'Jane Example' --add '+1 202-555-0142 - work'
+./contacts-cli add-phone --company Example --add '+44 20 7946 0958 ext. 42 - Office'
+./contacts-cli add-phone --contact-file contacts.txt --add-file phones.txt
+```
+
+Repeat `--add` and `--add-file`, or combine them. Each number is proposed for every resolved
+contact. Phone files are UTF-8 (optional BOM), one entry per line; blank lines and lines starting
+with `#` are ignored. Quote spaced inputs in the shell, but do not put shell quotes in files.
+An optional label follows ` - `; en/em dash separators are also accepted. No label requests an
+unlabeled entry. Wildcards and vanity numbers are not accepted for addition.
+
+Equivalent incoming numbers with identical labels (ignoring label case) are deduplicated;
+conflicting incoming labels detectable from the inputs fail before account access. Matching uses
+the complete normalized number and extension as described below, never phone-search suffix
+matching. New entries retain
+the supplied spelling; existing matches retain their stored spelling. Formatting alone is a no-op.
+
+A saved national spelling can use its Google canonical identity: `(202) 555-0142` saved with
+`+12025550142` also matches input `202-555-0142`. This uses the mapping on that contact, without
+guessing a country. Extensions must still agree. Input aliases for that identity are combined;
+conflicting labels discovered through saved mappings stop before review or writes. If the same
+spelling maps to different international numbers, use the complete international number.
+
+| Existing entries for the number | Result |
+| --- | --- |
+| None | Propose a new entry |
+| One with the same label, ignoring case | No change |
+| One without a label, requested label supplied | Propose adding the label |
+| One with a different label, or a request to remove its label | Review Keep/Replace |
+| Multiple matching entries | Review keeping all or combining into one with the requested label |
+
+Replacement keeps the primary matching entry, otherwise the first, preserving its spelling and
+metadata. It changes the label and consolidates only that matching group. Other numbers and
+extensions stay untouched. Keep preserves all matching entries.
+
+The preview lists changes in contact order. Select all or numbers/ranges, review only selected
+conflicts, then confirm once. Conflict options use `r`/`k`, with `a`/`s` for this and remaining
+selected conflicts; `q` or end-of-input cancels before writes. Returning to selection resets
+conflict choices. This order also applies to one contact. Long lists use the shared viewer.
+
+`--apply` selects eligible changes and skips final confirmation but keeps conflicts.
+`--replace-existing` approves conflicts; it does not approve final saving without `--apply`.
+Redirected runs otherwise preview only. No eligible changes means a summary without a viewer.
+Save each selected contact once, checking the selected size limit before any writes and verifying
+saved values, labels, retained primary choices, and unrelated fields. Shared batch failure rules
+apply. Phone edits do not format all numbers; use `format-phone` separately.
+
+### Removing numbers and patterns
+
+```sh
+./contacts-cli remove-phone --contact 'Jane Example' --remove '+12025550142'
+./contacts-cli remove-phone --company Example --remove '+44*'
+./contacts-cli remove-phone --contact-file contacts.txt --remove-file phones.txt
+```
+
+Repeat/combine `--remove` and `--remove-file`. Files use the same UTF-8, BOM, blank-line, and
+comment rules as additions. Removal inputs have no label. Alternatively use `--duplicates`;
+it cannot be combined with explicit removal inputs.
+
+Exact inputs match all stored occurrences of the complete normalized number and extension,
+including a saved spelling’s known canonical mapping as described for additions.
+A number without an extension does not exactly match one with an extension. Select individual
+occurrences to retain other duplicates, or select all to remove every match. Removing all phone
+entries leaves the contact intact.
+
+Only `*` is a wildcard: zero or more characters across the whole normalized number. Formatting
+and the optional leading `+` are ignored; an extension is represented as `x` plus its digits.
+For example, `'+1 (202)*'` matches a `1202` prefix, including extensions; `'*'` matches all
+parseable numbers. `'+12025550142 ext. 4*'` restricts the extension. An explicit wildcard may span
+base-number and extension characters. Other wildcard syntax is rejected. Quote patterns in the
+shell, not in files. Unparseable stored entries are not pattern candidates.
+
+Patterns expand once against the preview snapshot. Overlapping inputs cannot select a stored
+occurrence twice. Kept duplicates and unmatched inputs are informational, never selectable.
+No matching entries produces a no-change summary. Ordinary removal uses the same selection,
+concurrency protection, verification, and batch continuation rules as duplicate removal.
 
 ### Listing and duplicate matching
 

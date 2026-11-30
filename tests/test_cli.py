@@ -250,6 +250,7 @@ def test_help_command_order():
         "add-email",
         "remove-email",
         "list-phone",
+        "add-phone",
         "remove-phone",
         "format-phone",
         "list-label",

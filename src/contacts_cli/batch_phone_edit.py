@@ -1,4 +1,4 @@
-"""Remove selected surplus phone occurrences independently within each contact."""
+"""Shared phone target reads, removal review, and guarded batch saving."""
 
 import sys
 
@@ -6,19 +6,20 @@ from .contact_resolution import describe_contact, read_resolved_contact, resolve
 from .core import CONTACT_FIELDS, field_update_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .output import emit, emit_list, preview_block
-from .phone_edit import duplicate_phones, phone_entries, phone_text, run_phone, verify_phones
+from .phone_edit import phone_entries, phone_text, run_phone, verify_phones
+from .phone_inputs import removal_candidates
 from .progress import StageProgress
 from .selection import review_selection
 
 
-def run_remove_phones(args, api, confirm, heading):
+def read_phone_people(args, api):
     resources = resolve_batch_contacts(api, args, show_matches=False)
     if resources is None:
         emit("Cancelled; no changes made.")
-        return 0
+        return {}
     if not resources:
         emit("No contacts selected; no changes made.")
-        return 0
+        return {}
     people = {}
     with StageProgress() as progress:
         progress.start(
@@ -30,17 +31,25 @@ def run_remove_phones(args, api, confirm, heading):
                 people[number] = person
     if not people:
         emit("No contacts selected; no changes made.")
+        return {}
+    return people
+
+
+def run_remove_phones(args, api, confirm, heading):
+    people = read_phone_people(args, api)
+    if not people:
         return 0
     if len(people) == 1:
         person = next(iter(people.values()))
         args.contact = person["resourceName"]
         return run_phone(args, api, confirm, heading, person)
 
-    entries, choices, kept, unchanged = {}, {}, [], []
+    entries, choices, kept, unchanged, not_found = {}, {}, [], [], []
     for number, person in people.items():
         values = entries[number] = phone_entries(person)
-        candidates, survivors = duplicate_phones(values)
+        candidates, survivors, missing = removal_candidates(values, args)
         description = describe_contact(person)
+        not_found.extend(f"{value} — {description}" for value in missing)
         if not candidates:
             unchanged.append(description)
         for index in candidates:
@@ -51,7 +60,9 @@ def run_remove_phones(args, api, confirm, heading):
             )
         kept.extend(f"{phone_text(values[i])} — {description}" for i in survivors)
     if not choices:
-        emit(f"No duplicate phone entries found across {len(people)} contacts; no changes made.")
+        emit(
+            f"No {'duplicate' if args.duplicates else 'matching'} phone entries found across {len(people)} contacts; no changes made."
+        )
         return 0
 
     @preview_block()
@@ -69,12 +80,19 @@ def run_remove_phones(args, api, confirm, heading):
     with preview_block():
         show(
             all_numbers,
-            "Removing duplicate phones" if args.apply else "Proposed duplicate phone removals",
+            ("Removing duplicate phones" if args.apply else "Proposed duplicate phone removals")
+            if args.duplicates
+            else ("Removing phone entries" if args.apply else "Proposed phone removals"),
         )
         next_number = len(choices) + 1
         for title, values, unit in (
             ("Kept entries", kept, ("entry", "entries")),
-            ("No duplicate phone entries", unchanged, ("contact", "contacts")),
+            (
+                "No duplicate phone entries" if args.duplicates else "No matching phone entries",
+                unchanged,
+                ("contact", "contacts"),
+            ),
+            ("Not found", not_found, ("input", "inputs")),
         ):
             if values:
                 emit_list(
@@ -113,7 +131,7 @@ def run_remove_phones(args, api, confirm, heading):
 
     if not args.apply:
         if not all(stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)):
-            emit("Preview only; no changes made. Use --apply to remove duplicate phone entries.")
+            emit("Preview only; no changes made. Use --apply to remove phone entries.")
             return 0
         selected = review_selection(
             [(n, item[2]) for n, item in choices.items()],
@@ -127,7 +145,7 @@ def run_remove_phones(args, api, confirm, heading):
         if selected is None:
             emit("Cancelled; no changes made.")
             return 0
-    return save_removals(
+    return save_phone_changes(
         api,
         plans,
         unchanged=len(unchanged),
@@ -135,13 +153,14 @@ def run_remove_phones(args, api, confirm, heading):
     )
 
 
-def save_removals(api, plans, *, unchanged, unselected):
+def save_phone_changes(api, plans, *, unchanged, unselected, additions=None):
     verified = failed = unverified = attempted = removed = 0
     status = 0
+    added = updated = 0
     for position, (number, (person, expected, body, count)) in enumerate(plans.items(), 1):
         attempted += 1
         emit(
-            f"Removing phones from contact {position} of {len(plans)}: {describe_contact(person)}…"
+            f"{'Removing phones from' if additions is None else 'Updating phones on'} contact {position} of {len(plans)}: {describe_contact(person)}…"
         )
         api.write_started = False
 
@@ -172,15 +191,44 @@ def save_removals(api, plans, *, unchanged, unselected):
         else:
             verified += 1
             removed += count
-    emit(f"Removed and verified {removed} phone {'entry' if removed == 1 else 'entries'}.")
-    emit(
-        f"Contacts: {verified} verified; {failed} failed; {unverified} unverified; "
-        f"{len(plans) - attempted} not attempted."
-    )
-    if unchanged or unselected:
-        emit(f"Contacts unchanged: {unchanged}; not selected: {unselected}.")
-    if status and (verified or unverified):
-        emit(
-            "Completed changes remain saved. Review failed or unverified contacts before retrying."
-        )
+            if additions is not None:
+                a, u = additions[number]
+                added += a
+                updated += u
+    with preview_block():
+        contacts = f"{verified} {'contact' if verified == 1 else 'contacts'}"
+        if not verified:
+            emit("No phone changes verified.")
+        elif additions is None:
+            emit(
+                f"Removed and verified {removed} phone {'entry' if removed == 1 else 'entries'} from {contacts}."
+            )
+        elif added and updated:
+            emit(
+                f"Added {added} phone {'entry' if added == 1 else 'entries'} and updated {updated}; verified on {contacts}."
+            )
+        else:
+            count = added or updated
+            emit(
+                f"{'Added' if added else 'Updated'} and verified {count} phone {'entry' if count == 1 else 'entries'} on {contacts}."
+            )
+        issues = [
+            f"{n} {label}"
+            for n, label in (
+                (failed, "failed"),
+                (unverified, "unverified"),
+                (len(plans) - attempted, "not attempted"),
+            )
+            if n
+        ]
+        if issues:
+            emit("Contacts needing attention: " + "; ".join(issues) + ".")
+        if unchanged:
+            emit(f"Left {unchanged} {'contact' if unchanged == 1 else 'contacts'} unchanged.")
+        if unselected:
+            emit(f"Skipped {unselected} unselected {'contact' if unselected == 1 else 'contacts'}.")
+        if status and (verified or unverified):
+            emit(
+                "Completed changes remain saved. Review failed or unverified contacts before retrying."
+            )
     return status

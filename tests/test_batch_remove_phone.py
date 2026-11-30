@@ -134,7 +134,8 @@ def test_failure_policy_real_save(api, server, monkeypatch, capsys, kind, code, 
     )
     assert len(other["phoneNumbers"]) == (3 if continues else 5)
     output = capsys.readouterr().out
-    assert f"{0 if continues else 1} not attempted" in output
+    assert ("1 not attempted" in output) is (not continues)
+    assert "0 not attempted" not in output
     if kind == "stale":
         assert server.person["phoneNumbers"][-1]["value"] == "+12025550999"
         assert server.writes == baseline + 1
@@ -273,7 +274,7 @@ def test_empty_and_identical_entries(api, server, monkeypatch, capsys):
     assert server.person["phoneNumbers"] == [{"value": "123"}] * 2
     assert other["phoneNumbers"] == []
     assert server.writes == baseline + 1
-    assert "Contacts unchanged: 1; not selected: 0." in capsys.readouterr().out
+    assert "Left 1 contact unchanged." in capsys.readouterr().out
 
 
 def test_invalid_second_contact_blocks_all_writes(api, server, monkeypatch):

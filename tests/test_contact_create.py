@@ -468,7 +468,7 @@ def test_single_contact_preview_has_one_blank_before_confirmation(api, server, m
     )
     out = capsys.readouterr().out
     assert re.search(
-        r"Email: preview@example.com\n\n\[\d{2}:\d{2}:\d{2}\] Create these contacts\?",
+        r"Email: preview@example.com\n\n\[\d{2}:\d{2}:\d{2}\] Create this contact\?",
         out,
     )
     assert server.writes == 0

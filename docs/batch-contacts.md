@@ -6,7 +6,7 @@ These commands share multiple-contact input and review rules:
 
 - Read fields: `list-email`, `list-phone`, `list-label`.
 - Edit emails: `add-email`, `remove-email`.
-- Clean up phones: `format-phone`, `remove-phone --duplicates`.
+- Edit phones: `add-phone`, `remove-phone`, `format-phone`.
 - Edit labels: `add-label`, `remove-label`.
 - Edit custom fields: `add-custom-field`, `remove-custom-field`.
 
@@ -248,7 +248,7 @@ a viewing prompt. Otherwise report contacts needing no changes separately from t
 Update each selected contact once, only changing `phoneNumbers`. Reject stale previews rather
 than recalculating duplicates. Verify retained values, labels, primary choices, identity, and
 unrelated fields. Follow the shared failure and uncertain-write rules above; count removals as
-stored entries. This command does not format numbers or remove arbitrary phone numbers.
+stored entries. This mode does not format numbers. Ordinary removal is described below.
 
 ## Batch custom-field removal
 
@@ -342,3 +342,29 @@ removals and the number of affected contacts. Report failed, unverified, and not
 contacts only when nonzero; unchanged and unselected contacts have separate plain-language lines.
 If no changes could be verified, say so without implying that uncertain writes were rolled back.
 Apply the shared continuation, interruption, and uncertain-write rules above.
+
+
+## Batch phone addition and ordinary removal
+
+`add-phone` and `remove-phone` accept the same repeated identifiers, identifier files, or search
+filters. Common phone inputs apply independently to each resolved contact. `--phone` finds
+contacts; `--add` / `--remove` choose phone entries. See the
+[phone command reference](command-reference.md#adding-phones) for input and normalization rules.
+
+Addition selects contact/number changes before reviewing selected conflicts, for both one and
+many contacts. Keep/Replace and all-remaining choices reuse email conflict review. Returning to
+selection resets those decisions. `--apply` keeps conflicts unless `--replace-existing` is
+supplied. Consolidation is indivisible and retains the primary or first occurrence's spelling.
+Saved national/canonical aliases are resolved per contact before review. Ambiguous mappings or
+conflicting labels for the same saved identity stop before any writes. No country inference,
+suffix matching, or automatic formatting is performed.
+
+Ordinary removal expands exact numbers or star patterns against each saved preview once.
+Select individual stored occurrences with globally unique numbers. Overlapping requests are
+deduplicated; extensions remain part of exact identity. `--duplicates` remains an exclusive mode.
+Read every target and validate data before review; validate all selected update bodies before
+saving. Each selected contact gets one guarded phone-only update. Shared stale-preview,
+contact-specific failure, uncertain-write, interruption, and verification rules apply.
+
+Phone completion summaries use one timestamp, lead with verified changes, and omit zero-count
+failure bookkeeping. Unchanged and unselected contacts are reported separately when nonzero.

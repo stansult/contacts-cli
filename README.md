@@ -135,15 +135,23 @@ More commands and details:
 | --- | --- |
 | Inspect fields | [list-email](docs/command-reference.md#list-email), [list-phone](docs/command-reference.md#list-phone-and-remove-phone), [list-label](docs/command-reference.md#list-label) |
 | Add/remove emails, including quoted `*` removal patterns | [add-email / remove-email](docs/command-reference.md#add-email-and-remove-email) |
-| Format phones or remove duplicate phone entries | [format-phone](docs/command-reference.md#format-phone), [remove-phone](docs/command-reference.md#list-phone-and-remove-phone) |
+| Add/remove phone entries, clean up duplicates, or format numbers | [add-phone](docs/command-reference.md#adding-phones), [format-phone](docs/command-reference.md#format-phone), [remove-phone](docs/command-reference.md#list-phone-and-remove-phone) |
 | Create labels, attach them, or remove them from contacts | [add-label](docs/command-reference.md#add-label), [remove-label](docs/command-reference.md#remove-label) |
 | Add/remove custom key/value fields | [custom fields](docs/command-reference.md#add-custom-field-and-remove-custom-field) |
 | Duplicate with optional field replacements and photo omission | [duplicate](docs/command-reference.md#duplicate-a-contact) |
 
 `list-label` without contact inputs lists account labels with contact counts. `add-label` without
 contact inputs creates account labels. `remove-label` detaches labels from contacts; it does not
-delete account labels. `remove-phone` currently supports duplicate removal only; there is no
-`add-phone` command.
+delete account labels. Phone additions use the same `number - Label` syntax as email additions:
+
+```sh
+./contacts-cli add-phone --contact 'Jane Doe' --add '+1 202-555-0142 - work'
+./contacts-cli remove-phone --contact 'Jane Doe' --remove '+12025550142'
+```
+
+Use `--add-file` or `--remove-file` for phone lists. Phone edits preserve stored formatting;
+use `format-phone` separately to standardize it. Exact removal includes the extension; quoted
+`*` patterns can select several numbers for review.
 
 ## Review and saving
 

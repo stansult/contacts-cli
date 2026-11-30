@@ -121,23 +121,36 @@ def run_phone(args, api, confirm, heading, person=None):
         person = api.get_contact(contact_resource(args.contact))
     entries = phone_entries(person)
     emit(heading(person) + "\n", primary=False)
-    candidates, kept = duplicate_phones(entries)
+    from .phone_inputs import removal_candidates
+
+    candidates, kept, missing = removal_candidates(entries, args)
     if not candidates:
-        emit("No duplicate phone entries found; no changes made.")
+        emit(
+            "No duplicate phone entries found; no changes made."
+            if args.duplicates
+            else "No matching phone entries found; no changes made."
+        )
         return 0
     choices = [(n, phone_text(entries[i])) for n, i in enumerate(candidates, 1)]
     with preview_block():
         emit_list(
-            "Removing duplicate phone entries"
-            if args.apply
-            else "Proposed duplicate phone removals",
+            (
+                "Removing duplicate phone entries"
+                if args.apply
+                else "Proposed duplicate phone removals"
+            )
+            if args.duplicates
+            else ("Removing phone entries" if args.apply else "Proposed phone removals"),
             choices,
         )
-        emit_list(
-            "Kept entries",
-            [(len(choices) + n, phone_text(entries[i])) for n, i in enumerate(kept, 1)],
-            numbered=False,
-        )
+        if kept:
+            emit_list(
+                "Kept entries",
+                [(len(choices) + n, phone_text(entries[i])) for n, i in enumerate(kept, 1)],
+                numbered=False,
+            )
+        if missing:
+            emit_list("Not found", enumerate(missing, 1), unit=("input", "inputs"), numbered=False)
     expected = [e for i, e in enumerate(entries) if i not in candidates]
     count = len(candidates)
 
@@ -174,7 +187,7 @@ def run_phone(args, api, confirm, heading, person=None):
             emit("Cancelled; no changes made.")
             return 0
     elif not args.apply and not confirm(question()):
-        emit("Preview only; no changes made. Use --apply to remove duplicate phone entries.")
+        emit("Preview only; no changes made. Use --apply to remove phone entries.")
         return 0
     body = field_update_body(person, "phoneNumbers", expected)
     api.apply_field_change(

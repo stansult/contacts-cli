@@ -24,7 +24,19 @@ def conflict_sizes(person, entries):
 
 
 class EmailConflictReview:
-    def __init__(self, args, *, interactive, pending, batch=False, pending_duplicates=0):
+    def __init__(
+        self,
+        args,
+        *,
+        interactive,
+        pending,
+        batch=False,
+        pending_duplicates=0,
+        kind="email",
+        render=None,
+    ):
+        self.kind = kind
+        self.render = render or (lambda entry: email_rows([entry])[0][1])
         self.apply = args.apply
         self.replace_existing = getattr(args, "replace_existing", False)
         self.interactive = interactive
@@ -46,11 +58,11 @@ class EmailConflictReview:
             if self.batch:
                 emit(f"Contact: {describe_contact(person)}")
             if len(matches) == 1:
-                emit(f"Existing email: {email_rows(matches)[0][1]}")
+                emit(f"Existing {self.kind}: {self.render(matches[0])}")
             else:
                 emit_list(
-                    "Existing emails",
-                    [(i, email_rows([entry])[0][1]) for i, entry in enumerate(matches, 1)],
+                    f"Existing {self.kind}s",
+                    [(i, self.render(entry)) for i, entry in enumerate(matches, 1)],
                     numbered=False,
                 )
             if not label:
@@ -111,7 +123,7 @@ class EmailConflictReview:
             if choice in {"a", "s"}:
                 self.all_choice = choice == "a"
                 count = self.pending + 1
-                noun = "email" if count == 1 else "emails"
+                noun = self.kind if count == 1 else self.kind + "s"
                 if not (self.batch and self.all_choice):
                     emit(
                         f"Selected requested changes for {count} conflicting {noun}."

@@ -365,12 +365,13 @@ def parser() -> argparse.ArgumentParser:
             )
         editing.append(command)
     phone_commands = []
-    for action in ("list", "remove", "format"):
+    for action in ("list", "add", "remove", "format"):
         command = commands.add_parser(
             f"{action}-phone",
             help={
                 "list": "List phone entries",
-                "remove": "Remove duplicate phone entries",
+                "add": "Add phone entries",
+                "remove": "Remove phone entries",
                 "format": "Standardize phone formatting",
             }[action],
             description=(
@@ -397,10 +398,43 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument(
                 "--duplicates",
                 action="store_true",
-                required=True,
                 help="Keep the primary or first entry per number; select extra entries to remove",
             )
-        if action in {"remove", "format"}:
+        if action in {"add", "remove"}:
+            command.add_argument(
+                f"--{action}",
+                action="append",
+                default=[],
+                metavar="NUMBER",
+                help=(
+                    "Phone number, optionally followed by ' - Label' (repeatable)"
+                    if action == "add"
+                    else "Complete number or quoted * pattern; * matches zero or more normalized characters (repeatable)"
+                ),
+            )
+            command.add_argument(
+                f"--{action}-file",
+                action="append",
+                default=[],
+                type=Path,
+                metavar="PATH",
+                help="UTF-8 phone inputs, one per line; blank lines and # comments ignored (repeatable)",
+            )
+            command.description += (
+                "\n--phone finds contacts; --" + action + " supplies phone entries."
+            )
+        if action == "add":
+            command.add_argument(
+                "--replace-existing",
+                action="store_true",
+                help="Approve label changes/removals and consolidate matching duplicate entries",
+            )
+            command.description += (
+                "\nSelect changes, review conflicts, then confirm once. "
+                "--apply preserves conflicts unless --replace-existing is supplied. "
+                "Stored number formatting is preserved."
+            )
+        if action in {"add", "remove", "format"}:
             command.add_argument(
                 "--apply",
                 action="store_true",
@@ -427,8 +461,8 @@ def parser() -> argparse.ArgumentParser:
         "\nList one or several contacts. Ambiguous identifiers offer selection; "
         "missing contacts are skipped. No changes are made."
     )
-    phone_commands[1].description += (
-        "\nSelect duplicate phone entries across contacts, then confirm once. "
+    phone_commands[2].description += (
+        "\nSelect phone entries across contacts, then confirm once. "
         "Shared numbers on different contacts are not duplicates."
     )
     label_commands = [label_listing]
@@ -561,13 +595,11 @@ def parser() -> argparse.ArgumentParser:
     )
     for batch_parser in (
         listing,
-        phone_commands[0],
-        phone_commands[2],
+        *phone_commands,
         label_listing,
         label_commands[1],
         label_commands[2],
         *editing,
-        phone_commands[1],
         *custom_commands,
     ):
         add_contact_filters(batch_parser)
@@ -577,8 +609,8 @@ def parser() -> argparse.ArgumentParser:
         duplicate: "duplicate-a-contact",
         sync: "sender-sync-preview-and-apply",
         listing: "list-email",
-        **dict.fromkeys(phone_commands[:2], "list-phone-and-remove-phone"),
-        phone_commands[2]: "format-phone",
+        **dict.fromkeys(phone_commands[:3], "list-phone-and-remove-phone"),
+        phone_commands[3]: "format-phone",
         **dict.fromkeys(editing, "add-email-and-remove-email"),
         **dict(zip(label_commands, ("list-label", "add-label", "remove-label"), strict=True)),
         **dict.fromkeys(custom_commands, "add-custom-field-and-remove-custom-field"),
@@ -970,7 +1002,7 @@ def main(argv=None) -> int:
         {f"{action}-custom-fields": f"{action}-custom-field" for action in ("add", "remove")}
     )
     aliases.update(
-        {f"{action}-phones": f"{action}-phone" for action in ("list", "remove", "format")}
+        {f"{action}-phones": f"{action}-phone" for action in ("list", "add", "remove", "format")}
     )
     aliases["list-contacts"] = "list-contact"
     aliases["add-contacts"] = "add-contact"
@@ -989,7 +1021,7 @@ def main(argv=None) -> int:
         argv[index] = aliases.get(argv[index], argv[index])
         break
     args = arguments.parse_args(argv)
-    if args.command in {"add-email", "remove-email"}:
+    if args.command in {"add-email", "remove-email", "add-phone", "remove-phone"}:
         action = args.command.split("-")[0]
         url = getattr(args, "from_url", None)
         if url is not None and (args.add or args.add_file or args.replace_existing):
@@ -1005,7 +1037,11 @@ def main(argv=None) -> int:
             and not getattr(args, action)
             and not getattr(args, action + "_file")
         ):
-            alternatives = " or --from-url" if action == "add" else " or --duplicates"
+            alternatives = (
+                (" or --from-url" if args.command == "add-email" else "")
+                if action == "add"
+                else " or --duplicates"
+            )
             arguments.error(f"{args.command} requires --{action} or --{action}-file{alternatives}")
     if args.command in {"add-contact", "duplicate"}:
         explicit_name = args.first_name is not None or args.last_name is not None
@@ -1109,6 +1145,7 @@ def run_command(args):
             "remove-email",
             "add-email",
             "remove-phone",
+            "add-phone",
             "remove-custom-field",
             "add-custom-field",
             "format-phone",
@@ -1170,6 +1207,19 @@ def run_command(args):
                     "--exclude-other requires full addresses or domains "
                     "in positive from:/to: criteria."
                 )
+        elif args.command in {"add-phone", "remove-phone"}:
+            from .phone_inputs import phone_inputs
+
+            action = args.command.split("-")[0]
+            args.entries = (
+                []
+                if getattr(args, "duplicates", False)
+                else phone_inputs(
+                    getattr(args, action),
+                    getattr(args, action + "_file"),
+                    remove=action == "remove",
+                )
+            )
         elif args.command in {"add-email", "remove-email"}:
             action = args.command.split("-")[0]
             if getattr(args, "from_url", None):
@@ -1214,8 +1264,12 @@ def run_command(args):
             from .batch_custom_fields import run_remove_fields
 
             return run_remove_fields(args, api, confirm_apply, contact_heading)
+        if args.command == "add-phone":
+            from .phone_addition import run_add_phones
+
+            return run_add_phones(args, api)
         if args.command == "remove-phone":
-            from .batch_phone_removal import run_remove_phones
+            from .batch_phone_edit import run_remove_phones
 
             return run_remove_phones(args, api, confirm_apply, contact_heading)
         if args.command == "format-phone":
@@ -1228,6 +1282,7 @@ def run_command(args):
             "remove-email",
             "add-email",
             "remove-phone",
+            "add-phone",
             "remove-custom-field",
             "add-custom-field",
             "format-phone",

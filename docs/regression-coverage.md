@@ -1260,6 +1260,45 @@ The first six regressions failed against the previous single-contact implementat
 Temporarily disabling the batch phone verifier made the saved-content regression fail because
 an incorrect saved list was reported as successful. The verifier was restored before full checks.
 
+### Phone addition and ordinary removal
+
+`tests/test_phone_add_remove.py` covers inline/file input, UTF-8/BOM/comments, repeatable inputs,
+label conflict validation before authorization, complete-number identity, extension aliases and
+leading zeros, optional plus signs, canonical matching, and no country inference. Star patterns
+match normalized whole numbers, including extensions; overlap never duplicates an occurrence.
+
+Addition tests cover per-contact no-ops, unlabeled-to-labeled updates, Keep/Replace and all-remaining
+choices, primary-survivor consolidation, retained formatting, partial selection, full/page views,
+return-to-selection resets, cancellation/EOF, redirected previews, apply policies, and shared
+identifier/file/filter resolution. Removal tests cover exact individual occurrences, patterns,
+clearing all supported numbers, and the exclusive duplicate-only mode. Unsupported stored values
+are not silently treated as pattern matches.
+
+Both edits use the existing guarded phone-only write path. Tests cover stale snapshots, explicit
+rejections, uncertain writes, interrupted writes, failed independent readback, contact-specific
+continuation, invalid second-contact previews, and selected size limits before any writes.
+An independent HTTP fixture contract verifies addition via phone-only replacement, preservation of
+other fields, and stale-etag rejection. Installed tests import the new modules and validate inputs
+from the clean wheel environment without network/account access.
+
+The first five CLI scenarios failed before implementation because the commands/options were absent.
+With the batch phone verifier disabled only in a separate test process, all six damaged-result
+cases failed: value, label, primary choice, count, identity, and independent readback. The normal
+implementation passes them. These automated checks use no live Google accounts.
+
+On 2026-11-29, user-run live checks on two dedicated test contacts verified partial batch
+addition, equivalent-format no-ops, keep/replace label choices, cancellation after accepting
+conflicts, distinct extensions, exact and wildcard removal, and file-based batch additions and
+removals. Follow-up listings confirmed retained numbers, labels, and primary status. These
+checks complement the offline failure coverage; they do not exercise every failure mode.
+
+`tests/test_phone_adversarial.py` adds coverage for saved national/canonical aliases, contradictory
+labels across aliases, ambiguous country mappings, extension isolation, and explicit international
+disambiguation. Six cases failed against the initial implementation before the alias fix. Additional
+cases verify second-contact preflight before prompts, untouched duplicate groups, keeping conflicts
+while adding new numbers, selected-subset size limits, generated metadata on reruns, and shared
+email review wording. The size-limit fixture independently checks its starting entry count.
+
 ## Gmail sender searches
 
 ### Sender-search regression coverage

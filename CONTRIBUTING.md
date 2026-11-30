@@ -34,7 +34,10 @@ synchronized with the implementation.
 - `label_data.py` shares paginated label reads, membership validation, active-user filtering, and
   identity validation across listing, creation, and removal. Command modules own matching and
   presentation.
-- `phone_edit.py` shares phone reads and verification; `phone_format.py` uses local
+- `phone_edit.py` shares phone identity and verification; `phone_inputs.py` validates edit inputs
+  and removal patterns. `phone_addition.py` plans additions and reuses email conflict choices;
+  `batch_phone_edit.py` shares target reads, removal review, and guarded phone saving.
+  `phone_format.py` uses local
   `phonenumberslite` formatting and the shared guarded field-update path.
 - `email_edit_ui.py` selects single-contact email changes, including individual duplicate removals.
   `batch_email_addition.py` selects batch proposals before conflict review; `email_conflicts.py`
