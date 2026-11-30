@@ -76,3 +76,16 @@ def test_explicit_automation_exception_requires_full_checks(monkeypatch):
     assert not docs_only(["docs/generated/input.md"])
     assert not docs_only(["README.md", "docs/generated/input.md"])
     assert docs_only(["docs/generated/guide.md"])
+
+
+def test_run_name_explicitly_uses_commit_message_pr_title_or_manual_label():
+    """Single-line commits supply push titles without GitHub's implicit fallback."""
+    from pathlib import Path
+
+    workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
+    block = workflow.split("run-name: >-\n", 1)[1].split("\n\non:", 1)[0]
+    expression = " ".join(line.strip() for line in block.splitlines())
+    assert expression == (
+        "${{ github.event.pull_request.title || github.event.head_commit.message || "
+        "format('Tests on {0} (manual run)', github.ref_name) }}"
+    )

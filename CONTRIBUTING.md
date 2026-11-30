@@ -143,6 +143,17 @@ commit message covering all changes. Before pushing executable code, configurati
 fixtures, or tests, run the complete checks above. Verify archives do not contain private context or
 credentials.
 
+## Commit messages and run titles
+
+Use a single-line commit message: one descriptive subject, with no body paragraphs or trailers.
+Put detailed rationale and verification evidence in pull request descriptions or the relevant
+project documentation. The subject must cover every change included in the commit.
+
+Push runs explicitly use the complete commit message as their GitHub Actions title. Keeping
+messages single-line makes that title concise without relying on GitHub's automatic naming.
+Pull request runs use the PR title; manual runs use an explicit branch/tag description.
+See [GitHub Actions](docs/testing.md#github-actions) for the workflow contract.
+
 ## Review, formatting, and push scope
 
 - Finish review and required checks before committing. Inspect each result before the next action;

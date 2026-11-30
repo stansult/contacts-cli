@@ -141,8 +141,18 @@ without publishing personal data.
 ## GitHub Actions
 
 [Tests workflow](../.github/workflows/ci.yml) runs on pushes, pull requests, and manual dispatch.
-An explicit `run-name` uses the commit message for pushes, the pull request title for PRs,
+`run-name` explicitly uses the commit message for pushes, the PR title for pull requests,
 and `Tests on <branch or tag> (manual run)` for manual runs. The workflow itself remains `Tests`.
+Follow the [single-line commit convention](../CONTRIBUTING.md#commit-messages-and-run-titles):
+the expression uses the entire message, so body paragraphs would also appear in the run title.
+It does not extract or truncate the subject, and it does not use GitHub's implicit event-title
+fallback for ordinary push or PR runs.
+
+The local workflow contract checks the explicit expression for all three title sources; it
+fails if the expression is replaced with the implicit fallback. It does not enforce commit
+message content or simulate GitHub's rendering. Verify the displayed title after pushing.
+Existing run titles are not changed.
+
 The explicit matrix covers Linux with Python 3.11 (the minimum supported version) and macOS with
 Python 3.13. Each job installs the locked dependencies and runs `make check`, `make check-package`,
 and whitespace checks. Actions are pinned to commit SHAs and uv to a specific version. Jobs have
