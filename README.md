@@ -24,8 +24,7 @@ Google account through Google's APIs. It requires your own OAuth client setup.
 
 ## Install and authorize
 
-Requires macOS or Linux, Python 3.11 or newer, and [uv](https://docs.astral.sh/uv/).
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if you don't already have it.
+Requires macOS or Linux, Python 3.11 or newer, and [uv](https://docs.astral.sh/uv/) ([install](https://docs.astral.sh/uv/getting-started/installation/) uv if you don't already have it).
 
 From a checkout:
 
