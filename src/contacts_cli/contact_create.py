@@ -381,6 +381,29 @@ def contact_preview(person, matches=(), summaries=None):
     return "\n".join(rows)
 
 
+def overview_row(person, found, assessments):
+    """Identity and decision status only; full input remains available in the viewer."""
+    title = contact_preview(person).splitlines()[0]
+    identity = next(
+        (
+            entry["value"]
+            for field in ("emailAddresses", "phoneNumbers")
+            for entry in person.get(field, [])
+            if entry.get("value")
+        ),
+        next((entry["name"] for entry in person.get("organizations", []) if entry.get("name")), ""),
+    )
+    if not found:
+        status = "New contact"
+    elif len(found) > 1:
+        status = f"{len(found)} possible matches — review needed"
+    elif all(assessments[key][2] for key, _, _ in found):
+        status = "Nothing new"
+    else:
+        status = "Differences to review"
+    return " — ".join(part for part in (title, identity, status) if part)
+
+
 def run_create(args, api, contacts, confirm):
     with StageProgress() as progress:
         progress.start("Reading contacts for duplicate checking")
@@ -428,20 +451,36 @@ def run_create(args, api, contacts, confirm):
         and assessments[number][found[0][0]][2]
     }
     has_matches = any(matches.values())
-    if len(compact_numbers | complete_numbers) != len(contacts):
+    if not has_matches:
+        emit("No possible duplicates found.", primary=False)
+    interactive = all(s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr))
+    direct_review = len(contacts) == 1 and has_matches and interactive and not compact_numbers
+    if not direct_review and len(compact_numbers | complete_numbers) != len(contacts):
+        preview_numbers = [
+            i for i in range(1, len(contacts) + 1) if i not in compact_numbers | complete_numbers
+        ]
         emit_list(
             "Contacts to review"
             if has_matches
             else ("Creating contacts" if args.apply else "Proposed contacts"),
             (
-                (i, contact_preview(p, matches[i], summaries[i]) + "\n")
-                for i, p in enumerate(contacts, 1)
-                if i not in compact_numbers | complete_numbers
+                (
+                    i,
+                    contact_preview(contacts[i - 1], matches[i], summaries[i])
+                    + ("\n" if i != preview_numbers[-1] else ""),
+                )
+                for i in preview_numbers
             ),
+            summary_rows=[
+                (i, overview_row(contacts[i - 1], matches[i], assessments[i]))
+                for i in preview_numbers
+            ]
+            if len(contacts) > 1 and (not args.apply or has_matches)
+            else None,
             unit=("contact", "contacts"),
         )
     show_groups(compact, labels, missing)
-    if complete_numbers:
+    if complete_numbers and not direct_review:
         emit_list(
             "Already complete",
             [(n, contact_title(details[matches[n][0][0]])) for n in sorted(complete_numbers)],
@@ -510,9 +549,17 @@ def run_create(args, api, contacts, confirm):
             return 0
         selected, planned = additive
         if planned.grouped_review and any(matches[n] for n in selected):
-            emit("\nContinuing with individual contact review.\n", primary=False)
+            emit("\nContinuing with individual contact review.", primary=False)
         reviewed = review_import(
-            selected, contacts, existing_contacts, api, details, labels, missing, planned
+            selected,
+            contacts,
+            existing_contacts,
+            api,
+            details,
+            labels,
+            missing,
+            planned,
+            show_input_details=direct_review,
         )
         if reviewed is None:
             emit("Cancelled; no changes made.")
@@ -523,7 +570,7 @@ def run_create(args, api, contacts, confirm):
         if not selected:
             emit("All selected inputs skipped; no changes made.")
             return 0
-        if selected != list(range(1, len(contacts) + 1)):
+        if len(contacts) > 1 or selected != list(range(1, len(contacts) + 1)):
             emit_list(
                 "Selected contacts",
                 ((i, contact_preview(contacts[i - 1])) for i in selected),
@@ -550,6 +597,11 @@ def run_create(args, api, contacts, confirm):
                     + "?"
                 ),
                 action="Create selected contacts",
+                preview=lambda numbers: emit_list(
+                    "Selected contacts",
+                    [(i, contact_preview(contacts[i - 1])) for i in numbers],
+                    unit=("contact", "contacts"),
+                ),
             )
             if selected is None:
                 emit("Cancelled; no changes made.")

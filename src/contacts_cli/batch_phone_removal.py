@@ -5,7 +5,7 @@ import sys
 from .contact_resolution import describe_contact, read_resolved_contact, resolve_batch_contacts
 from .core import CONTACT_FIELDS, field_update_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .phone_edit import duplicate_phones, phone_entries, phone_text, run_phone, verify_phones
 from .progress import StageProgress
 from .selection import review_selection
@@ -22,7 +22,7 @@ def run_remove_phones(args, api, confirm, heading):
     people = {}
     with StageProgress() as progress:
         progress.start(
-            "Reading contact" if len(resources) == 1 else "Reading contacts for phone removal"
+            "Reading contact" if len(resources) == 1 else "Reading current phone numbers"
         )
         for resource, number in resources.items():
             person = read_resolved_contact(api, resource, CONTACT_FIELDS)
@@ -54,6 +54,7 @@ def run_remove_phones(args, api, confirm, heading):
         emit(f"No duplicate phone entries found across {len(people)} contacts; no changes made.")
         return 0
 
+    @preview_block()
     def show(numbers, title):
         count = len({choices[n][0] for n in numbers})
         emit("", primary=False)
@@ -65,23 +66,24 @@ def run_remove_phones(args, api, confirm, heading):
         )
 
     all_numbers = list(choices)
-    show(
-        all_numbers,
-        "Removing duplicate phones" if args.apply else "Proposed duplicate phone removals",
-    )
-    next_number = len(choices) + 1
-    for title, values, unit in (
-        ("Kept entries", kept, ("entry", "entries")),
-        ("No duplicate phone entries", unchanged, ("contact", "contacts")),
-    ):
-        if values:
-            emit_list(
-                title,
-                enumerate(values, next_number),
-                unit=unit,
-                note="Informational only; these numbers cannot be selected.",
-            )
-            next_number += len(values)
+    with preview_block():
+        show(
+            all_numbers,
+            "Removing duplicate phones" if args.apply else "Proposed duplicate phone removals",
+        )
+        next_number = len(choices) + 1
+        for title, values, unit in (
+            ("Kept entries", kept, ("entry", "entries")),
+            ("No duplicate phone entries", unchanged, ("contact", "contacts")),
+        ):
+            if values:
+                emit_list(
+                    title,
+                    enumerate(values, next_number),
+                    unit=unit,
+                    numbered=False,
+                )
+                next_number += len(values)
 
     def plans_for(numbers):
         indexes = {}

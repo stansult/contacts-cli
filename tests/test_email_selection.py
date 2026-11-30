@@ -138,7 +138,8 @@ def test_informational_numbers_rejected(api, server, monkeypatch, capsys):
     )
     assert server.person["emailAddresses"] == [{"value": "b@example.com"}]
     output = capsys.readouterr().out
-    assert "3. missing@example.com" in output
+    assert "  - missing@example.com" in output
+    assert "3. missing@example.com" not in output
     assert "Use only item numbers from this list." in output
 
 
@@ -276,7 +277,7 @@ def test_remove_individual_duplicate(api, server, monkeypatch, capsys, selected,
 
 
 @pytest.mark.parametrize("has_match", [False, True])
-def test_not_found_selection_note_only_with_removals(api, server, monkeypatch, capsys, has_match):
+def test_not_found_rows_are_informational(api, server, monkeypatch, capsys, has_match):
     server.person["emailAddresses"] = [{"value": "keep@example.com"}]
     before = deepcopy(server.person)
     setup(api, monkeypatch, ["n"] if has_match else [])
@@ -286,6 +287,7 @@ def test_not_found_selection_note_only_with_removals(api, server, monkeypatch, c
     assert cli.main(args) == 0
     output = capsys.readouterr().out
     assert "Not found: 1 address" in output
-    assert ("Informational only; these numbers cannot be selected." in output) == has_match
+    assert "Informational only" not in output
+    assert "  - absent@example.com" in output
     assert ("Remove this email entry?" in output) == has_match
     assert server.person == before and server.writes == 0

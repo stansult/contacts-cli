@@ -12,7 +12,7 @@ from .core import contact_resource, contact_source
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .label_data import active_user_labels, contact_groups, label_identity, memberships
 from .label_removal import resolve_removals
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .selection import review_selection
 
 LABEL_FIELDS = "names,organizations,memberships,metadata"
@@ -126,46 +126,54 @@ def run_label_edit(args, api, confirm, heading):
         emit("Cancelled; no changes made.")
         return 0
     emit("", primary=False)
-    already = [name for name, resource in labels.items() if resource in current]
-    if remove:
-        additions = already
-    else:
-        additions = [name for name in labels if name not in already] + missing
-        if already:
-            emit_list("Already on this contact", enumerate(already, 1), unit=("label", "labels"))
-            emit("", primary=False)
-    if remove:
-        emit_list(
-            "Removing labels" if args.apply else "Proposed label removals",
-            [],
-            total=len(additions),
-            unit=("label", "labels"),
-        )
-        for kind, title in (
-            (0, "Exact matches"),
-            (1, "Matching patterns"),
-            (2, "Similar labels (case differs)"),
-        ):
-            group_rows = [(i, name) for i, name in enumerate(additions, 1) if kinds[name] == kind]
-            if group_rows:
+    with preview_block():
+        already = [name for name, resource in labels.items() if resource in current]
+        if remove:
+            additions = already
+        else:
+            additions = [name for name in labels if name not in already] + missing
+            if already:
+                emit_list(
+                    "Already on this contact",
+                    enumerate(already, 1),
+                    unit=("label", "labels"),
+                    numbered=False,
+                )
                 emit("", primary=False)
-                emit_list(title, group_rows, unit=("label", "labels"), primary=False)
-    else:
-        emit_list(
-            (
-                ("Removing labels" if remove else "Adding labels")
-                if args.apply
-                else f"Proposed label {operation}"
-            ),
-            enumerate(
-                [
-                    f"{name} (new label)" if name in missing and not remove else name
-                    for name in additions
-                ],
-                1,
-            ),
-            unit=("label", "labels"),
-        )
+        if remove:
+            emit_list(
+                "Removing labels" if args.apply else "Proposed label removals",
+                [],
+                total=len(additions),
+                unit=("label", "labels"),
+            )
+            for kind, title in (
+                (0, "Exact matches"),
+                (1, "Matching patterns"),
+                (2, "Similar labels (case differs)"),
+            ):
+                group_rows = [
+                    (i, name) for i, name in enumerate(additions, 1) if kinds[name] == kind
+                ]
+                if group_rows:
+                    emit("", primary=False)
+                    emit_list(title, group_rows, unit=("label", "labels"), primary=False)
+        else:
+            emit_list(
+                (
+                    ("Removing labels" if remove else "Adding labels")
+                    if args.apply
+                    else f"Proposed label {operation}"
+                ),
+                enumerate(
+                    [
+                        f"{name} (new label)" if name in missing and not remove else name
+                        for name in additions
+                    ],
+                    1,
+                ),
+                unit=("label", "labels"),
+            )
     if not additions:
         emit(
             "No matching labels on this contact; no changes made."
@@ -287,17 +295,20 @@ def run_create_labels(args, api, confirm):
     except LabelChoiceCancelled:
         emit("Cancelled; no changes made.")
         return 0
-    if existing:
-        emit_list("Already exists", enumerate(existing, 1), unit=("label", "labels"))
-    if not missing:
-        emit("All requested labels already exist; no changes made.")
-        return 0
-    emit_list(
-        "Creating labels" if args.apply else "Proposed label creations",
-        enumerate(missing, 1),
-        unit=("label", "labels"),
-    )
-    total = len(missing)
+    with preview_block():
+        if existing:
+            emit_list(
+                "Already exists", enumerate(existing, 1), unit=("label", "labels"), numbered=False
+            )
+        if not missing:
+            emit("All requested labels already exist; no changes made.")
+            return 0
+        emit_list(
+            "Creating labels" if args.apply else "Proposed label creations",
+            enumerate(missing, 1),
+            unit=("label", "labels"),
+        )
+        total = len(missing)
     if not args.apply and not confirm(f"Create {total} {'label' if total == 1 else 'labels'}?"):
         emit("Preview only; no changes made. Use --apply to create labels.")
         return 0

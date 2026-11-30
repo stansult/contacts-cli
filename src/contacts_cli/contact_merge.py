@@ -259,19 +259,22 @@ def skip_unchanged_inputs(selected, matches, assessments):
             for identifier, _, _ in matches[number]
         )
     }
-    if not unchanged:
+    if len(unchanged) < 2:
         return selected
     count = len(unchanged)
     unit = "input" if count == 1 else "inputs"
+    emit("", primary=False)
     emit(f"Already contain all supplied information: {count} {unit}")
     while True:
-        emit("Skip these inputs? [Y/n] ", end="")
+        emit("\nSkip these inputs? [Y/n] ", end="")
+        answer = None
         try:
             answer = read_input().strip().casefold()
         except EOFError:
             return None
         finally:
-            emit("", primary=False)
+            if answer not in ("n", "no"):
+                emit("", primary=False)
         if answer in ("q", "cancel"):
             return None
         if answer in ("n", "no"):
@@ -300,7 +303,16 @@ def choose_target(matches):
 
 
 def review_import(
-    selected, contacts, existing, api, details=None, labels=None, missing=(), review=None
+    selected,
+    contacts,
+    existing,
+    api,
+    details=None,
+    labels=None,
+    missing=(),
+    review=None,
+    *,
+    show_input_details=False,
 ):
     from .contact_matches import choose_duplicate
 
@@ -345,7 +357,16 @@ def review_import(
                 if useful:
                     eligible.append((identifier, candidate, reasons))
             emit("", primary=False)
-            display_matches(number, person, found, summaries)
+            if show_input_details:
+                from .contact_create import contact_preview
+
+                emit_list(
+                    "Contact to review",
+                    [(number, contact_preview(person, found, summaries))],
+                    unit=("contact", "contacts"),
+                )
+            else:
+                display_matches(number, person, found, summaries)
             choice = choose_duplicate(allow_merge=bool(eligible))
         if choice == "q":
             return None

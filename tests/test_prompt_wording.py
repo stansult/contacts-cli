@@ -18,8 +18,8 @@ def test_keep_email_label_is_explicit(api, server, monkeypatch, capsys, answer):
     assert cli.main(["add-email", "--contact", "c123", "--add", "person@example.com"]) == 0
     assert server.person["emailAddresses"] == before and server.writes == 0
     out = capsys.readouterr().err
-    assert "\n     r   Remove the 'HOME' label\n" in out
-    assert "     k   Keep the 'HOME' label" in out.splitlines()
+    assert "\n  r   Remove the 'HOME' label\n" in out
+    assert "  k   Keep the 'HOME' label" in out.splitlines()
     assert "Choose an option (Enter = keep existing entries): " in out
     assert "[n]:" not in out and "  a " not in out
 
@@ -91,7 +91,7 @@ def test_batch_conflict_options_are_separate(api, server, monkeypatch, capsys, a
         e.get("type") == (None if answer == "a" else "Old") for e in server.person["emailAddresses"]
     )
     out = capsys.readouterr().err
-    assert "\n     r   Remove the 'Old' label\n" in out
+    assert "\n  r   Remove the 'Old' label\n" in out
     assert "\n\n  a   Use requested labels" in out
     assert "\n  s   Keep existing entries for this and remaining conflicts" in out
     assert out.count("Choose an option (Enter = keep existing entries):") == 1

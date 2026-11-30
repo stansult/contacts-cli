@@ -17,13 +17,14 @@ def numbered_lines(rows, *, width=None):
     lines = []
     for number, text in rows:
         first, *details = text.split("\n")
-        lines.append(f"  {number:>{width}}. {first}")
+        lines.append(f"  {number:>{width}}. {first}" if number is not None else f"  - {first}")
+        indent = width + 4 if number is not None else 4
         for line in details:
             # A leading tab marks a plain detail aligned to the name, not a literal tab stop.
             if line.startswith("\t"):
-                lines.append(" " * (width + 4) + line[1:])
+                lines.append(" " * indent + line[1:])
             elif line.startswith("- "):
-                lines.append(" " * (width + 4) + line)
+                lines.append(" " * indent + line)
             else:
                 lines.append(line)
     return lines
@@ -122,13 +123,18 @@ class ListViews:
                 if self.closing:
                     emit("  q   Close", file=stream, primary=False)
 
-    def render(self, title, rows, note, unit=("item", "items")):
+    def render(self, title, rows, note, unit=("item", "items"), *, summary_rows=None):
         from .output import emit
 
         if self.after_answer:
             self.views.clear()
             self.after_answer = False
             self.menu_shown = False
+        if self.enabled and summary_rows is not None:
+            view = (title, rows, note)
+            if view not in self.views:
+                self.views.append(view)
+            rows = list(summary_rows)
         lines = numbered_lines(rows)
         # Multiline entries can overflow a screen even with ten or fewer items.
         compact = self.enabled and (len(rows) > COMPACT_AFTER or len(lines) > PAGE_LINES)
@@ -137,7 +143,7 @@ class ListViews:
                 emit(line, primary=False)
             return
         view = (title, rows, note)
-        if view not in self.views:
+        if summary_rows is None and view not in self.views:
             self.views.append(view)
         preview_rows = rows[:PREVIEW_ITEMS]
         preview_width = max((len(str(n)) for n, _ in preview_rows), default=1)

@@ -44,13 +44,13 @@ from .url_email_add import run_url_add
 from .web_emails import fetch_addresses, validate_url
 
 
-class SingleContact(argparse.Action):
-    """Reject repeated targets instead of argparse's usual last-value-wins behavior."""
+class SingleValue(argparse.Action):
+    """Reject repetition instead of argparse's usual last-value-wins behavior."""
 
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest, None) is not None:
             raise argparse.ArgumentError(
-                self, "--contact can only be supplied once for this command"
+                self, f"{self.option_strings[0]} can only be supplied once for this command"
             )
         setattr(namespace, self.dest, values)
 
@@ -96,7 +96,7 @@ def file_exclusions(paths):
 def add_contact_filters(command, *, label_alias=False):
     group = command.add_argument_group("Find contacts")
     group.add_argument(
-        "--search", help="Name text, complete email, phone suffix, contact ID, or URL"
+        "--search", help="Name/company-only text, complete email, phone suffix, contact ID, or URL"
     )
     for option, description in (
         ("name", "Name contains text; --exact requires the complete name"),
@@ -150,7 +150,9 @@ def parser() -> argparse.ArgumentParser:
         ),
     )
     creation.add_argument(
-        "--name", help="Full name for Google to parse; excludes explicit name parts"
+        "--name",
+        action=SingleValue,
+        help="Full name for one contact (once only); excludes explicit name parts",
     )
     creation.add_argument("--first-name", help="Explicit first name; may be used with --last-name")
     creation.add_argument("--last-name", help="Explicit last name; may be used with --first-name")
@@ -184,9 +186,9 @@ def parser() -> argparse.ArgumentParser:
     duplicate = commands.add_parser("duplicate", help="Preview or create a copy of a contact")
     duplicate.add_argument(
         "--contact",
-        action=SingleContact,
+        action=SingleValue,
         required=True,
-        help="Contact URL, ID, full name, email, or complete phone number",
+        help="Contact URL, ID, full name/company-only name, email, or complete phone number",
     )
     for option, label in (
         ("name", "name"),
@@ -239,9 +241,9 @@ def parser() -> argparse.ArgumentParser:
     )
     sync.add_argument(
         "--contact",
-        action=SingleContact,
+        action=SingleValue,
         required=True,
-        help="Contact URL, ID, full name, email, or complete phone number",
+        help="Contact URL, ID, full name/company-only name, email, or complete phone number",
     )
     sync.add_argument(
         "--apply",
@@ -285,7 +287,7 @@ def parser() -> argparse.ArgumentParser:
     listing.add_argument(
         "--contact",
         action="append",
-        help="Contact URL, ID, full name, email, or complete phone number "
+        help="Contact URL, ID, full name/company-only name, email, or complete phone number "
         "(repeatable; combines with --contact-file)",
     )
     listing.add_argument("--contact-file", type=Path, help="UTF-8 identifiers, one per line")
@@ -300,20 +302,20 @@ def parser() -> argparse.ArgumentParser:
                 "--email finds contacts; --remove selects entries to remove. "
                 "--apply removes all proposed entries."
                 if action == "remove"
-                else None
+                else "Propose emails in contact order; select changes, resolve selected conflicts, and confirm once. "
+                "--email finds contacts; --add supplies addresses. "
+                "--apply keeps conflicts unless --replace-existing is supplied."
             ),
         )
         command.add_argument(
             "--contact",
-            action="append" if action == "remove" else SingleContact,
-            required=action == "add",
-            help="Contact URL, ID, full name, email, or complete phone number"
-            + (" (repeatable; combines with --contact-file)" if action == "remove" else ""),
+            action="append",
+            help="Contact URL, ID, full name/company-only name, email, or complete phone number"
+            + " (repeatable; combines with --contact-file)",
         )
-        if action == "remove":
-            command.add_argument(
-                "--contact-file", type=Path, help="UTF-8 contact identifiers, one per line"
-            )
+        command.add_argument(
+            "--contact-file", type=Path, help="UTF-8 contact identifiers, one per line"
+        )
         inputs = command.add_argument_group("Email inputs (at least one required)")
         if action == "remove":
             inputs.add_argument(
@@ -383,7 +385,7 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument(
             "--contact",
             action="append",
-            help="Contact URL, ID, full name, email, or complete phone number"
+            help="Contact URL, ID, full name/company-only name, email, or complete phone number"
             + " (repeatable; combines with --contact-file)",
         )
         command.add_argument(
@@ -412,7 +414,7 @@ def parser() -> argparse.ArgumentParser:
     label_listing.add_argument(
         "--contact",
         action="append",
-        help="Contact URL, ID, full name, email, or complete phone number; "
+        help="Contact URL, ID, full name/company-only name, email, or complete phone number; "
         "repeatable; combines with --contact-file",
     )
     label_listing.add_argument("--contact-file", type=Path, help="UTF-8 identifiers, one per line")
@@ -459,7 +461,7 @@ def parser() -> argparse.ArgumentParser:
                 "Contact identifier (repeatable; combines with --contact-file); "
                 "omit identifiers and filters for account labels"
                 if action == "add"
-                else "URL, ID, full name, email, or complete phone number (repeatable)"
+                else "URL, ID, full name/company-only name, email, or complete phone number (repeatable)"
             ),
         )
         targets.add_argument(
@@ -506,7 +508,7 @@ def parser() -> argparse.ArgumentParser:
         custom.add_argument(
             "--contact",
             action="append",
-            help="Contact URL, ID, full name, email, or complete phone number"
+            help="Contact URL, ID, full name/company-only name, email, or complete phone number"
             + " (repeatable; combines with --contact-file)",
         )
         custom.add_argument(
@@ -564,7 +566,7 @@ def parser() -> argparse.ArgumentParser:
         label_listing,
         label_commands[1],
         label_commands[2],
-        editing[1],
+        *editing,
         phone_commands[1],
         *custom_commands,
     ):
@@ -853,89 +855,20 @@ def run_email_edit(args, api, person=None):
     interactive = all(stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr))
     if getattr(args, "from_url", None):
         return run_url_add(args, api, person, interactive=interactive)
-    all_choice = None
-    pending_decisions = set()
-    if args.command == "add-email" and interactive and not args.apply:
+    from .email_conflicts import EmailConflictReview, conflict_sizes
 
-        def collect_decision(address, matches, label):
-            pending_decisions.add(address_key(address))
-            return False
-
-        # Reuse the planner's normalized conflict rules, without prompting or writing.
-        make_edit_plan(person, args.entries, resolve=collect_decision)
-
-    def resolve(address, matches, label):
-        nonlocal all_choice
-        pending_decisions.discard(address_key(address))
-        if args.replace_existing:
-            return True
-        if args.apply or not interactive:
-            return False
-        if all_choice is not None:
-            return all_choice
-        emit_list("Already exists", email_rows(matches))
-        if not label:
-            emit("You supplied no label.", file=sys.stderr)
-        if len(matches) > 1:
-            replacement = (
-                f"Combine {len(matches)} entries into one labeled {label!r}"
-                if label
-                else f"Combine {len(matches)} entries into one with no label"
-            )
-            keeping = f"Keep all {len(matches)} existing entries"
-        else:
-            old_label = matches[0].get("type", "")
-            replacement = (
-                f"Change the label to {label!r}" if label else f"Remove the {old_label!r} label"
-            )
-            keeping = (
-                f"Keep the {old_label!r} label" if old_label else "Keep the entry without a label"
-            )
-        batch = bool(pending_decisions)
-        indent = "     " if len(matches) == 1 else "  "
-        while True:
-            emit(
-                f"\n{indent}r   {replacement}\n{indent}k   {keeping}",
-                file=sys.stderr,
-                primary=False,
-            )
-            if batch:
-                emit(
-                    "\n  a   Use requested labels and combine duplicates "
-                    "for this and remaining conflicts\n"
-                    "  s   Keep existing entries for this and remaining conflicts",
-                    file=sys.stderr,
-                    primary=False,
-                )
-            emit(
-                "\nChoose an option (Enter = keep existing entries): ",
-                file=sys.stderr,
-                end="",
-                primary=False,
-            )
-            try:
-                choice = read_input().strip().casefold()
-            except EOFError:
-                all_choice = False
-                return False
-            finally:
-                emit("", file=sys.stderr, primary=False)
-            if choice in {"a", "s"}:
-                all_choice = choice == "a"
-                return all_choice
-            # Preserve previously accepted keys for interactive compatibility.
-            if choice in {"", "k", "keep", "n", "no", "r", "replace", "y", "yes"}:
-                return choice in {"r", "replace", "y", "yes"}
-            emit(
-                "Choose r, k, a, or s." if batch else "Choose r or k.",
-                file=sys.stderr,
-            )
-
+    sizes = conflict_sizes(person, args.entries) if args.command == "add-email" else []
+    reviewer = EmailConflictReview(
+        args,
+        interactive=interactive,
+        pending=len(sizes),
+        pending_duplicates=sum(size > 1 for size in sizes),
+    )
     plan = (
         make_duplicate_removal_plan(person)
         if getattr(args, "duplicates", False)
         else make_edit_plan(
-            person, args.entries, remove=args.command == "remove-email", resolve=resolve
+            person, args.entries, remove=args.command == "remove-email", resolve=reviewer.resolve
         )
     )
     return finish_email_edit(args, api, plan, interactive=interactive)
@@ -1174,6 +1107,7 @@ def run_command(args):
             "add-label",
             "remove-label",
             "remove-email",
+            "add-email",
             "remove-phone",
             "remove-custom-field",
             "add-custom-field",
@@ -1264,8 +1198,12 @@ def run_command(args):
         api.write_started = False
         if args.command in LIST_COMMANDS and hasattr(args, "contact_identifiers"):
             return run_field_lists(args, api, contact_heading)
+        if args.command == "add-email":
+            from .batch_email_addition import run_add_contacts
+
+            return run_add_contacts(args, api, run_email_edit)
         if args.command == "remove-email":
-            from .batch_email_removal import run_remove_contacts
+            from .batch_email_edit import run_remove_contacts
 
             return run_remove_contacts(args, api, run_email_edit)
         if args.command == "add-custom-field":
@@ -1288,6 +1226,7 @@ def run_command(args):
             "add-label",
             "remove-label",
             "remove-email",
+            "add-email",
             "remove-phone",
             "remove-custom-field",
             "add-custom-field",

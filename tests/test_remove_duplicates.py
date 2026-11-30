@@ -35,7 +35,8 @@ def test_duplicate_selection_preserves_survivors(
     output = capsys.readouterr().out
     assert "Kept entries: 2 entries" in output
     assert "A@example.com — Home (primary)" in output
-    assert "Informational only; these numbers cannot be selected." in output
+    assert "Informational only" not in output
+    assert "  - A@example.com — Home (primary)" in output
 
 
 @pytest.mark.parametrize("mode", ["apply", "preview", "cancel", "stale"])

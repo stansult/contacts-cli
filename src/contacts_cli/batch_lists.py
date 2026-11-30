@@ -31,7 +31,14 @@ def run_field_lists(args, api, heading):
     results = []
     with StageProgress() as progress:
         if multiple:
-            progress.start("Reading contact details", details=f"0 of {len(resources)} contacts")
+            field_name = {
+                "list-email": "email addresses",
+                "list-phone": "phone numbers",
+                "list-label": "contact labels",
+            }[args.command]
+            progress.start(
+                f"Reading current {field_name}", details=f"0 of {len(resources)} contacts"
+            )
         for resource, number in resources.items():
             try:
                 if multiple:

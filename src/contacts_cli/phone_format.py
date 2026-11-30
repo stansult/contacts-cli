@@ -9,7 +9,7 @@ from .contact_matches import phone_key
 from .contact_resolution import describe_contact, resolve_batch_contacts
 from .core import field_update_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .phone_edit import phone_entries, phone_text, verify_phones
 from .selection import review_selection
 
@@ -90,7 +90,9 @@ def run_format_contacts(args, api, confirm):
     plans, unchanged, missing = {}, [], []
     next_number = 1
     for resource, contact_number in resources.items():
-        emit(f"Reading contact {contact_number}: {resource.split('/')[-1]}…")
+        emit(
+            f"Reading current phone numbers for contact {contact_number}: {resource.split('/')[-1]}…"
+        )
         try:
             person = api.get_contact(resource)
         except ContactFailure:
@@ -106,42 +108,51 @@ def run_format_contacts(args, api, confirm):
         plans[contact_number] = plan
     selected = [n for plan in plans.values() for n in plan["changes"]]
     selectable_contacts = [i for i, plan in plans.items() if plan["changes"]]
-    if missing:
-        emit_list("Contacts not found; skipped", missing, unit=("contact", "contacts"))
-    if unchanged:
-        emit_list("No formatting changes needed", unchanged, unit=("contact", "contacts"))
-
-    def show(numbers, heading):
-        count = sum(bool(set(numbers) & p["changes"].keys()) for p in plans.values())
-        emit(
-            f"{heading}: {len(numbers)} phone {'entry' if len(numbers) == 1 else 'entries'} "
-            f"on {count} {'contact' if count == 1 else 'contacts'}"
-        )
-        if len(numbers) > 10:
+    with preview_block():
+        if missing:
             emit_list(
-                "Phone changes",
-                [
-                    (n, f"Contact #{i}: {describe_contact(plan['person'])}\n     {text}")
-                    for i, plan in plans.items()
-                    for n, text in plan_rows(plan, numbers)
-                ],
+                "Contacts not found; skipped", missing, unit=("contact", "contacts"), numbered=False
             )
-            return
+        if unchanged:
+            emit_list(
+                "No formatting changes needed",
+                unchanged,
+                unit=("contact", "contacts"),
+                numbered=False,
+            )
+
+        @preview_block()
+        def show(numbers, heading):
+            count = sum(bool(set(numbers) & p["changes"].keys()) for p in plans.values())
+            emit(
+                f"{heading}: {len(numbers)} phone {'entry' if len(numbers) == 1 else 'entries'} "
+                f"on {count} {'contact' if count == 1 else 'contacts'}"
+            )
+            if len(numbers) > 10:
+                emit_list(
+                    "Phone changes",
+                    [
+                        (n, f"Contact #{i}: {describe_contact(plan['person'])}\n     {text}")
+                        for i, plan in plans.items()
+                        for n, text in plan_rows(plan, numbers)
+                    ],
+                )
+                return
+            for i, plan in plans.items():
+                rows = plan_rows(plan, numbers)
+                if rows:
+                    emit("", primary=False)
+                    emit_list(f"Contact #{i}: {describe_contact(plan['person'])}", rows)
+
+        if selected:
+            show(selected, "Formatting phones" if args.apply else "Proposed phone formatting")
         for i, plan in plans.items():
-            rows = plan_rows(plan, numbers)
-            if rows:
-                emit("", primary=False)
-                emit_list(f"Contact #{i}: {describe_contact(plan['person'])}", rows)
-
-    if selected:
-        show(selected, "Formatting phones" if args.apply else "Proposed phone formatting")
-    for i, plan in plans.items():
-        if plan["skipped"]:
-            emit_list(
-                f"Left unchanged on contact #{i}",
-                plan["skipped"],
-                note="Informational only; these numbers cannot be selected." if selected else None,
-            )
+            if plan["skipped"]:
+                emit_list(
+                    f"Left unchanged on contact #{i}",
+                    plan["skipped"],
+                    numbered=False,
+                )
     if not selected:
         emit("No phone formatting changes needed; no update made.")
         return 0

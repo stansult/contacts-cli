@@ -1,8 +1,23 @@
 """Shared local wall-clock timestamps for operational output, not help or data."""
 
 import sys
+from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
+
+ACTIVE_PREVIEW = ContextVar("preview_block", default=None)
+
+
+@contextmanager
+def preview_block():
+    """Stamp only the first primary message; nested renderers share the block."""
+    existing = ACTIVE_PREVIEW.get()
+    token = ACTIVE_PREVIEW.set(existing if existing is not None else [False])
+    try:
+        yield
+    finally:
+        ACTIVE_PREVIEW.reset(token)
+
 
 ACTIVE_OUTPUT = ContextVar("operational_output", default=None)
 ACTIVE_PROGRESS = ContextVar("active_progress", default=None)
@@ -53,6 +68,10 @@ def emit(text, *, file=None, end="\n", flush=True, primary=True):
     output = ACTIVE_OUTPUT.get()
     if output is not None:
         output.last_stream = stream
+    block = ACTIVE_PREVIEW.get()
+    if primary and text.strip() and block is not None:
+        primary = not block[0]
+        block[0] = True
     if primary:
         lines = text.split("\n")
         for index, line in enumerate(lines):
@@ -91,9 +110,11 @@ def emit_list(
     total=None,
     separator=": ",
     compact=True,
+    numbered=True,
+    summary_rows=None,
 ):
     """Render a total followed by aligned, numbered rows; preserve supplied numbers."""
-    rows = list(rows)
+    rows = [(number if numbered else None, text) for number, text in rows]
     count = len(rows) if total is None else total
     emit(f"{heading}{separator}{count} {unit[count != 1]}{suffix}", primary=primary)
     if note:
@@ -103,7 +124,7 @@ def emit_list(
     views = ACTIVE_LISTS.get()
     title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}"
     if views is not None and compact:
-        views.render(title, rows, note, unit)
+        views.render(title, rows, note, unit, summary_rows=summary_rows)
     else:
         for line in numbered_lines(rows):
             emit(line, primary=False)

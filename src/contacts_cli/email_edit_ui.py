@@ -2,7 +2,7 @@
 
 from .core import address_key, email_update_body
 from .email_edit import is_primary, make_edit_plan, removal_indexes, select_removals, verify_edit
-from .output import email_rows, emit, emit_list
+from .output import email_rows, emit, emit_list, preview_block
 from .selection import review_selection
 
 
@@ -62,6 +62,7 @@ def edit_choices(plan, *, remove):
     ] + [(update.after["value"], update_text(update), "update") for update in plan.updates]
 
 
+@preview_block()
 def show_changes(plan, choices, numbers, *, remove, apply=False, subset=False):
     rows = [(i, choices[i - 1][1]) for i in numbers]
     if remove:
@@ -93,43 +94,49 @@ def finish_email_edit(args, api, plan, *, interactive):
     remove = args.command == "remove-email"
     choices = edit_choices(plan, remove=remove)
     numbers = list(range(1, len(choices) + 1))
-    if plan.skipped:
-        emit_list("Unchanged", email_rows(plan.skipped))
-        emit("", primary=False)
-    show_changes(plan, choices, numbers, remove=remove, apply=args.apply)
-    next_number = len(choices) + 1
-    if plan.duplicate_kept:
-        emails = plan.person.get("emailAddresses", [])
-        emit_list(
-            "Kept entries",
-            [
-                (
-                    next_number + offset,
-                    email_rows([emails[i]])[0][1] + (" (primary)" if is_primary(emails[i]) else ""),
-                )
-                for offset, i in enumerate(plan.duplicate_kept)
-            ],
-            note="Informational only; these numbers cannot be selected.",
-        )
-        next_number += len(plan.duplicate_kept)
-    for heading, values, unit in [
-        (
-            "Not found",
-            plan.absent,
-            ("address or pattern", "addresses or patterns")
-            if any("*" in x for x in plan.absent)
-            else ("address", "addresses"),
-        ),
-    ]:
-        if values:
+    with preview_block():
+        if plan.skipped:
             emit_list(
-                heading,
-                enumerate(values, next_number),
-                unit=unit,
-                note="Informational only; these numbers cannot be selected." if choices else None,
+                "Unchanged",
+                [(None, email_rows([entry])[0][1]) for entry in plan.skipped],
+                numbered=False,
             )
-            next_number += len(values)
-    emit(f"Remaining email entries: {len(plan.emails)}", primary=False)
+            emit("", primary=False)
+        show_changes(plan, choices, numbers, remove=remove, apply=args.apply)
+        next_number = len(choices) + 1
+        if plan.duplicate_kept:
+            emails = plan.person.get("emailAddresses", [])
+            emit_list(
+                "Kept entries",
+                [
+                    (
+                        next_number + offset,
+                        email_rows([emails[i]])[0][1]
+                        + (" (primary)" if is_primary(emails[i]) else ""),
+                    )
+                    for offset, i in enumerate(plan.duplicate_kept)
+                ],
+                numbered=False,
+            )
+            next_number += len(plan.duplicate_kept)
+        for heading, values, unit in [
+            (
+                "Not found",
+                plan.absent,
+                ("address or pattern", "addresses or patterns")
+                if any("*" in x for x in plan.absent)
+                else ("address", "addresses"),
+            ),
+        ]:
+            if values:
+                emit_list(
+                    heading,
+                    enumerate(values, next_number),
+                    unit=unit,
+                    numbered=False,
+                )
+                next_number += len(values)
+        emit(f"Remaining email entries: {len(plan.emails)}", primary=False)
     if not choices:
         emit(
             "No duplicate email entries found; no changes made."

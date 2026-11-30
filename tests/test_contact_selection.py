@@ -109,12 +109,14 @@ def test_single_contact_keeps_simple_confirmation(api, server, monkeypatch, tmp_
     assert len(server.created) == 1
 
 
-def test_all_selection_avoids_repeated_preview(api, server, monkeypatch, tmp_path, capsys):
+def test_all_selection_shows_selected_details_after_overview(
+    api, server, monkeypatch, tmp_path, capsys
+):
     args = setup(api, server, monkeypatch, tmp_path, ["all", "y"])
     assert cli.main(args) == 0
     output = capsys.readouterr().out
-    assert "Selected contacts" not in output
-    assert output.count("1. Person 1") == 1
+    assert "Selected contacts: 4 contacts" in output
+    assert output.count("1. Person 1") == 2
     assert len(server.created) == 4
 
 

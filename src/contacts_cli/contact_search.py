@@ -19,9 +19,7 @@ def find_contacts(api, filters):
     people = []
     if filters.label is None or label_resource is not None:
         with StageProgress() as progress:
-            progress.start(
-                "Reading contact" if filters.resource else "Reading contacts for matching"
-            )
+            progress.start("Reading contact" if filters.resource else "Finding matching contacts")
             if filters.resource:
                 fields = MATCH_FIELDS + (",memberships" if filters.label is not None else "")
                 try:

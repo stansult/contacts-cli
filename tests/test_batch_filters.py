@@ -7,6 +7,7 @@ from contacts_cli import cli
 from .test_contact_resolution import setup
 
 COMMANDS = [
+    "add-email",
     "list-email",
     "list-phone",
     "list-label",
@@ -24,6 +25,7 @@ def arguments(command, options):
     return [
         command,
         *options,
+        *(["--add", "new@example.com"] if command == "add-email" else []),
         *(["--field", "Status", "Active"] if command == "add-custom-field" else []),
         *(["--key", "Status"] if command == "remove-custom-field" else []),
         *(["--label", "New"] if command in {"add-label", "remove-label"} else []),

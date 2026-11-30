@@ -89,3 +89,35 @@ def test_interrupt_rollover_is_closed(monkeypatch, capsys):
         "[00:00:02] Interrupted; no contact changes made.\n"
         "[00:00:02] Active time: 0.0s\n[2026-11-13]\n"
     )
+
+
+def test_preview_block_only_stamps_first_heading_and_resets(capsys):
+    from contacts_cli.output import emit_list, preview_block
+
+    with OperationalOutput(lambda: datetime(2026, 11, 29, 14, 28, 25)):
+        with preview_block():
+            emit("", primary=False)
+            emit_list("Proposed removals", [(1, "remove@example.com")])
+            with preview_block():
+                emit_list("Kept entries", [(1, "keep@example.com")], numbered=False)
+            emit_list("Unchanged contacts", [(1, "Jane Example")], numbered=False)
+        emit("Choose email entries:")
+        with preview_block():
+            emit_list("Selected removals", [(1, "remove@example.com")])
+            emit("Across 1 contact.")
+        emit("Saved and verified.")
+    out = capsys.readouterr().out
+    assert out.count("[14:28:25]") == 4
+    assert "\nKept entries:" in out and "\nUnchanged contacts:" in out
+    assert "\nAcross 1 contact." in out
+
+
+def test_preview_block_restores_after_failure(capsys):
+    from contacts_cli.output import preview_block
+
+    with OperationalOutput(lambda: datetime(2026, 11, 29, 14, 28, 25)):
+        with pytest.raises(ValueError), preview_block():
+            emit("Preview")
+            raise ValueError("test")
+        emit("Error: test")
+    assert capsys.readouterr().out.count("[14:28:25]") == 2

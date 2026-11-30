@@ -6,12 +6,12 @@ from .contact_create import CreationState, LabelChoiceCancelled, create_label, r
 from .contact_resolution import describe_contact, read_resolved_contact
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .label_edit import LABEL_FIELDS, add_membership, edit_membership, memberships
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .selection import review_selection
 
 
 def run_bulk_labels(args, api, resources, confirm):
-    emit("Reading selected contacts…")
+    emit("Reading current contact labels…")
     people = [
         person
         for resource in resources
@@ -36,56 +36,60 @@ def run_bulk_labels(args, api, resources, confirm):
             plans[number] = (person, additions)
         else:
             unchanged.append((number, describe_contact(person)))
-    if unchanged:
+    with preview_block():
+        if unchanged:
+            emit("", primary=False)
+            emit_list(
+                "Already have all requested labels",
+                unchanged,
+                unit=("contact", "contacts"),
+                numbered=False,
+            )
+        if not plans:
+            emit("All requested labels are already on these contacts; no changes made.")
+            return 0
+        common = next(iter(plans.values()))[1]
+        if any(additions != common for _, additions in plans.values()):
+            common = None
+        label_names = ", ".join(repr(name) for name in (common or []))
+        label_noun = "label" if common and len(common) == 1 else "labels"
+        rows = [
+            (
+                i,
+                describe_contact(person)
+                + (
+                    ""
+                    if common
+                    else "\n     Add: "
+                    + ", ".join(
+                        f"{name} (new label)" if name in missing else name for name in additions
+                    )
+                ),
+            )
+            for i, (person, additions) in plans.items()
+        ]
         emit("", primary=False)
-        emit_list(
-            "Already have all requested labels",
-            unchanged,
-            unit=("contact", "contacts"),
-        )
-    if not plans:
-        emit("All requested labels are already on these contacts; no changes made.")
-        return 0
-    common = next(iter(plans.values()))[1]
-    if any(additions != common for _, additions in plans.values()):
-        common = None
-    label_names = ", ".join(repr(name) for name in (common or []))
-    label_noun = "label" if common and len(common) == 1 else "labels"
-    rows = [
-        (
-            i,
-            describe_contact(person)
-            + (
-                ""
-                if common
-                else "\n     Add: "
-                + ", ".join(
-                    f"{name} (new label)" if name in missing else name for name in additions
-                )
-            ),
-        )
-        for i, (person, additions) in plans.items()
-    ]
-    emit("", primary=False)
-    title = (
-        (
-            f"Adding {label_noun} {label_names}"
+        title = (
+            (
+                f"Adding {label_noun} {label_names}"
+                if args.apply
+                else f"Proposed label additions: {label_names}"
+            )
+            if common
+            else "Adding labels to contacts"
             if args.apply
-            else f"Proposed label additions: {label_names}"
+            else "Proposed label additions to contacts"
         )
-        if common
-        else "Adding labels to contacts"
-        if args.apply
-        else "Proposed label additions to contacts"
-    )
-    emit_list(
-        title,
-        rows,
-        unit=("contact", "contacts"),
-        separator=" — " if common and not args.apply else ": ",
-    )
-    if common and missing:
-        emit("New labels to create: " + ", ".join(repr(name) for name in missing), primary=False)
+        emit_list(
+            title,
+            rows,
+            unit=("contact", "contacts"),
+            separator=" — " if common and not args.apply else ": ",
+        )
+        if common and missing:
+            emit(
+                "New labels to create: " + ", ".join(repr(name) for name in missing), primary=False
+            )
     selected = list(plans)
 
     def question(count):

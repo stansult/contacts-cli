@@ -251,14 +251,15 @@ def test_phone_extension_hash_is_not_inline_comment(api, server, monkeypatch, tm
     assert label in memberships(server.person)
 
 
-def test_company_only_does_not_match_name(api, server, monkeypatch):
-    other, _, baseline = setup(api, server, monkeypatch)
+def test_company_only_matches_identifier(api, server, monkeypatch):
+    other, label, baseline = setup(api, server, monkeypatch)
     other["names"] = []
     other["organizations"] = [{"name": "Example Company"}]
     assert (
         cli.main(["add-label", "--contact", "Example Company", "--label", "Test", "--apply"]) == 0
     )
-    assert server.writes == baseline
+    assert server.writes == baseline + 1
+    assert label in memberships(other)
 
 
 @pytest.mark.parametrize(
@@ -389,7 +390,7 @@ def test_base_and_extension_file_deduplicates(api, server, monkeypatch, tmp_path
     assert server.writes == baseline + 1
 
 
-def test_unchanged_and_proposed_keep_match_numbers(api, server, monkeypatch, capsys):
+def test_unchanged_dashed_and_proposed_keep_match_numbers(api, server, monkeypatch, capsys):
     other, label, baseline = setup(api, server, monkeypatch, ["all", "y"])
     other["names"] = deepcopy(server.person["names"])
     other["memberships"] = [{"contactGroupMembership": {"contactGroupResourceName": label}}]
@@ -398,7 +399,7 @@ def test_unchanged_and_proposed_keep_match_numbers(api, server, monkeypatch, cap
     unchanged = output.split("Already have all requested labels:", 1)[1].split(
         "Proposed label additions", 1
     )[0]
-    assert "  2. Jane Example (c456)" in unchanged
+    assert "  - Jane Example (c456)" in unchanged
     proposed = output.split("Proposed label additions: 'Test' —", 1)[1]
     assert "  1. Jane Example (c123)" in proposed
     assert server.writes == baseline + 1
@@ -511,3 +512,39 @@ def test_skip_option_does_not_leak_to_other_selectors(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "Skip this identifier" not in output
     assert "Enter all, numbers or ranges" in output
+
+
+@pytest.mark.parametrize("show_matches", [False, True])
+@pytest.mark.parametrize("identifier", ["Jane Example", "jane@example.com", "+12025550142 x42"])
+def test_one_unambiguous_match_omits_counts(
+    api, server, monkeypatch, capsys, show_matches, identifier
+):
+    from contacts_cli.contact_resolution import resolve_contacts
+
+    _, _, baseline = setup(api, server, monkeypatch)
+    assert resolve_contacts(api, [identifier], show_matches=show_matches) == {"people/c123": 1}
+    out = capsys.readouterr().out
+    assert "Inputs reviewed:" not in out
+    assert "Contacts resolved:" not in out
+    assert server.writes == baseline
+
+
+@pytest.mark.parametrize("case", ["batch", "unmatched", "ambiguous", "skipped", "id"])
+def test_nontrivial_resolution_explains_selection(api, server, monkeypatch, capsys, case):
+    from contacts_cli.contact_resolution import resolve_contacts
+
+    other, _, baseline = setup(api, server, monkeypatch, ["s" if case == "skipped" else "1"])
+    identifiers = ["Jane Example"]
+    if case in {"ambiguous", "skipped"}:
+        other["names"] = deepcopy(server.person["names"])
+    elif case == "batch":
+        identifiers.append("jane@example.com")
+    elif case == "unmatched":
+        identifiers = ["Nobody Example"]
+    elif case == "id":
+        identifiers = ["c123"]
+    resolve_contacts(api, identifiers, show_matches=False)
+    out = capsys.readouterr().out
+    assert "Inputs reviewed:" not in out
+    assert ("for review." in out) == (case != "id")
+    assert server.writes == baseline

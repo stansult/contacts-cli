@@ -7,7 +7,6 @@ from contacts_cli import cli
 SINGLE = [
     ("duplicate", []),
     ("sender-sync", ["--search", "from:example.com"]),
-    ("add-email", ["--add", "new@example.com"]),
 ]
 
 
@@ -36,6 +35,7 @@ def test_single_target_still_parses(command, options):
         ("add-label", ["--label", "Test"]),
         ("remove-label", ["--label", "Test"]),
         ("remove-email", ["--duplicates"]),
+        ("add-email", ["--add", "new@example.com"]),
         ("remove-phone", ["--duplicates"]),
         ("remove-custom-field", ["--key", "Status"]),
         ("add-custom-field", ["--field", "Status", "Active"]),

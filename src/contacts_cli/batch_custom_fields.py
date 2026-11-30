@@ -29,9 +29,7 @@ def read_people(args, api, action):
     people = {}
     with StageProgress() as progress:
         progress.start(
-            "Reading contact"
-            if len(resources) == 1
-            else f"Reading contacts for custom field {action}"
+            "Reading contact" if len(resources) == 1 else "Reading current custom fields"
         )
         for resource, number in resources.items():
             person = read_resolved_contact(api, resource, CONTACT_FIELDS)

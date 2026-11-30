@@ -3,7 +3,7 @@
 [Back to command reference](command-reference.md).
 
 These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `remove-label`, `add-custom-field`, `remove-email`, `remove-phone`, `remove-custom-field`, `list-email`,
+`add-label`, `remove-label`, `add-email`, `add-custom-field`, `remove-email`, `remove-phone`, `remove-custom-field`, `list-email`,
 `list-phone`, and `list-label`
 use this contract.
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
@@ -21,20 +21,27 @@ Other commands remain single-contact commands unless their help explicitly says 
   valid inline identifier may still supply the targets.
 - Deduplicate identical identifiers before lookup, then deduplicate resolved contact IDs.
   Each contact is processed once, even if several identifiers select it.
-- Use complete-name, complete-email, and complete-phone matching as described under
+- Use complete-name/company-identity, complete-email, and complete-phone matching as described under
   [contact identifiers](command-reference.md#contact-identifiers). Do not guess countries.
 - Read matching fields once when names, emails, or phones need resolution. ID-only inputs avoid
   that scan; each target is still read before its preview.
 
+Progress distinguishes these stages: “Finding matching contacts” resolves search criteria or
+identifiers, then “Reading current email addresses” (or phone numbers, contact labels, or custom
+fields) prepares a field-specific batch preview. Commands reading a whole contact retain
+“Reading contact.” These messages describe the purpose of each read, not its API field mask.
+
 ## Search instead of identifiers
 
-The ten commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The eleven commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
 Matching follows [list-contact](command-reference.md#search-options): partial names and companies,
 phone suffixes, complete emails, and complete existing label names. Filters combine with AND.
-`--search` combines only with `--company` and `--filter-label`. It does not search company fields.
+`--search` combines only with `--company` and `--filter-label`. It uses company identity when no
+meaningful name exists or all names equal stored companies;
+named employees require the explicit `--company` filter.
 Each filter takes one value. No country is inferred; `--exact` requires complete names, companies,
 and phone base numbers. Identifier mode retains its complete-name/phone matching.
 
@@ -54,7 +61,8 @@ selection prompt: read-only commands list every match; `add-label` selects conta
 preview; `format-phone` selects phone changes grouped by contact; `remove-label` selects individual
 contact–label removals; `remove-email` and `remove-phone` select individual stored occurrences;
 `remove-custom-field` selects exact key/value pairs within a contact;
-`add-custom-field` selects individual contact–pair additions.
+`add-custom-field` selects individual contact–pair additions;
+`add-email` selects individual contact–address additions or updates.
 `--apply` processes all proposed
 changes among the matches. Without it, noninteractive mutations only preview. Existing spelling
 choices, final approval, concurrency protection, and verification still apply.
@@ -72,11 +80,19 @@ cancels the command before any writes. A skipped identifier does not exclude con
 through another identifier. Noninteractive ambiguity stops before writes, even with `--apply`.
 
 Report unmatched identifiers and explicitly missing IDs, then continue with resolved contacts.
+Omit matching totals when identifiers map directly to distinct contacts, including straightforward
+batches and direct IDs whose existence is checked next. For unmatched or ambiguous inputs, show
+the selected contact count in plain language alongside the detailed unmatched/skip information.
+When inputs overlap, explain that each contact will be processed once. Avoid zero-count bookkeeping.
 If none remain, finish successfully without changes. Other read failures stop before any writes.
 Input-resolution totals count identifiers; operation totals count distinct contacts. Keep these
 separate because an identifier can match several contacts and several identifiers can match one.
 
 ## Review
+
+In mixed selection previews, number only eligible choices. Show informational rows (kept entries,
+not-found inputs, and unchanged contacts) with dashes. Keep totals and full/page viewing, without
+a nonselectable-number warning. Ordinary read-only lists retain their numbering.
 
 Resolve all inputs and prepare previews before writing. Assign contact numbers when first
 encountered and preserve them across matching, unchanged, proposed, and selected lists.
@@ -263,7 +279,7 @@ No existing custom-field value is replaced.
 Each selectable number identifies a contact and one new pair. Select all or numbers/ranges,
 then confirm the entry and contact counts once. Preserve original numbers in subset previews,
 and offer compact/full/page views for long lists. Similar existing pairs are informational,
-use separate nonselectable numbers, and remain unchanged. A single resolved contact retains
+use unnumbered dash rows, and remain unchanged. A single resolved contact retains
 its existing layout. If every requested pair already exists on all checked contacts, print
 one summary and finish without lists or a viewing menu.
 
@@ -278,3 +294,46 @@ outcomes. Reject stale previews without rebuilding them. Follow the shared conti
 uncertain-write rules. Report added entry counts, contact outcomes, and unchanged/unselected
 contacts. Adding different data to different contacts requires separate inputs/commands; there
 is no contact-specific field mapping file in this command.
+
+## Batch email addition
+
+`add-email` applies common inline/file addresses or one webpage’s addresses to each resolved
+contact. Reuse the shared identifier/filter rules and email planner. Evaluate normalization,
+redundant-label suppression, and conflicting incoming labels separately for every target;
+finish this preflight before asking about stored-entry conflicts. No writes occur during review.
+Show the complete proposal in contact order before asking any conflict questions. Describe
+pending label differences and duplicate counts on their rows; explain Replace/Keep review once
+below the proposal, only when unresolved conflicts exist. Select changes
+first; only selected conflicts are reviewed. Then show addition/update counts for the resulting
+plan and ask for final approval once. Returning to selection discards that round's conflict
+decisions and reviews the new selection afresh. Keeping every selected conflict ends without
+a save prompt or writes.
+
+Stored-entry conflict prompts identify the contact. Replace/Keep apply to one contact/address;
+all-remaining choices explicitly span only the selected conflicts across selected contacts. `q` or EOF cancels batch
+review before writes. Existing single-contact conflict behavior is retained. `--replace-existing`
+approves conflicts but not final saving; `--apply` alone preserves conflicts. Unlabeled existing
+entries can gain labels without a conflict prompt. Equal entries need no change.
+
+Use continuous change numbers across additions and updates, preserving them in subsets. Each
+number identifies one change on one contact; duplicate consolidation is indivisible. Rebuild
+selected plans only after resolving conflicts for the selected changes. Validate selected
+subset sizes before confirmation and all selected bodies before any write. Preserve unchanged
+entries, primary choices, spelling, and other metadata. Save contacts in resolved order.
+
+Fetch webpage input once before Google access, and add only addresses missing from each contact.
+Do not alter existing labels or consolidate existing duplicates for webpage input. All-no-op
+batches produce a summary without a viewer. Partial batches summarize kept conflicts and unchanged
+contacts; previews contain only eligible changes. One resolved contact uses the existing layout.
+
+Addition and removal share target reads, guarded email updates, verification, and failure handling.
+Conflict review uses an inline existing email or unnumbered rows, with consistent option
+indentation. Apply-to-all wording reflects remaining selected conflicts; its acknowledgement is
+combined with the selected-change summary rather than repeated on a separate line;
+unselected duplicates do not affect that wording. Selected summaries omit zero counts and are
+unnecessary for a single proposal without selection or conflict decisions.
+Save once per selected contact. Email completion leads with verified additions, updates, or
+removals and the number of affected contacts. Report failed, unverified, and not-attempted
+contacts only when nonzero; unchanged and unselected contacts have separate plain-language lines.
+If no changes could be verified, say so without implying that uncertain writes were rolled back.
+Apply the shared continuation, interruption, and uncertain-write rules above.

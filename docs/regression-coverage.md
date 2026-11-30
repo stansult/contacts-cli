@@ -275,6 +275,8 @@ at the time of a change, not current suite totals.
 - `test_merge_choices.py` checks comparison results at the individual decision prompt, omitted
   Merge choices for unchanged inputs, label-only eligibility, filtered target choices, and
   rejection of a hidden Merge action.
+- `test_bulk_skip.py` covers direct individual review for one unchanged input, separated
+  match details/options, and the bulk shortcut for two or more unchanged inputs.
 - Existing tests also cover accumulated merge decisions, identical inputs, cached reads, and final
   approval after skipping unchanged inputs.
 
@@ -516,7 +518,7 @@ at the time of a change, not current suite totals.
 
 **Coverage**
 
-- `test_batch_filters.py` exercises the ten batch commands with names, emails, phone suffixes,
+- `test_batch_filters.py` exercises the eleven batch commands with names, emails, phone suffixes,
   company text, ID search, label filtering, AND combinations, and exact matching.
 - Validation rejects mixed identifier/filter inputs and malformed filters before authorization.
   Existing batch tests retain identifier ambiguity and account-only label coverage.
@@ -527,7 +529,7 @@ at the time of a change, not current suite totals.
 - Paging tests inspect recorded HTTP requests: label search includes memberships across pages;
   ID lookup avoids the account scan. Read failures stop before field listing or writes.
 - Existing `list-contact` tests exercise the extracted shared search implementation and retain
-  the `--label` compatibility alias. Help tests cover all ten command filter groups.
+  the `--label` compatibility alias. Help tests cover all eleven command filter groups.
 
 **Regression evidence and limits**
 
@@ -581,6 +583,53 @@ No contact values were recorded in this evidence, and no Google data was modifie
 - Partial-name tests failed against exact-only listing before the change.
 - Phone-suffix regressions failed before implementation; existing add-label tests retain their
   matching rules.
+
+### Email conflict review and matching summaries
+
+`test_email_conflict_cleanup.py` checks inline/dashed existing-email display, apply-to-all
+announcements, duplicate-aware wording for later conflicts, zero-free selected counts, and
+omission of redundant one-change summaries. Three new cases failed before implementation;
+existing batch tests retain selection scope, cancellation, and return-to-selection coverage.
+A batch apply-to-all regression requires one combined selected-change/acceptance summary and
+verifies cancellation before writes; it failed against the separate acknowledgement behavior.
+
+`test_plain_summaries.py` covers quiet straightforward batch resolution and plain-language email
+completion for additions, updates, mixed changes, removals, and unselected contacts. Four email
+completion cases failed before the change. Existing transport failure tests verify nonzero
+not-attempted/unverified reporting; resolution tests retain unmatched, ambiguous, skipped, and
+overlapping-input explanations.
+
+`test_read_stage_wording.py` exercises matching followed by field-specific reads across eleven
+batch commands, verifying their distinct progress messages and no writes during preview/cancel.
+All eleven cases failed against the old wording before the change. These tests reuse the
+independently tested contact-resolution fixture.
+
+### Single creation name argument
+
+Creation argument validation rejects repeated `add-contact --name` before authorization,
+including identical values and the plural command alias. Six regression cases failed before
+the fix; use a JSON array through `--file` to create multiple contacts.
+
+### Shared name and company identity
+
+**Coverage**
+
+- `test_contact_identity.py` covers company fallback for absent, empty, whitespace-only,
+  and company-equal names; multiple companies; explicit name/company filters; partial and exact
+  searches; and exclusion of display placeholders from matching.
+- Named employees do not match their employer through generic lookup. A single-part personal
+  name remains usable for lookup without becoming name-only duplicate evidence.
+- Single-contact command tests exercise company-only lookup across every supported command.
+  Contact-file tests require selection between ambiguous company identities and verify that
+  only the selected contact receives a label. Listing tests verify no writes.
+
+**Regression evidence**
+
+- Seven identity cases failed against the previous implementation before the shared helper
+  was introduced. The focused identity, filter, resolver, duplicate, and single-command suites
+  then passed. Integration cases reuse the independently tested contact-list fixture.
+- Extraction is shared; lookup and duplicate detection retain their distinct matching policies.
+  Email/phone normalization and existing ambiguity handling are unchanged.
 
 ### Add-label contact resolution
 
@@ -1655,9 +1704,9 @@ validation now accepts either inline identifiers or a file instead of requiring 
 
 ### Repeated targets on single-contact commands
 
-`tests/test_contact_argument.py` checks all three single-contact commands: repeating `--contact`
+`tests/test_contact_argument.py` checks both single-contact commands: repeating `--contact`
 with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the ten
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the eleven
 batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
 The original implementation failed 17 cases; all 30 pass after the change.
 
@@ -1844,3 +1893,58 @@ and extension cases failed against the previous formatter before the display cha
 Contact detail alignment tests cover compact previews, full lists, and pages with one-, two-,
 and three-digit numbering. The two larger cases failed with fixed indentation; detail rows now
 use the shared renderer’s name-alignment marker.
+
+## Multiple-contact email addition
+
+`test_batch_add_email.py` covers combined file/inline targets, deduplication, filters, individual
+addition/update selection, batch-wide conflict choices, no-op summaries, and one webpage fetch.
+It checks apply/replacement combinations, primary duplicate survival, cancellation before writes,
+per-contact label suppression, normalization errors before review, and subset size validation.
+Long-list tests exercise full/page viewing and original change numbers. The first six regressions
+failed against the single-target implementation before integration.
+
+Real guarded-save tests cover stale previews, explicit rejection, response content mismatch,
+failed readback, uncertain writes, authorization failure, and interruption. The shared email
+writer also retains removal regression coverage. Independent fixture tests establish replacement
+of the masked email list, preservation of unrelated fields, source-etag rejection, and duplicate
+occurrence retention. Existing single-contact tests cover conflict text and selection behavior.
+
+Temporarily bypassing the shared email verifier made the addition mismatch test fail because it
+reported success instead of an unverified result. The verifier was restored before final checks.
+
+## Informational rows in selection previews
+
+The shared list renderer accepts unnumbered informational rows and retains their dash markers
+in compact, full, paginated, and redirected output. All four renderer regressions failed before
+implementation. Email-removal coverage checks that kept email entries and unchanged contacts
+are dashed while removable occurrences retain selectable numbers; a number outside the eligible choices
+is rejected without changing the selection. Email, phone, label, and custom-field previews use
+the same distinction. Ordinary read-only lists and selectable similar-field matches stay numbered.
+
+A separate failing regression caught duplicate-reference suffixes pointing to removed row numbers
+in unchanged email lists. Those informational rows now show each stored entry without a numbered
+duplicate reference; numbered read-only lists retain their references.
+
+### Preview block timestamps
+
+- `tests/test_timestamps.py` covers nested preview scopes, blank lines, fresh blocks,
+  and cleanup after an exception.
+- `tests/test_batch_remove_email.py` checks a timestamped removal heading, plain kept-entry
+  heading, and fresh timestamps for selection and subset review without writes.
+
+### Import overview and decision details
+
+- `test_import_overview.py` checks that a single matching input appears once and that an
+  interactive batch initially shows identity/status, with full fields and match reasons available
+  through the shared viewer before selection. Both regressions failed before implementation.
+- `test_contact_selection.py` preserves original input numbering and verifies selected details
+  before new-contact creation, including when all inputs are selected.
+
+### Select batch email changes before conflict review
+
+`test_batch_add_email.py` checks contact-order proposals, unselected conflicts never prompted,
+Replace/Keep scope limited to selection, cancellation before writes, fresh decisions after
+returning to selection, no save prompt when all conflicts are kept, and one final approval.
+A regression asserting selection before conflicts failed before implementation. Completion
+checks cover singular addition/update wording. Existing guarded-save and primary-preservation
+tests exercise the same write path.

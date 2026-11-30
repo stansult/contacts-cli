@@ -330,7 +330,9 @@ def test_mixed_edit_lists_and_action_headings(connected, server, capsys, apply):
     assert server.writes == int(apply)
 
 
-def test_conflicts_use_local_numbers_after_consolidation(connected, server, monkeypatch, capsys):
+def test_conflicts_use_informational_rows_after_consolidation(
+    connected, server, monkeypatch, capsys
+):
     server.person["emailAddresses"] = [
         {"value": "untouched@example.com"},
         {"value": "a@example.com", "type": "First"},
@@ -344,11 +346,10 @@ def test_conflicts_use_local_numbers_after_consolidation(connected, server, monk
     assert cli.main(args("add", "--add", "a@example.com", "--add", "b@example.com")) == 0
     text = capsys.readouterr().out
     assert (
-        "Already exists: 2 entries\n  1. a@example.com — First\n"
-        "  2. A@example.com — Second [duplicate of #1]" in text
+        "Existing emails: 2 entries\n  - a@example.com — First\n  - A@example.com — Second" in text
     )
-    assert "Already exists: 1 entry\n  1. b@example.com — Third" in text
-    assert "Unchanged: 1 entry\n  1. b@example.com — Third" in text
+    assert "Existing email: b@example.com — Third" in text
+    assert "Unchanged: 1 entry\n  - b@example.com — Third" in text
     assert server.writes == 0
 
 
@@ -365,7 +366,7 @@ def test_removal_not_found_and_local_numbers(connected, server, capsys):
     )
     text = capsys.readouterr().out
     assert "Proposed removals: 1 entry (1 address)\n  1. remove@example.com" in text
-    assert "  2. missing@example.com" in text
+    assert "  - missing@example.com" in text
 
 
 @pytest.mark.parametrize("command", ["list-email", "list-emails"])

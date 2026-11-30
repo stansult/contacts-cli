@@ -4,7 +4,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from .contact_matches import contact_title, normalized, phone_key, read_match_contacts
+from .contact_matches import (
+    contact_identity,
+    contact_title,
+    normalized,
+    phone_key,
+    read_match_contacts,
+)
 from .core import address_key, contact_resource
 from .errors import ContactFailure, SyncError
 from .output import emit, emit_list
@@ -51,7 +57,7 @@ def identifier_kind(value):
     phone = resolution_phone_key(value)
     if phone:
         return "phone", phone
-    return "name", normalized(value)
+    return "identity", normalized(value)
 
 
 def matches(person, kind, value, *, partial_name=False, phone_suffix=False):
@@ -66,7 +72,8 @@ def matches(person, kind, value, *, partial_name=False, phone_suffix=False):
             and (not value[1] or saved[1] == value[1])
             for e in person.get("phoneNumbers", [])
         )
-    names = (normalized(contact_title({"names": [entry]})) for entry in person.get("names", []))
+    identity = contact_identity(person)
+    names = identity.lookup_values if kind == "identity" else identity.names
     return any(value in name if partial_name else value == name for name in names)
 
 
@@ -89,7 +96,7 @@ class ContactFilters:
             if kind == "id":
                 matched = person.get("resourceName") == value
             elif kind == "company":
-                companies = [normalized(o.get("name", "")) for o in person.get("organizations", [])]
+                companies = contact_identity(person).companies
                 matched = any(value == name if self.exact else value in name for name in companies)
             else:
                 matched = matches(
@@ -158,12 +165,13 @@ def resolve_contacts(api, identifiers, *, show_matches=True):
     people = []
     if any(kind != "id" for _, kind, _ in parsed):
         with StageProgress() as progress:
-            progress.start("Reading contacts for matching")
+            progress.start("Finding matching contacts")
             people = read_match_contacts(api)
     resolved, numbers = {}, {}
     pending, skipped_contacts = {}, {}
     unmatched = []
-    matched_count = skipped_count = id_count = 0
+    selected_links = 0
+    ambiguous = False
     shown = False
 
     def flush_matches():
@@ -187,7 +195,7 @@ def resolve_contacts(api, identifiers, *, show_matches=True):
     for original, kind, value in parsed:
         if kind == "id":
             resolved[value] = number(value)
-            id_count += 1
+            selected_links += 1
             if value in skipped_contacts:
                 flush_matches()
                 earlier = skipped_contacts.pop(value)
@@ -203,6 +211,7 @@ def resolve_contacts(api, identifiers, *, show_matches=True):
             continue
         rows = [(number(p["resourceName"]), describe_contact(p)) for p in candidates]
         if len(candidates) > 1:
+            ambiguous = True
             flush_matches()
             emit("", primary=False)
             shown = True
@@ -228,7 +237,6 @@ def resolve_contacts(api, identifiers, *, show_matches=True):
                 return None
             if not selected:
                 emit(f"Skipped {original!r} by choice.", primary=False)
-                skipped_count += 1
                 for person in candidates:
                     skipped_contacts[person["resourceName"]] = original
                 continue
@@ -242,7 +250,7 @@ def resolve_contacts(api, identifiers, *, show_matches=True):
             ):
                 text += f" — {original}"
             pending[n] = text
-        matched_count += 1
+        selected_links += len(candidates)
         for person in candidates:
             resource = person["resourceName"]
             resolved[resource] = numbers[resource]
@@ -259,16 +267,18 @@ def resolve_contacts(api, identifiers, *, show_matches=True):
         emit("", primary=False)
         emit_list("Unmatched inputs", enumerate(unmatched, 1), unit=("input", "inputs"))
         emit("Skipped these inputs; no matching saved contacts.", primary=False)
-    emit("", primary=False)
-    summary = (
-        f"Inputs reviewed: {len(parsed)}; matched: {matched_count}; "
-        f"unmatched: {len(unmatched)}; skipped by choice: {skipped_count}."
-    )
-    if id_count:
-        summary += f" IDs supplied: {id_count} (checked next)."
-    emit(summary)
-    emit(f"Contacts resolved: {len(resolved)}.", primary=False)
-    emit("", primary=False)
+    overlap = selected_links > len(resolved)
+    if overlap or ambiguous or unmatched:
+        emit("", primary=False)
+        emit(
+            f"Selected {len(resolved)} {'contact' if len(resolved) == 1 else 'contacts'} for review."
+        )
+        if overlap:
+            emit(
+                "Overlapping inputs refer to the same contacts; each contact will be processed once.",
+                primary=False,
+            )
+        emit("", primary=False)
     return dict(sorted(resolved.items(), key=lambda item: item[1]))
 
 
@@ -289,7 +299,7 @@ def resolve_single_contact(api, identifier):
     if kind == "id":
         return value
     with StageProgress() as progress:
-        progress.start("Reading contacts for matching")
+        progress.start("Finding matching contacts")
         candidates = [p for p in read_match_contacts(api) if matches(p, kind, value)]
     if not candidates:
         raise SyncError(f"No saved contact matches {original!r}; no changes made.")
@@ -330,6 +340,7 @@ def load_batch_identifiers(contacts=None, file=None):
 
 
 BATCH_COMMANDS = {
+    "add-email",
     "add-custom-field",
     "remove-custom-field",
     "remove-phone",

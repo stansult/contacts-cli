@@ -25,7 +25,7 @@ Later commands reuse the saved authorization. Local file validation needs no Goo
 
 - Replace the example values below with your own. `--contact` accepts a Google Contacts URL such
   as `https://contacts.google.com/person/c123456789` or its bare ID, `c123456789`.
-  Contact lookup also accepts a full name, email, or complete phone number through
+  Contact lookup also accepts a full name, company-only name, email, or complete phone number through
   `--contact`. Multiple matches require selection; partial lookup uses search filters instead.
   See [contact identifiers](docs/command-reference.md#contact-identifiers).
 - Commands that change contacts or labels show a preview and ask for confirmation. With multiple
@@ -61,7 +61,8 @@ Emails match completely; IDs and Google Contacts URLs also work. For explicit fi
 `--name`, `--email`, `--phone`, `--company`, or `--filter-label`. Different filters combine with AND.
 Company matching is partial unless `--exact` is supplied; labels match complete names, with a
 choice for case differences. `--search` can combine with company and label filters, but not with
-name, email, or phone filters. Generic search does not search company fields.
+name, email, or phone filters. Generic search uses company names for company-only contacts;
+use `--company` to find employees by their company too.
 No contact selection or changes. See [matching rules](docs/command-reference.md#list-contact).
 
 Batch commands `add-label`, `format-phone`, `list-email`, `list-phone`, and `list-label` also
@@ -193,6 +194,17 @@ Choose individual email entries across the contacts and confirm once. Duplicate 
 within each contact; an address shared by different contacts is not removed for that reason.
 `--email` finds contacts, while `--remove` specifies email entries to remove.
 
+To add common addresses to several contacts:
+
+```sh
+./contacts-cli add-email --company Example --add 'support@example.com - Support'
+./contacts-cli add-email --contact-file contacts.txt --add-file emails.txt
+```
+
+Select individual additions or label updates across contacts and confirm once. Existing conflicts
+are reviewed per contact; `--apply` keeps them unless `--replace-existing` is also supplied.
+See [batch additions](docs/command-reference.md#adding-emails-to-multiple-contacts).
+
 For a webpage, use `--from-url` instead of address/file options:
 
 ```sh
@@ -250,7 +262,7 @@ See [formatting rules](docs/command-reference.md#format-phone).
 `list-label` lists all account user labels with their contact counts. With contact inputs, it lists
 only those contacts’ labels, without counts.
 
-`add-label` accepts a contact URL, ID, full name, email, or phone with repeatable `--contact`,
+`add-label` accepts a contact URL, ID, full name/company-only name, email, or phone with repeatable `--contact`,
 optionally combined with a `--contact-file` containing one identifier per line. Multiple matches
 offer a choice (`s` skips that identifier; `q` cancels the command); batches
 support selection by number or range before confirmation. Unmatched identifiers are reported and

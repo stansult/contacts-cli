@@ -6,7 +6,7 @@ from .batch_custom_fields import read_people, save_changes
 from .contact_resolution import describe_contact
 from .core import field_update_body
 from .custom_fields import addition_changes, entries, run_custom_field
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .selection import review_selection
 
 
@@ -37,6 +37,7 @@ def run_add_fields(args, api, confirm, heading):
         )
         return 0
 
+    @preview_block()
     def show(numbers, title):
         count = len({choices[n][0] for n in numbers})
         emit("", primary=False)
@@ -47,14 +48,17 @@ def run_add_fields(args, api, confirm, heading):
         )
 
     all_numbers = list(choices)
-    show(all_numbers, "Adding custom fields" if args.apply else "Proposed custom field additions")
-    if similarities:
-        emit_list(
-            "Similar existing entries (case differs)",
-            enumerate(similarities, len(choices) + 1),
-            note="Informational only; these numbers cannot be selected.",
+    with preview_block():
+        show(
+            all_numbers, "Adding custom fields" if args.apply else "Proposed custom field additions"
         )
-        emit("Matching is exact and case-sensitive; these entries will be kept.", primary=False)
+        if similarities:
+            emit_list(
+                "Similar existing entries (case differs)",
+                enumerate(similarities, len(choices) + 1),
+                numbered=False,
+            )
+            emit("Matching is exact and case-sensitive; these entries will be kept.", primary=False)
 
     def plans_for(numbers):
         selected = set(numbers)

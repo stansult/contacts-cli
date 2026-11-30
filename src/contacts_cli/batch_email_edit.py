@@ -13,12 +13,12 @@ from .email_edit import (
 )
 from .email_edit_ui import edit_choices
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
-from .output import email_rows, emit, emit_list
+from .output import email_rows, emit, emit_list, preview_block
 from .progress import StageProgress
 from .selection import review_selection
 
 
-def run_remove_contacts(args, api, single):
+def read_people(args, api, action):
     resources = resolve_batch_contacts(api, args, show_matches=False)
     if resources is None:
         emit("Cancelled; no changes made.")
@@ -26,24 +26,24 @@ def run_remove_contacts(args, api, single):
     if not resources:
         emit("No contacts selected; no changes made.")
         return 0
-    if len(resources) == 1:
-        resource = next(iter(resources))
-        emit("Reading contact…", file=sys.stderr)
-        person = read_resolved_contact(api, resource, CONTACT_FIELDS)
-        if person is None:
-            emit("No contacts selected; no changes made.")
-            return 0
-        args.contact = resource
-        return single(args, api, person)
     people = {}
     with StageProgress() as progress:
-        progress.start("Reading contacts for email removal")
+        progress.start(
+            "Reading contact" if len(resources) == 1 else "Reading current email addresses"
+        )
         for resource, number in resources.items():
             person = read_resolved_contact(api, resource, CONTACT_FIELDS)
             if person is not None:
                 people[number] = person
     if not people:
         emit("No contacts selected; no changes made.")
+        return 0
+    return people
+
+
+def run_remove_contacts(args, api, single):
+    people = read_people(args, api, "removal")
+    if not people:
         return 0
     if len(people) == 1:
         person = next(iter(people.values()))
@@ -71,6 +71,7 @@ def run_remove_contacts(args, api, single):
         if plan.absent:
             absent.append(f"{description}\n     " + "; ".join(plan.absent))
 
+    @preview_block()
     def show(numbers, title):
         count = len({choices[n][0] for n in numbers})
         emit("", primary=False)
@@ -85,27 +86,29 @@ def run_remove_contacts(args, api, single):
         emit(f"No duplicate email entries found across {len(people)} contacts; no changes made.")
         return 0
 
-    selected = list(choices)
-    show(selected, "Removing" if args.apply else "Proposed removals")
-    # Informational numbers follow all selectable numbers and never collide with them.
-    next_number = len(choices) + 1
-    for title, values, unit in (
-        ("Kept entries", kept, ("entry", "entries")),
-        ("Not found by contact", absent, ("contact", "contacts")),
-        (
-            "No duplicate email entries" if args.duplicates else "No matching email entries",
-            [text for _, text in unchanged],
-            ("contact", "contacts"),
-        ),
-    ):
-        if values:
-            emit_list(
-                title,
-                enumerate(values, next_number),
-                unit=unit,
-                note="Informational only; these numbers cannot be selected." if choices else None,
-            )
-            next_number += len(values)
+    with preview_block():
+        selected = list(choices)
+        show(selected, "Removing" if args.apply else "Proposed removals")
+        # Informational rows use dashes rather than selectable numbers.
+        next_number = len(choices) + 1
+        for title, values, unit in (
+            ("Kept entries", kept, ("entry", "entries")),
+            ("Not found by contact", absent, ("contact", "contacts")),
+            (
+                "No duplicate email entries" if args.duplicates else "No matching email entries",
+                [text for _, text in unchanged],
+                ("contact", "contacts"),
+            ),
+        ):
+            if values:
+                emit("", primary=False)
+                emit_list(
+                    title,
+                    enumerate(values, next_number),
+                    unit=unit,
+                    numbered=False,
+                )
+                next_number += len(values)
     if not choices:
         emit("No email removals needed; no changes made.")
         return 0
@@ -158,7 +161,7 @@ def run_remove_contacts(args, api, single):
             emit("Cancelled; no changes made.")
             return 0
     validate(chosen_plans)
-    return save_removals(
+    return save_changes(
         api,
         chosen_plans,
         unchanged=len(unchanged),
@@ -166,14 +169,14 @@ def run_remove_contacts(args, api, single):
     )
 
 
-def save_removals(api, plans, *, unchanged=0, unselected=0):
+def save_changes(api, plans, *, unchanged=0, unselected=0, remove=True):
+    action = "Removing emails from" if remove else "Updating emails on"
+    added = updated = 0
     verified = failed = unverified = attempted = removed = 0
     status = 0
     for position, (number, plan) in enumerate(plans.items(), 1):
         attempted += 1
-        emit(
-            f"Removing emails from contact {position} of {len(plans)}: {describe_contact(plan.person)}…"
-        )
+        emit(f"{action} contact {position} of {len(plans)}: {describe_contact(plan.person)}…")
         api.write_started = False
 
         def verify(saved, plan=plan):
@@ -203,15 +206,42 @@ def save_removals(api, plans, *, unchanged=0, unselected=0):
         else:
             verified += 1
             removed += len(plan.removed)
-    emit(f"Removed and verified {removed} email {'entry' if removed == 1 else 'entries'}.")
-    emit(
-        f"Contacts: {verified} verified; {failed} failed; {unverified} unverified; "
-        f"{len(plans) - attempted} not attempted."
-    )
-    if unchanged or unselected:
-        emit(f"Contacts unchanged: {unchanged}; not selected: {unselected}.")
-    if status and (verified or unverified):
-        emit(
-            "Completed changes remain saved. Review failed or unverified contacts before retrying."
-        )
+            added += len(plan.added)
+            updated += len(plan.updates)
+    with preview_block():
+        contacts = f"{verified} {'contact' if verified == 1 else 'contacts'}"
+        addresses = f"{added} email {'address' if added == 1 else 'addresses'}"
+        updates = f"{updated} email {'entry' if updated == 1 else 'entries'}"
+        if not verified:
+            emit("No email changes verified.")
+        elif remove:
+            emit(
+                f"Removed and verified {removed} email "
+                f"{'entry' if removed == 1 else 'entries'} from {contacts}."
+            )
+        elif added and updated:
+            emit(f"Added {addresses} and updated {updates}; verified on {contacts}.")
+        elif added:
+            emit(f"Added and verified {addresses} on {contacts}.")
+        else:
+            emit(f"Updated and verified {updates} on {contacts}.")
+        issues = [
+            f"{count} {label}"
+            for count, label in (
+                (failed, "failed"),
+                (unverified, "unverified"),
+                (len(plans) - attempted, "not attempted"),
+            )
+            if count
+        ]
+        if issues:
+            emit("Contacts needing attention: " + "; ".join(issues) + ".")
+        if unchanged:
+            emit(f"Left {unchanged} {'contact' if unchanged == 1 else 'contacts'} unchanged.")
+        if unselected:
+            emit(f"Skipped {unselected} unselected {'contact' if unselected == 1 else 'contacts'}.")
+        if status and (verified or unverified):
+            emit(
+                "Completed changes remain saved. Review failed or unverified contacts before retrying."
+            )
     return status

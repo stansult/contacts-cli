@@ -401,3 +401,50 @@ def test_read_only_full_view_finishes_without_another_prompt(monkeypatch, capsys
     text = capsys.readouterr().out
     assert "item-11" in text
     assert text.count("Choose an option (Enter = close):") == len(answers) - answers.count("q")
+
+
+@pytest.mark.parametrize("mode", ["plain", "compact", "full", "pages"])
+def test_informational_rows_are_dashed_in_every_view(monkeypatch, capsys, mode):
+    from contacts_cli.list_view import ListViews
+
+    answers = {"plain": [], "compact": [], "full": [], "pages": ["q"]}[mode]
+    terminal(monkeypatch, answers)
+    if mode == "plain":
+        monkeypatch.setattr(cli.sys.stdout, "isatty", lambda: False)
+    with ListViews() as views:
+        emit_list("Choices", [(1, "selectable")])
+        emit_list(
+            "Kept entries", [(n, f"kept-{n:02}\n\tdetail") for n in range(2, 14)], numbered=False
+        )
+        if mode in {"full", "pages"}:
+            views.view(mode == "pages")
+    output = capsys.readouterr().out
+    assert "  1. selectable" in output
+    assert "  - kept-02\n    detail" in output
+    assert "2. kept" not in output and "None" not in output
+    assert "Informational only" not in output
+    if mode in {"plain", "full"}:
+        assert "  - kept-13" in output
+
+
+@pytest.mark.parametrize("terminal_output", [False, True])
+def test_summary_rows_preserve_full_view_data(monkeypatch, capsys, terminal_output):
+    from contacts_cli.list_view import ListViews
+
+    for stream in (cli.sys.stdin, cli.sys.stdout, cli.sys.stderr):
+        monkeypatch.setattr(stream, "isatty", lambda: terminal_output)
+    with ListViews() as views:
+        emit_list(
+            "Inputs",
+            [(7, "Full identity\n     Detail: retained")],
+            summary_rows=[(7, "Short identity — review needed")],
+        )
+        out = capsys.readouterr().out
+        if terminal_output:
+            assert "Short identity" in out and "Detail: retained" not in out
+            assert views.views[0][1] == [(7, "Full identity\n     Detail: retained")]
+            views.view(False)
+            assert "Detail: retained" in capsys.readouterr().out
+        else:
+            assert "Full identity" in out and "Detail: retained" in out
+            assert "Short identity" not in out and not views.views

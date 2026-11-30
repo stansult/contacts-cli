@@ -41,13 +41,16 @@ and a direct link to the detailed section below. A subcommand is required.
 
 ## Contact identifiers
 
-Single-contact commands accept a Google Contacts URL, bare ID, full name, email, or complete
-phone number through `--contact`. This applies to `add-email`, `duplicate`, and `sender-sync`.
-`format-phone`, `add-label`, `remove-label`, `remove-email`, `remove-phone`, `list-email`,
+Single-contact commands accept a Google Contacts URL, bare ID, full name/company-only name, email, or complete
+phone number through `--contact`. This applies to `duplicate` and `sender-sync`.
+`format-phone`, `add-label`, `remove-label`, `add-email`, `remove-email`, `remove-phone`, `list-email`,
 `list-phone`, `list-label`, `add-custom-field`, and `remove-custom-field` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
+- Company identity is used when no meaningful name exists, or all meaningful names equal stored
+  company names. Empty/whitespace-only values are ignored. Otherwise, generic lookup matches
+  names, not employers. Display placeholders such as “Unnamed contact” never supply match values.
 - Emails match completely, ignoring case.
 - Phones ignore punctuation and an optional leading `+`, but require all base-number digits.
   No country is guessed. An extension restricts the match to that extension; omitting it can
@@ -66,7 +69,7 @@ account access; earlier targets are never silently discarded.
 
 IDs and URLs avoid the account-wide matching read. The ID is the final part of the website URL,
 after `/person/`, such as `c123456789`. Other identifiers read saved matching fields once, then
-the command reads full target details as usual. The ten batch commands also accept
+the command reads full target details as usual. The eleven batch commands also accept
 [search filters instead of identifiers](batch-contacts.md#search-instead-of-identifiers).
 
 ```sh
@@ -146,7 +149,8 @@ Viewing controls appear once beside the existing selection or confirmation promp
 - Viewing does not select, confirm, or save anything. To cancel the command, return from pages
   and use the command's cancel option.
 - `all` selects the entire eligible list, including collapsed entries. Long-list selection menus
-  include the count. Informational entries remain nonselectable.
+  include the count. In mixed selection previews, informational rows use dashes; only eligible
+  choices have numbers. Ordinary read-only lists remain numbered.
 
 Read-only list commands offer one menu for full lists, pages, or closing. `v` prints the full
 results and finishes the command; Enter or `q` closes without expanding. Pages return to the
@@ -193,7 +197,7 @@ help uses the singular form. Each filter accepts one value.
 
 | Option | Default matching | With `--exact` |
 | --- | --- | --- |
-| `--search` | Automatically interprets a name, email, phone, ID, or URL | Complete names and phones |
+| `--search` | Automatically interprets name/company-only text, email, phone, ID, or URL | Complete name/company identity and phone |
 | `--name` | Name contains text, ignoring case and extra whitespace | Complete name |
 | `--email` | Complete email, ignoring case | Unchanged |
 | `--phone` | Base-number suffix, ignoring formatting | Complete base number |
@@ -214,13 +218,15 @@ Wildcards are not supported; `*` in name/company text is literal.
 ./contacts-cli list-contact --company 'Example Ltd' --exact
 ```
 
-`--search` retains its original interpretation and never searches company fields. For example,
+`--search` uses company identity for company-only contacts under the rules above. Explicit
+`--name` searches only actual name fields; `--company` searches companies even for named people.
+Email/phone/ID auto-detection is unchanged. For example,
 `--search Josh` finds `Josh`, `Josh Smith`, and `Joshua`; `--name 123` explicitly searches names
 rather than interpreting the digits as a phone suffix. `--exact` affects every supplied name,
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The ten batch commands use `--filter-label`; `add-label --label` names the label to add, while
+The eleven batch commands use `--filter-label`; `add-label --label` names the label to add, while
 `remove-label --label` names labels to remove.
 
 ### Label filtering
@@ -275,7 +281,7 @@ Possible matches are reviewed before anything is saved.
 
 | Option | Purpose |
 | --- | --- |
-| `--name NAME` | Full name for Google to parse |
+| `--name NAME` | Full name for Google to parse; supply once for one contact |
 | `--first-name NAME`, `--last-name NAME` | Explicit name parts, together or individually; cannot combine with `--name` |
 | `--email ADDRESS` | Email for the inline contact; repeatable |
 | `--file PATH` | One Person JSON object or an array; cannot combine with inline fields |
@@ -283,6 +289,8 @@ Possible matches are reviewed before anything is saved.
 | `--apply` | Process all inputs and skip final confirmation; duplicate and label choices still prompt |
 
 See [contact input](contact-input.md) for supported fields, JSON examples, and validation.
+Repeated `--name` is rejected before account access, even when the values are identical.
+To create several contacts, supply a JSON array with `--file`.
 
 ### Review and saving
 
@@ -712,8 +720,8 @@ editing commands.
 
 `add-email` accepts repeatable `--add 'address - Label'` and `--add-file PATH` options.
 `remove-email` accepts repeatable `--remove ADDRESS` and `--remove-file PATH` options.
-`add-email` requires one `--contact`; it also accepts `--from-url` instead of address/file inputs.
-`remove-email` accepts repeated `--contact`, `--contact-file`, or search filters.
+Both commands accept repeated `--contact`, `--contact-file`, or search filters.
+`add-email` also accepts `--from-url` instead of address/file inputs.
 Remove-email also accepts `--duplicates` instead of individual/file inputs.
 Otherwise, at least one individual or file option is required. Use the same UTF-8 file
 format as exclusions: one address per line, optional ` - Label`, blank lines and whole-line `#`
@@ -723,6 +731,61 @@ Use a space on each side of the keyboard hyphen: `address@example.com - Label`.
 The same parser accepts spaced en/em dashes for compatibility with pasted preview output.
 Hyphens inside addresses and dashes within labels are preserved. This applies to inline
 add/remove inputs and addition, removal, and exclusion files.
+
+### Adding emails to multiple contacts
+
+```sh
+./contacts-cli add-email --company Example --add 'support@example.com - Support'
+./contacts-cli add-email --contact-file contacts.txt --add-file emails.txt
+./contacts-cli add-email --contact c123456789 --contact c987654321 --add new@example.com
+```
+
+Each input address is proposed for every matched contact. `--email` finds contacts; `--add`
+supplies addresses to add. Contact files and email files have separate purposes. Matching,
+redundant-label suppression, and incoming-label conflicts are evaluated separately for each
+contact. All normalized inputs are checked before conflict review or writing.
+
+Conflict prompts identify the contact. Choose Replace or Keep for that contact/address, or apply
+that decision to this and remaining conflicts **within the current selection**. These
+choices do not affect new additions. `q` or EOF in batch conflict review cancels before writes.
+Conflict review shows one existing email inline, or several as unnumbered dash rows. These
+rows are informational; the choice applies to the whole matching group. The `a` option mentions
+combining duplicates only when the current or remaining selected conflicts include duplicates.
+Batch `a` is acknowledged in the selected-change summary with “all remaining conflicts accepted,”
+without a separate acknowledgement line. `s` reports the conflicts kept. Neither choice saves.
+A bare address requests no label, including removal of a saved label if replacement is approved.
+Replacement combines matching duplicates into one, retaining the primary or first stored entry.
+
+Additions and updates appear together in contact order with unique change numbers. Select
+changes first; only selected conflicts are reviewed. Pending label conflicts say “Label differs”
+rather than implying replacement is already selected. One explanation below the proposal describes
+the upcoming Replace/Keep choices; duplicate conflicts show their entry count and requested result.
+A concise selected-plan summary omits zero counts and precedes one final confirmation. It is
+omitted when a single straightforward proposal needed no selection or conflict decision.
+Duplicate consolidation is one indivisible update. Returning to
+selection discards that round’s decisions and reviews the new selection afresh. Keeping every
+selected conflict ends without a save prompt. Long lists offer
+full/page views, and selected subsets retain their numbers. Size limits apply to the selected
+subset; a smaller selection can fit even when the full proposal does not.
+
+`--apply` saves all eligible changes while keeping existing conflicts. Add `--replace-existing`
+to approve label changes/removals and duplicate consolidation. Without `--apply`, redirected runs
+only preview. If nothing changes, show a summary without lists or a viewing menu. A single
+resolved contact retains its existing review layout and conflict behavior.
+
+Batch email completion summarizes verified actions and affected contacts in plain language.
+Failure and not-attempted counts appear only when nonzero; unchanged and unselected contacts are
+reported separately. Straightforward contact matching omits input-count bookkeeping; unmatched,
+ambiguous, and overlapping inputs still receive an explanation before review.
+
+Webpage input is fetched once, then missing addresses are proposed for each contact. Existing
+labels and duplicate entries remain untouched. No contact-specific address mapping file is supported.
+
+Read all previews before writing and save each selected contact once, in resolved order.
+Stale previews and contact-specific rejections or content mismatches can continue; connection,
+authorization, unrecovered quota, uncertain writes, and failed readbacks stop. No uncertain write
+is replayed. Report verified additions/updates and contact outcomes. See the
+[shared batch rules](batch-contacts.md#batch-email-addition).
 
 ### Removing emails from multiple contacts
 
@@ -800,7 +863,7 @@ do not make addresses distinct: the extra occurrences are still offered for remo
 The retained entry keeps its original spelling, label, and metadata.
 
 The preview numbers only extra occurrences as removal choices. A separate **Kept entries**
-list shows the retained occurrences and primary markers; its numbers cannot be selected.
+list shows retained occurrences and primary markers as unnumbered dash rows.
 Select `all` or numbers/ranges, then confirm. Unselected extra occurrences remain unchanged.
 One extra occurrence uses a simple confirmation. With no duplicates, nothing is written.
 
@@ -859,10 +922,8 @@ can be reused with `--exclude-file` to skip those senders in later runs.
 
 Interactive add/remove runs use `all`, numbers/ranges such as `3-5,8`, or `q` to cancel.
 Additions and updates have continuous numbering; each update (including duplicate consolidation)
-is indivisible. Removal numbers select individual stored entries. Not found uses separate,
-nonselectable numbers after the proposed changes. Its informational note is omitted when there
-are no proposed removals. Unchanged entries
-are listed without selection numbers before proposed changes.
+is indivisible. Removal numbers select individual stored entries. Not found uses unnumbered dash
+rows after the proposed changes. Unchanged entries use dashes before proposed changes.
 Subset previews retain original numbers and recalculate remaining email entries. Only selected
 changes are applied; unselected entries retain their original labels, duplicates, and metadata.
 
@@ -881,7 +942,7 @@ rejections can retry; uncertain writes are never replayed.
 Both the response and an independent read verify the complete expected email list and labels.
 If the primary email is removed, Google may assign primary status to a remaining entry; this is
 allowed, while a surviving primary choice must be preserved. Failed verification reports an
-unverified update. Batch removal distinguishes content mismatches from failed verification reads
+unverified update. Batch addition and removal distinguish content mismatches from failed verification reads
 as described above. These commands are not undo; [issue #5](https://github.com/stansult/contacts-cli/issues/5) tracks that separate enhancement.
 
 ### Webpage email input
@@ -1034,7 +1095,7 @@ alternative to contact identifiers.
 
 Standardizes phone values on one or more contacts. Repeat `--contact`, supply one `--contact-file`,
 or combine them. Files use the [shared identifier-list format](batch-contacts.md#inputs-and-matching).
-Inline inputs precede file entries. IDs, URLs, full names, emails, and complete phones are accepted.
+Inline inputs precede file entries. IDs, URLs, full names/company-only names, emails, and complete phones are accepted.
 Resolved contacts are deduplicated, so overlapping inputs never update a contact twice.
 The silent plural alias `format-phones` is accepted. There is no `--format` option on other commands.
 
@@ -1122,7 +1183,7 @@ Keeping an existing label creates nothing; it is not applied to any contact.
 
 ### Contact identifiers and files
 
-With `--contact`, identify a saved contact by Google Contacts URL, bare ID, full name, email,
+With `--contact`, identify a saved contact by Google Contacts URL, bare ID, full name/company-only name, email,
 or phone. Repeat `--contact` and optionally combine it with `--contact-file contacts.txt`.
 Inline identifiers are processed first, then file entries; each resolved contact is processed once.
 Files are UTF-8 plain text (a BOM is accepted), one identifier per line; blanks and lines
@@ -1149,7 +1210,7 @@ No country is inferred; `00` is not converted to `+`.
 The same complete-identifier rules apply to single-contact commands. Import duplicate matching
 is unchanged.
 Names, emails, and phones use one paginated read of saved contacts; IDs avoid that account-wide read.
-Company-only lookup is not supported; use an ID, email, or phone for an unnamed company contact.
+Company-only names use the same complete-identity matching and ambiguity review as personal names.
 
 ### Resolving contacts
 
@@ -1628,3 +1689,13 @@ other People API failures stop normally. Gmail's bounded read retry behavior is 
 
 See Google's [contact quota accounting](https://developers.google.com/people/v1/contacts)
 and [quota retry guidance](https://docs.cloud.google.com/service-usage/docs/troubleshooting).
+
+### Preview timestamps
+
+Each preview block has one timestamp on its first heading. Supporting sections such as
+kept entries, unchanged contacts, and unmatched inputs share that block without repeated
+timestamps. Prompts, previews after a selection, and save results start separate blocks.
+
+Batch email previews separate supporting sections with blank lines. Their completion summary
+uses one timestamp for the verified changes, contact outcomes, and any retry guidance.
+Individual save operations and active time retain their own timestamps.

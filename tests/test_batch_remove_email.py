@@ -201,7 +201,11 @@ def test_failure_policy_real_save(api, server, monkeypatch, capsys, kind, code, 
     )
     assert len(other["emailAddresses"]) == (2 if continues else 3)
     output = capsys.readouterr().out
-    assert f"{0 if continues else 1} not attempted" in output
+    assert ("1 not attempted" in output) == (not continues)
+    assert "0 not attempted" not in output
+    assert "\nContacts needing attention:" in output
+    if "Completed changes remain saved." in output:
+        assert "\nCompleted changes remain saved." in output
     if kind == "stale":
         assert server.person["emailAddresses"][-1]["value"] == "new@example.com"
         assert server.writes == baseline + 1
@@ -399,3 +403,55 @@ def test_no_duplicates_summary_has_no_list_or_prompt(
     assert "View full" not in out and "View pages" not in out
     assert "Jane Example" not in out and "Other Example" not in out
     assert server.writes == baseline
+
+
+def test_only_removals_numbered_not_kept_or_contacts(api, server, monkeypatch, capsys):
+    other, baseline = prepare(api, server, monkeypatch, ["3", "1", "y"])
+    server.person["emailAddresses"].append({"value": "shared@example.com"})
+    other["emailAddresses"] = [{"value": "unique@example.com"}]
+    assert cli.main(["remove-email", "--name", "Example", "--duplicates"]) == 0
+    output = capsys.readouterr().out
+    assert "1. SHARED@example.com — other" in output
+    assert "  - shared@example.com — work (primary) — Jane Example" in output
+    assert "  - Other Example (c456)" in output
+    assert "Informational only" not in output
+    assert "Use only item numbers from this list." in output
+    assert len(server.person["emailAddresses"]) == 3
+    assert server.writes == baseline + 1
+
+
+def test_preview_block_timestamp_and_fresh_subset(api, server, monkeypatch, capsys):
+    import re
+
+    _, baseline = prepare(api, server, monkeypatch, ["1", "q"])
+    assert cli.main(["remove-email", "--contact", "c123", "--contact", "c456", "--duplicates"]) == 0
+    out = capsys.readouterr().out
+    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Proposed removals:", out)
+    assert "\nKept entries:" in out
+    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Choose email entries:", out)
+    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Selected removals:", out)
+    assert server.writes == baseline
+
+
+def test_preview_spacing_and_completion_block(api, server, monkeypatch, capsys):
+    import re
+
+    other, baseline = prepare(api, server, monkeypatch)
+    other["emailAddresses"] = [{"value": "unique@example.com"}]
+    assert (
+        cli.main(
+            ["remove-email", "--contact", "c123", "--contact", "c456", "--duplicates", "--apply"]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+    out = captured.out
+    assert "\n\nKept entries:" in out
+    assert "\n\nNo duplicate email entries:" in out
+    assert re.search(
+        r"\[\d{2}:\d{2}:\d{2}\] Removed and verified 1 email entry from 1 contact.", out
+    )
+    assert "Contacts: 1 verified;" not in out
+    assert "\nLeft 1 contact unchanged." in out
+    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Active time:", captured.err)
+    assert server.writes == baseline + 1

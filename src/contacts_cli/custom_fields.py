@@ -12,7 +12,7 @@ from .core import (
     validate_contact,
 )
 from .errors import SyncError
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .selection import review_selection
 
 
@@ -101,48 +101,49 @@ def run_custom_field(args, api, confirm, heading, person=None):
         person = api.get_contact(contact_resource(args.contact))
     current = entries(person)
     emit(heading(person) + "\n", primary=False)
-    if remove:
-        matches, similar = removal_matches(current, args.key, args.value)
-        changes = matches + similar
-        expected = [e for e in current if e not in changes]
-    else:
-        changes, similar = addition_changes(current, args.field)
-        if similar:
-            emit_list("Similar entries (case differs)", rows(similar))
-            emit(
-                "Matching is exact and case-sensitive; these entries are not matches.",
-                primary=False,
-            )
-            emit("", primary=False)
-        expected = current + changes
-    if not changes:
-        emit(
-            "No matching custom fields found; no changes made."
-            if remove
-            else "All supplied custom field pairs already exist; no changes made."
-        )
-        return 0
-    # Validate projected size before offering an apply action.
-    body = field_update_body(person, "userDefined", expected)
-    heading_text = (
-        ("Removing custom fields" if remove else "Adding custom fields")
-        if args.apply
-        else ("Proposed custom field removals" if remove else "Proposed custom field additions")
-    )
-    groups = removal_groups(changes) if remove else []
-    choices = removal_rows(groups) if remove else list(rows(changes))
-    if remove:
-        emit_list(heading_text, [], total=len(changes))
-        exact_count = len(removal_groups(matches))
-        for title, group_rows, total in (
-            ("Exact matches", choices[:exact_count], len(matches)),
-            ("Similar entries (case differs)", choices[exact_count:], len(similar)),
-        ):
-            if group_rows:
+    with preview_block():
+        if remove:
+            matches, similar = removal_matches(current, args.key, args.value)
+            changes = matches + similar
+            expected = [e for e in current if e not in changes]
+        else:
+            changes, similar = addition_changes(current, args.field)
+            if similar:
+                emit_list("Similar entries (case differs)", rows(similar), numbered=False)
+                emit(
+                    "Matching is exact and case-sensitive; these entries are not matches.",
+                    primary=False,
+                )
                 emit("", primary=False)
-                emit_list(title, group_rows, total=total, primary=False)
-    else:
-        emit_list(heading_text, choices, total=len(changes))
+            expected = current + changes
+        if not changes:
+            emit(
+                "No matching custom fields found; no changes made."
+                if remove
+                else "All supplied custom field pairs already exist; no changes made."
+            )
+            return 0
+        # Validate projected size before offering an apply action.
+        body = field_update_body(person, "userDefined", expected)
+        heading_text = (
+            ("Removing custom fields" if remove else "Adding custom fields")
+            if args.apply
+            else ("Proposed custom field removals" if remove else "Proposed custom field additions")
+        )
+        groups = removal_groups(changes) if remove else []
+        choices = removal_rows(groups) if remove else list(rows(changes))
+        if remove:
+            emit_list(heading_text, [], total=len(changes))
+            exact_count = len(removal_groups(matches))
+            for title, group_rows, total in (
+                ("Exact matches", choices[:exact_count], len(matches)),
+                ("Similar entries (case differs)", choices[exact_count:], len(similar)),
+            ):
+                if group_rows:
+                    emit("", primary=False)
+                    emit_list(title, group_rows, total=total, primary=False)
+        else:
+            emit_list(heading_text, choices, total=len(changes))
     count = len(changes)
     noun = "entry" if count == 1 else "entries"
     if (

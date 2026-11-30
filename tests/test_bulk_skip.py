@@ -7,33 +7,23 @@ from contacts_cli import cli
 from .test_contact_merge import incoming, setup
 
 
-@pytest.mark.parametrize("answer", ["", "y", "yes", "q", None])
-def test_bulk_skip_default_and_cancel(api, server, monkeypatch, tmp_path, capsys, answer):
+@pytest.mark.parametrize("answer", ["", "s", "q", None])
+def test_single_unchanged_goes_directly_to_review(
+    api, server, monkeypatch, tmp_path, capsys, answer
+):
     args = setup(api, server, monkeypatch, tmp_path, [incoming(server)], [])
 
     def respond():
         output = capsys.readouterr().out
-        assert "Already contain all supplied information: 1 input" in output
-        assert "Skip these inputs? [Y/n]" in output
+        assert "Skip these inputs?" not in output
+        assert "Nothing new\n\n  s   Skip this input" in output
+        assert "\n\n\n1." not in output
         if answer is None:
             raise EOFError
         return answer
 
     monkeypatch.setattr("builtins.input", respond)
     assert cli.main(args) == 0
-    output = capsys.readouterr().out
-    assert ("Cancelled" in output) == (answer in ("q", None))
-    assert "Choose an option (Enter = skip this input)" not in output and server.writes == 0
-
-
-def test_decline_retains_individual_review(api, server, monkeypatch, tmp_path, capsys):
-    args = setup(api, server, monkeypatch, tmp_path, [incoming(server)], ["n", "s"])
-    assert cli.main(args) == 0
-    output = capsys.readouterr().out
-    assert (
-        "Skip these inputs? [Y/n]" in output
-        and "Choose an option (Enter = skip this input)" in output
-    )
     assert server.writes == 0
 
 
@@ -44,14 +34,12 @@ def test_skip_only_selected_and_keep_creation_approval(api, server, monkeypatch,
         monkeypatch,
         tmp_path,
         [incoming(server), {"names": [{"givenName": "New"}]}],
-        ["all", "", "n"],
+        ["all", "s", "n"],
     )
     assert cli.main(args) == 0 and server.writes == 0
     output = capsys.readouterr()
-    assert "Skipped 1 unchanged input." in output.out
-    assert "Contacts to create: 1" in output.out
-    assert "Already-complete inputs skipped: 1" in output.out
-    assert "Apply these changes?" in output.err
+    assert "Skipped input #1." in output.out
+    assert "Create 1 contact?" in output.err
 
 
 @pytest.mark.parametrize("apply", [False, True])
@@ -66,7 +54,7 @@ def test_noninteractive_never_bulk_skips(api, server, monkeypatch, tmp_path, cap
 def test_apply_still_asks_before_bulk_skip(api, server, monkeypatch, tmp_path, capsys):
     args = setup(api, server, monkeypatch, tmp_path, [incoming(server)], [""])
     assert cli.main(args + ["--apply"]) == 0
-    assert "Skip these inputs? [Y/n]" in capsys.readouterr().out
+    assert "Skip these inputs?" not in capsys.readouterr().out
     assert server.writes == 0
 
 
@@ -94,6 +82,8 @@ def test_every_target_must_be_unchanged_saved_contact(monkeypatch, case):
             for key, _, _ in matches[1]
         }
     }
+    matches[2] = [("people/c3", {}, [])]
+    assessments[2] = {"people/c3": ("Nothing new", False, True)}
     calls = []
 
     def answer():
@@ -101,7 +91,9 @@ def test_every_target_must_be_unchanged_saved_contact(monkeypatch, case):
         return ""
 
     monkeypatch.setattr("builtins.input", answer)
-    assert skip_unchanged_inputs([1], matches, assessments) == ([] if case == "all-saved" else [1])
+    assert skip_unchanged_inputs([1, 2], matches, assessments) == (
+        [] if case == "all-saved" else [1, 2]
+    )
     assert bool(calls) == (case == "all-saved")
 
 
@@ -109,7 +101,7 @@ def test_invalid_answer_reprompts_then_cancel(api, server, monkeypatch, tmp_path
     args = setup(api, server, monkeypatch, tmp_path, [incoming(server)], ["wrong", "q"])
     assert cli.main(args) == 0 and server.writes == 0
     output = capsys.readouterr().out
-    assert "Enter y to skip, n to review individually, or q to cancel." in output
+    assert "Choose s, c, or q." in output
     assert "Cancelled" in output
 
 
@@ -169,3 +161,19 @@ def test_multiple_unchanged_inputs_skipped_with_one_answer(
     assert "Skipped 2 unchanged inputs." in output
     assert output.count("Skip these inputs?") == 1
     assert "Choose an option (Enter = skip this input)" not in output and server.writes == 0
+
+
+@pytest.mark.parametrize("answer,expected", [("", []), ("n", [1, 2]), ("q", None), (None, None)])
+def test_bulk_shortcut_answers_remain_supported(monkeypatch, answer, expected):
+    from contacts_cli.contact_merge import skip_unchanged_inputs
+
+    matches = {n: [(f"people/c{n}", {}, [])] for n in (1, 2)}
+    assessments = {n: {f"people/c{n}": ("Nothing new", False, True)} for n in (1, 2)}
+
+    def respond():
+        if answer is None:
+            raise EOFError
+        return answer
+
+    monkeypatch.setattr("builtins.input", respond)
+    assert skip_unchanged_inputs([1, 2], matches, assessments) == expected

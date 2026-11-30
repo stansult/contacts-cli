@@ -19,6 +19,8 @@ synchronized with the implementation.
 - `contact_resolution.py` compiles reusable `ContactFilters` and evaluates AND matching without
   prompts or writes. `contact_search.py` shares filter spelling resolution and paginated search
   execution across `list-contact` and batch commands; command modules own result presentation.
+  `contact_matches.contact_identity` extracts meaningful names and companies for both lookup
+  and duplicate detection; keep their distinct matching policies outside presentation helpers.
   `resolve_single_contact` reuses complete-identifier matching before single-target command
   dispatch; `resolve_contacts` supplies multiple-target lookup for labeling, phone formatting,
   and field listings. `batch_lists.py` shares read-only iteration and outcomes for email, phone,
@@ -187,6 +189,10 @@ behavior has been verified. This repository currently has no automated deploymen
 publication workflow.
 
 ## Operational timestamps
+
+Use `output.preview_block()` around related preview sections so only the first heading
+gets a timestamp. End the scope before reading input or starting another operation. Nested
+renderers share the block; subsequent selected previews start a fresh scope.
 
 Keep the shared convention used by the screenshots and pdf-slim projects: local `[YYYY-MM-DD]`
 before the first operational message, local `[HH:MM:SS]` on primary messages, and an ending date

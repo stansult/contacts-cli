@@ -32,19 +32,20 @@ def test_overview_uses_original_input_numbers(api, server, monkeypatch, tmp_path
             person(name="Bob Smith", email="bob@example.com"),
         ],
         [person(name="Jane Doe"), person(name="Jane Doe"), person(name="Bob Smith")],
-        answers=["q"],
+        answers=["v", "q"],
     )
     assert cli.main(args) == 0
     output = capsys.readouterr().out
-    assert "Contacts to review: 3 contacts" in output
+    initial, output = output.split("Contacts to review: 3 contacts", 2)[1:]
+    assert "2. Jane Doe" in initial and "matching name" not in initial
     assert "Name: Full name:" not in output
     assert (
         output.index("2. Jane Doe") < output.index("- Jane Doe (c1)") < output.index("3. Bob Smith")
     )
     assert output.index("3. Bob Smith") < output.index("- Bob Smith (c3)")
     assert output.count("2. Jane Doe") == 1
-    assert "Choose contacts to import:" in output
-    assert "skip, merge, or create separately" in output
+    assert "Choose contacts to import:" in initial
+    assert "skip, merge, or create separately" in initial
     assert "•" not in output
     assert "Merge targets" not in output
     assert server.writes == 0

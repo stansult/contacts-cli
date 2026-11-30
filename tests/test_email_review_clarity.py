@@ -33,7 +33,7 @@ def test_one_existing_decision_with_new_address(
     output = capsys.readouterr()
     assert "  a   " not in output.err and "  s   " not in output.err
     assert "You supplied no label." in output.err
-    assert "Unchanged: 1 entry\n  1. saved@example.com — test\n" in output.out
+    assert "Unchanged: 1 entry\n  - saved@example.com — test\n" in output.out
     assert "Skipped conflicts" not in output.out and "requested label:" not in output.out
     assert "Add new@example.com to this contact? [y/N]" in output.out
     assert server.person["emailAddresses"] == (
@@ -72,4 +72,20 @@ def test_batch_choices_only_when_more_decisions_remain(api, server, monkeypatch,
     assert output.err.count("  a   ") == 1
     assert output.err.count("  s   ") == 1
     assert "Unchanged: 2 entries" in output.out
+    assert server.writes == 0
+
+
+def test_unchanged_duplicate_rows_have_no_dangling_number_references(
+    api, server, monkeypatch, capsys
+):
+    server.person["emailAddresses"] = [
+        {"value": "saved@example.com", "type": "work"},
+        {"value": "SAVED@example.com", "type": "other"},
+    ]
+    setup(api, monkeypatch, ["k"])
+    assert cli.main(["add-email", "--contact", "c123", "--add", "saved@example.com"]) == 0
+    unchanged = capsys.readouterr().out.split("Unchanged: 2 entries", 1)[1]
+    assert "  - saved@example.com — work" in unchanged
+    assert "  - SAVED@example.com — other" in unchanged
+    assert "duplicate of #" not in unchanged
     assert server.writes == 0

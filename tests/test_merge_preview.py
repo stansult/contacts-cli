@@ -75,7 +75,7 @@ def test_label_comparison_upfront(api, server, monkeypatch, tmp_path, capsys, pr
     output = capsys.readouterr().out
     preview = output.split("Choose an option (Enter = skip this input):")[0]
     assert ("Add label Test:" in preview) == (not present)
-    assert ("Already complete:" in preview) == present
+    assert ("Nothing new" in preview) == present
 
 
 def test_detail_read_failure_stops_before_selection(api, server, monkeypatch, tmp_path):
@@ -168,7 +168,7 @@ def test_incoming_only_comparison_needs_no_google_detail_read(
     api, server, monkeypatch, tmp_path, capsys
 ):
     person = {"names": [{"givenName": "Brand", "familyName": "New"}]}
-    args = setup(api, server, monkeypatch, tmp_path, [person, person], ["q"])
+    args = setup(api, server, monkeypatch, tmp_path, [person, person], ["v", "q"])
     assert cli.main(args) == 0
     assert "If combined with this input: Nothing new" in capsys.readouterr().out
     assert server.batch_reads == 0 and server.writes == 0

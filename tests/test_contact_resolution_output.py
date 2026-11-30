@@ -21,7 +21,7 @@ def test_compact_numbered_matches_and_summary(api, server, monkeypatch, tmp_path
     assert row.startswith("  1.") and row.endswith(" — Example Org — jane@example.com")
     assert "unrelated@example.com" not in out and "+1 (202)" not in out
     assert "Matched '" not in out
-    assert "Inputs reviewed: 3; matched: 2; unmatched: 1; skipped by choice: 0." in out
+    assert "Selected 2 contacts for review." in out
     assert "Proposed label additions: 'Test' — 2 contacts" in out
     assert "     Add: Test" not in out
 
@@ -65,7 +65,7 @@ def test_later_match_explains_skipped_identifier(api, server, monkeypatch, tmp_p
         "#2 matched through 'other@example.com'; "
         "only the earlier identifier 'Jane Example' was skipped." in out
     )
-    assert "Inputs reviewed: 2; matched: 1; unmatched: 0; skipped by choice: 1." in out
+    assert "Selected 1 contact for review." in out
 
 
 def test_repeated_contact_counts_inputs_separately(monkeypatch, capsys):
@@ -79,5 +79,7 @@ def test_repeated_contact_counts_inputs_separately(monkeypatch, capsys):
         "people/c123": 1
     }
     out = capsys.readouterr().out
-    assert "Inputs reviewed: 2; matched: 2; unmatched: 0; skipped by choice: 0." in out
-    assert "Contacts resolved: 1." in out
+    assert (
+        "Overlapping inputs refer to the same contacts; each contact will be processed once." in out
+    )
+    assert "Selected 1 contact for review." in out

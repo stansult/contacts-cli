@@ -130,7 +130,7 @@ def test_single_change_and_stable_numbers(answer, write, api, server, monkeypatc
     assert cli.main(["format-phone", "--contact", "c123"]) == 0
     assert server.writes == baseline + write
     output = capsys.readouterr().out
-    assert "2. +12025550142" in output and "1. 5550123" in output
+    assert "2. +12025550142" in output and "  - 5550123" in output
 
 
 def test_format_does_not_deduplicate(api, server, monkeypatch):

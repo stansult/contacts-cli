@@ -39,8 +39,9 @@ duplicate consolidation. This keeps scripted operations predictable without new 
 Email lists use the shared numbered renderer. Editing displays existing entries only when needed
 for a conflict decision; `list-email` provides the complete list. Additions and updates share
 continuous numbering; removals number individual stored entries.
-Not-found informational numbers follow proposed changes and cannot be selected. Kept entries
-appear in an unnumbered Unchanged list. Conflict lists start at 1.
+Not-found informational rows use dashes after proposed changes. Kept entries
+appear in an unnumbered Unchanged list. Conflict review shows one existing email inline or
+multiple entries as dash rows, because its options act on the whole group rather than row numbers.
 Help and examples use singular commands in list, add, remove order; plural forms are accepted
 silently for convenience.
 

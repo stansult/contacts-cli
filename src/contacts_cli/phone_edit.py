@@ -9,7 +9,7 @@ from .contact_matches import phone_key
 from .core import CONTACT_FIELDS, _stable, contact_resource, contact_source, field_update_body
 from .email_edit import is_primary
 from .errors import SyncError
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .selection import review_selection
 
 
@@ -126,15 +126,18 @@ def run_phone(args, api, confirm, heading, person=None):
         emit("No duplicate phone entries found; no changes made.")
         return 0
     choices = [(n, phone_text(entries[i])) for n, i in enumerate(candidates, 1)]
-    emit_list(
-        "Removing duplicate phone entries" if args.apply else "Proposed duplicate phone removals",
-        choices,
-    )
-    emit_list(
-        "Kept entries",
-        [(len(choices) + n, phone_text(entries[i])) for n, i in enumerate(kept, 1)],
-        note="Informational only; these numbers cannot be selected.",
-    )
+    with preview_block():
+        emit_list(
+            "Removing duplicate phone entries"
+            if args.apply
+            else "Proposed duplicate phone removals",
+            choices,
+        )
+        emit_list(
+            "Kept entries",
+            [(len(choices) + n, phone_text(entries[i])) for n, i in enumerate(kept, 1)],
+            numbered=False,
+        )
     expected = [e for i, e in enumerate(entries) if i not in candidates]
     count = len(candidates)
 

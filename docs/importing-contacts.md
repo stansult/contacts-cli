@@ -51,15 +51,28 @@ numbers, and the matching criteria. These are review signals, not proof that two
 - Email addresses ignore case. Dots and plus suffixes remain significant.
 - Phone numbers ignore formatting separators but retain country codes and extensions. The CLI
   does not infer a country, equate local and international numbers, or interpret vanity numbers.
-- Company alone matches only when **both** records have no name or their name equals a company
-  name. Two named people at the same company do not match solely through their employer.
+- Company alone matches only when **both** records have no meaningful name or all their names
+  equal stored company names. Empty/whitespace-only fields are ignored. This identity extraction
+  is shared with lookup/search, while duplicate detection keeps its stricter full-name rule.
+  Two named people at the same company do not match solely through their employer.
 
-The duplicate overview numbers each input contact using its original file position and lists
-possible matches directly beneath its details as indented dashes. The matches are informational;
-the input numbers are the choices for contact selection. Saved-contact IDs, earlier input references and
-matching criteria remain visible. A full-name detail that only repeats the heading is omitted;
-structured name components and additional name details remain visible. The selection prompt
-explains that possible matches will be reviewed for skipping, merging, or separate creation.
+When none of the inputs match saved contacts or one another, the command reports
+“No possible duplicates found.” once for the whole input. Mixed batches use each input’s
+review status instead; this is not a guarantee of uniqueness.
+
+For interactive batches, the initial overview shows each input's original number, name, one
+identifying email/phone/company when available, and a status: New contact, Nothing new,
+Differences to review, or multiple possible matches. Use `v` for full input and match details,
+or `p` for pages, before selecting contacts. Routine label-only groups retain their compact
+label-and-contact lists. Redirected output preserves full details.
+
+A single matching input goes directly to its detailed review and choices, without an earlier
+copy of the same match block. Individual and grouped reviews show the saved targets and the
+information needed for that decision. Match IDs, earlier input references, and matching reasons
+remain available there and in the expanded overview. The final plan shows selected creations
+and changes; unchanged contact information is not repeated. New-only batches show selected
+contact details before final approval. `--apply` creation previews retain full details because
+there is no selection or approval step.
 
 Select the input contacts first. For each selected possible duplicate, choose `s` to skip (the
 default), `m` to merge, `c` to create separately, or `q` to cancel the whole command. Inputs are
@@ -78,13 +91,15 @@ that differ beyond these rules can escape detection. This is not a uniqueness gu
 
 ## Skipping unchanged inputs
 
-Before individual duplicate review, a default-Yes **Skip these inputs? [Y/n]** prompt offers to
+When at least two selected inputs are unchanged, a default-Yes **Skip these inputs? [Y/n]** prompt offers to
 skip all selected inputs where every possible match is a saved contact with nothing new and no
 requested labels to add. The count includes only selected inputs. No keeps individual review;
 `q` or end-of-input cancels the command without writes. Conflicts, useful merges, invalid merge
 comparisons, and matches to other input records remain in individual review. If nothing remains,
 the command finishes without writes; otherwise, normal review and final approval still apply.
-Interactive `--apply` still asks this question. Noninteractive preview and duplicate rejection
+One unchanged input goes directly to individual Skip/Create separately/Cancel review,
+without a preliminary skip question. Review details and options are separated by one blank line.
+Interactive `--apply` still asks the bulk question when at least two inputs qualify. Noninteractive preview and duplicate rejection
 with `--apply` remain unchanged; there is no automatic skip in noninteractive mode.
 
 ## Merging information

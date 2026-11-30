@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections import defaultdict
+from dataclasses import dataclass
 
 from .api import execute
 from .core import address_key
@@ -29,40 +30,73 @@ def phone_key(value):
     return (("+" if number.startswith("+") else "") + digits, suffix) if digits else None
 
 
-def identity_keys(person):
-    companies = {normalized(o["name"]) for o in person.get("organizations", []) if o.get("name")}
-    names = set()
-    matching_names = set()
+@dataclass(frozen=True)
+class ContactIdentity:
+    names: frozenset
+    complete_names: frozenset
+    companies: frozenset
+
+    @property
+    def company_only(self):
+        return not self.names or self.names <= self.companies
+
+    @property
+    def lookup_values(self):
+        return self.companies if self.company_only else self.names
+
+
+def contact_identity(person):
+    """Actual normalized identity fields; no display placeholders or inferred names."""
+    companies = frozenset(
+        value
+        for entry in person.get("organizations", [])
+        if (value := normalized(entry.get("name", "")))
+    )
+    names, complete_names = set(), set()
     for entry in person.get("names", []):
-        value = (
-            entry.get("unstructuredName")
-            or entry.get("displayName")
-            or " ".join(
-                entry.get(k, "")
-                for k in (
-                    "honorificPrefix",
-                    "givenName",
-                    "middleName",
-                    "familyName",
-                    "honorificSuffix",
-                )
+        structured = " ".join(
+            entry.get(key, "")
+            for key in (
+                "honorificPrefix",
+                "givenName",
+                "middleName",
+                "familyName",
+                "honorificSuffix",
             )
         )
-        if value.strip():
-            name = normalized(value)
-            names.add(name)
-            # Structured parts distinguish a compound given name from a full name.
-            parts = any(entry.get(k, "").strip() for k in ("givenName", "middleName", "familyName"))
-            complete = (
-                bool(entry.get("givenName", "").strip() and entry.get("familyName", "").strip())
-                if parts
-                else len(name.split()) >= 2
-            )
-            if complete:
-                matching_names.add(name)
-    keys = {("name", name) for name in matching_names - companies}
-    if not names or names <= companies:
-        keys.update(("company", company) for company in companies if company)
+        name = next(
+            (
+                value
+                for raw in (
+                    entry.get("unstructuredName", ""),
+                    entry.get("displayName", ""),
+                    structured,
+                )
+                if (value := normalized(raw))
+            ),
+            "",
+        )
+        if not name:
+            continue
+        names.add(name)
+        parts = any(
+            normalized(entry.get(key, "")) for key in ("givenName", "middleName", "familyName")
+        )
+        complete = (
+            bool(normalized(entry.get("givenName", "")) and normalized(entry.get("familyName", "")))
+            if parts
+            else len(name.split()) >= 2
+        )
+        if complete:
+            complete_names.add(name)
+    return ContactIdentity(frozenset(names), frozenset(complete_names), companies)
+
+
+def identity_keys(person):
+    identity = contact_identity(person)
+    keys = {("name", name) for name in identity.complete_names - identity.companies}
+    if identity.company_only:
+        keys.update(("company", company) for company in identity.companies)
     keys.update(
         ("email", address_key(e["value"]))
         for e in person.get("emailAddresses", [])
@@ -231,6 +265,7 @@ def display_matches(number, person, matches, summaries=None):
 
 
 def choose_duplicate(*, allow_merge=False):
+    emit("", primary=False)
     if allow_merge:
         emit("  m   Merge and resolve differences", primary=False)
     emit("  s   Skip this input\n  c   Create separately\n  q   Cancel command", primary=False)

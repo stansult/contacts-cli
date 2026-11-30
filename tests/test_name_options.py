@@ -16,6 +16,16 @@ from .test_fixture_contract import fetch
 CASES = json.loads((FIXTURES / "name-parsing.json").read_text())
 
 
+@pytest.mark.parametrize("command", ["add-contact", "add-contacts"])
+@pytest.mark.parametrize("second", ["CLI Test A", "CLI Test B", ""])
+def test_repeated_creation_name_rejected_before_auth(command, second, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: pytest.fail("authorization"))
+    with pytest.raises(SystemExit) as result:
+        cli.main([command, "--name", "CLI Test A", f"--name={second}"])
+    assert result.value.code == 2
+    assert "--name can only be supplied once" in capsys.readouterr().err
+
+
 def test_name_response_fixture_independently(server):
     server.created_names = [deepcopy(CASES[0]["saved"])]
     body = {"names": [{"unstructuredName": "Test Tester"}]}

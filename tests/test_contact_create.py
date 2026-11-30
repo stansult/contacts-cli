@@ -452,3 +452,23 @@ def test_preview_omits_automatic_marker_but_keeps_supplied_created_field():
 def test_creation_adds_no_custom_fields(api, server):
     create_contact(api, {"names": [{"givenName": "Jane"}]})
     assert not server.created["people/c456"].get("userDefined")
+
+
+def test_single_contact_preview_has_one_blank_before_confirmation(api, server, monkeypatch, capsys):
+    import sys
+
+    monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
+    monkeypatch.setattr(sys, "stderr", sys.stdout)
+    for stream in (sys.stdin, sys.stdout):
+        monkeypatch.setattr(stream, "isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda: "n")
+    assert (
+        cli.main(["add-contact", "--name", "Preview Example", "--email", "preview@example.com"])
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert re.search(
+        r"Email: preview@example.com\n\n\[\d{2}:\d{2}:\d{2}\] Create these contacts\?",
+        out,
+    )
+    assert server.writes == 0

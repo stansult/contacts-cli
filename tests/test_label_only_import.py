@@ -115,13 +115,13 @@ def test_mixed_creation_label_merge_and_unchanged(api, server, monkeypatch, tmp_
     )
     inputs[2]["organizations"] = [{"name": "New Company"}]
     inputs.append({"names": [{"givenName": "New", "familyName": "Person"}]})
-    args = setup(api, server, monkeypatch, tmp_path, inputs, ["all", "y", "all", "m", "y"])
+    args = setup(api, server, monkeypatch, tmp_path, inputs, ["all", "all", "s", "m", "y"])
     assert cli.main(args + ["--label", "Recruiter"]) == 0
     out = capsys.readouterr().out
     assert "Contacts to create: 1" in out
     assert "Existing contacts to label: 1" in out
     assert "Existing contacts with information changes: 1" in out
-    assert "Already-complete inputs skipped: 1" in out
+    assert "Skipped input #2." in out
     assert "Company after merge: New Company" in out
     assert "1 contact labeled and verified; 1 merged and verified" in out
     assert server.writes == 3
@@ -139,7 +139,9 @@ def test_nonroutine_candidates_stay_detailed(api, server, monkeypatch, tmp_path,
         server.created[other["resourceName"]] = other
     else:
         inputs[0]["emailAddresses"][0]["type"] = "Changed"
-    args = setup(api, server, monkeypatch, tmp_path, inputs, ["q"])
+    args = setup(
+        api, server, monkeypatch, tmp_path, inputs, ["v", "q"] if case == "shared" else ["q"]
+    )
     assert cli.main(args + ["--label", "Recruiter"]) == 0
     out = capsys.readouterr().out
     assert "Possible match" in out

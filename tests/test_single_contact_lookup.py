@@ -26,8 +26,12 @@ COMMANDS = [
 
 
 @pytest.mark.parametrize("command,options", COMMANDS)
-def test_command_resolution(command, options, api, server, monkeypatch):
+@pytest.mark.parametrize("company_only", [False, True])
+def test_command_resolution(command, options, api, server, monkeypatch, company_only):
     _, _, baseline = setup(api, server, monkeypatch)
+    if company_only:
+        server.person["names"] = []
+        server.person["organizations"] = [{"name": "Grubhub"}]
     # Stop at the command's full read: prove routing resolves the name first, without
     # exercising unrelated preview logic already covered by command-specific suites.
     seen = []
@@ -37,7 +41,10 @@ def test_command_resolution(command, options, api, server, monkeypatch):
         raise SyncError("test reached command read")
 
     monkeypatch.setattr(api, "get_contact", read)
-    assert cli.main([command, "--contact", "Jane Example", *options]) == 1
+    assert (
+        cli.main([command, "--contact", "Grubhub" if company_only else "Jane Example", *options])
+        == 1
+    )
     assert seen == ["people/c123"]
     assert server.writes == baseline
 
@@ -56,6 +63,7 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
             "list-label",
             "remove-label",
             "remove-email",
+            "add-email",
             "remove-phone",
             "remove-custom-field",
             "add-custom-field",
@@ -70,6 +78,7 @@ def test_missing_target_blocks_command(command, options, api, server, monkeypatc
         "list-label",
         "remove-label",
         "remove-email",
+        "add-email",
         "remove-phone",
         "remove-custom-field",
         "add-custom-field",
@@ -109,7 +118,7 @@ def test_ids_avoid_account_scan(identifier, api, server, monkeypatch):
 
 @pytest.mark.parametrize(
     "answers,status,writes",
-    [(["2"], 0, 1), (["q"], 0, 0), (None, 1, 0), (["all", "1-2", "3", "", "2"], 0, 1)],
+    [(["2"], 0, 1), (["q"], 0, 0), (None, 1, 0), (["3", "", "2"], 0, 1)],
 )
 def test_ambiguous_apply_selects_exactly_one(answers, status, writes, api, server, monkeypatch):
     other, _, baseline = setup(api, server, monkeypatch, answers)
@@ -202,7 +211,7 @@ def test_help_lists_lookup(command, options, capsys):
         cli.main([command, "--help"])
     assert result.value.code == 0
     out = capsys.readouterr().out
-    assert "full name, email, or complete phone number" in " ".join(out.split())
+    assert "full name/company-only name, email, or complete phone number" in " ".join(out.split())
 
 
 def test_single_selection_contract(monkeypatch, capsys):
