@@ -33,7 +33,10 @@ guarantee Google will accept the contacts. `add-contact` validates again before 
 ```
 
 Inline input requires a name or an email. Repeat `--email` to attach more addresses to the same
-contact. `--name` is stored as Google's `unstructuredName`; the CLI does not guess how to split it.
+contact. Inline emails must be bare addresses; to supply email labels, use JSON `type`
+(as in the example below). The `address - Label` syntax belongs to `add-email`, not inline
+`add-contact --email`. Supply `--name` only once; multiple contacts require a JSON array.
+`--name` is stored as Google's `unstructuredName`; the CLI does not guess how to split it.
 Google parses that full name into components. To supply them explicitly, use `--first-name` and
 `--last-name`, together or individually. An omitted component is left empty. Do not combine
 `--name` with either explicit component. Name values must be nonblank; an empty string is not a

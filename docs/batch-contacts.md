@@ -2,10 +2,14 @@
 
 [Back to command reference](command-reference.md).
 
-These are the agreed rules for commands adopting multiple-contact input. `format-phone`,
-`add-label`, `remove-label`, `add-email`, `add-custom-field`, `remove-email`, `remove-phone`, `remove-custom-field`, `list-email`,
-`list-phone`, and `list-label`
-use this contract.
+These commands share multiple-contact input and review rules:
+
+- Read fields: `list-email`, `list-phone`, `list-label`.
+- Edit emails: `add-email`, `remove-email`.
+- Clean up phones: `format-phone`, `remove-phone --duplicates`.
+- Edit labels: `add-label`, `remove-label`.
+- Edit custom fields: `add-custom-field`, `remove-custom-field`.
+
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
 labels with contact counts.
 Other commands remain single-contact commands unless their help explicitly says otherwise.
@@ -85,8 +89,8 @@ batches and direct IDs whose existence is checked next. For unmatched or ambiguo
 the selected contact count in plain language alongside the detailed unmatched/skip information.
 When inputs overlap, explain that each contact will be processed once. Avoid zero-count bookkeeping.
 If none remain, finish successfully without changes. Other read failures stop before any writes.
-Input-resolution totals count identifiers; operation totals count distinct contacts. Keep these
-separate because an identifier can match several contacts and several identifiers can match one.
+An identifier can match several contacts and several identifiers can match one. Any counts shown
+must distinguish input identifiers from distinct contacts.
 
 ## Review
 
@@ -95,7 +99,8 @@ not-found inputs, and unchanged contacts) with dashes. Keep totals and full/page
 a nonselectable-number warning. Ordinary read-only lists retain their numbering.
 
 Resolve all inputs and prepare previews before writing. Assign contact numbers when first
-encountered and preserve them across matching, unchanged, proposed, and selected lists.
+encountered and preserve them wherever selectable contact rows recur. Informational rows use
+dashes instead of competing with selection numbers.
 
 The command defines its selection unit: contacts for adding labels, contact–label pairs for
 removing labels, stored email entries for removal, and phone entries for formatting.

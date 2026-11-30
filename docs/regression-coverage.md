@@ -15,9 +15,11 @@ at the time of a change, not current suite totals.
 - [Duplication](#duplication)
 - [Contact lookup and labels](#contact-lookup-and-labels)
 - [Email and custom-field editing](#email-and-custom-field-editing)
+- [Phone editing](#phone-editing)
 - [Gmail sender searches](#gmail-sender-searches)
 - [Presentation and interaction](#presentation-and-interaction)
 - [Transport and diagnostics](#transport-and-diagnostics)
+- [Testing infrastructure](#testing-infrastructure)
 
 ## Contact input and importing
 
@@ -432,6 +434,14 @@ at the time of a change, not current suite totals.
 
 - Compact-review regressions failed before implementation.
 
+### Import overview and decision details
+
+- `test_import_overview.py` checks that a single matching input appears once and that an
+  interactive batch initially shows identity/status, with full fields and match reasons available
+  through the shared viewer before selection. Both regressions failed before implementation.
+- `test_contact_selection.py` preserves original input numbering and verifies selected details
+  before new-contact creation, including when all inputs are selected.
+
 ## Duplication
 
 ### Duplication fixture contracts
@@ -806,6 +816,79 @@ the fix; use a JSON array through `--file` to create multiple contacts.
 - A read-only live probe of the expanded list field mask completed in 0.54 seconds; follow-up
   reads confirmed that labels with omitted counts were empty.
 
+### Single-contact lookup across commands
+
+`tests/test_single_contact_lookup.py` covers the command routes introduced by the original
+single-contact lookup integration, using resolved names, missing targets, cancellation before
+target reads, and help text. Most routes now support batches; their tests follow the current
+missing-contact and ambiguity rules. Only `duplicate` and `sender-sync` remain single-target. Actual reads and
+email writes verify complete name/email/phone lookup, extension ambiguity, later-page matches,
+ID/URL compatibility without account scans, and writing only the chosen target.
+
+On the remaining single-target commands, ambiguous `--apply` requires one contact;
+redirected ambiguity errors. Choosing a contact does not
+approve a write. Empty input, bulk syntax, out-of-range choices, EOF, lookup failures, and malformed
+identifiers have explicit coverage. The independent `select_one` contract rejects lists/ranges and
+numbers absent from the displayed set. Existing resolver tests retain multiple-contact `add-label`
+coverage; command-specific suites retain concurrency and post-write verification coverage.
+
+The initial tests produced 36 failures before integration. A temporary fault that automatically
+picked the first ambiguous match caused all 16 ambiguity/apply/cancellation cases to fail; the fault
+was restored before the final suites. Lookup reuses the existing paginated matching-field read.
+
+Four older invalid-ID tests now use malformed URLs because plain words are valid name queries.
+The timestamp test also explicitly blocks authorization; a controlled valid-name input proves that
+this guard fails before account access. The guard closes a gap exposed during the first suite run,
+when the formerly invalid word reached live read-only lookup. No Google writes occurred.
+
+### Batch label additions
+
+`tests/test_batch_labels.py` covers combined repeatable identifiers and UTF-8/BOM files,
+validation before authorization, deduplication, and creating every needed shared label before
+contact writes. Single-contact additions reuse the same saving policy while preserving their
+membership-aware spelling choices and preview.
+
+The writer classification tests exercise missing-contact responses, shared-label rejection,
+stale identities, content mismatches, and failed verification reads. Batch cases check continued
+contact-specific failures, partial label success, shared failures, uncertain writes, and
+interruptions before/after submission. They assert memberships, write counts, exit codes, and
+verified/failed/unverified/unattempted totals. Concurrent additions require no duplicate write.
+Shared creation failures report labels already created and leave every contact unattempted.
+
+The initial seven cases failed against the previous implementation. Temporarily classifying a
+content mismatch as a generic uncertain write made its classification regression fail; restoring
+contact-specific classification passes. Existing resolver, label-output, and label-edit suites
+retain ambiguity, skip, cancellation, stable numbering, unchanged contacts, account-only creation,
+and fixture-level membership-operation coverage. All account data is synthetic.
+
+### Multiple-contact label removal
+
+`tests/test_batch_remove_labels.py` covers combined inline/file targets, deduplication, previews,
+individual membership selection, cancellation and returning to selection, ambiguous identifiers,
+missing/no-op contacts, and long-list full/page browsing with hidden numbers. Existing label
+removal fixture contracts independently verify membership removal and last-group refusal.
+
+The suite exercises shared saving policy for contact failures, content-verification failures,
+shared-resource errors, unknown write outcomes, and interruption. It checks partial success,
+already-removed memberships, one catalog read, patterns frozen at preview, preservation of new
+memberships, and retention of account labels. `test_batch_filters.py` also exercises removal's
+shared search modes and validation before authorization.
+
+The first five batch regression cases failed against the previous single-contact implementation.
+Existing single-contact lookup expectations now reflect removal's batch skip semantics; label
+addition tests still cover the shared writer's original behavior.
+
+### Contact-list phone display
+
+`test_list_contact.py::test_canonical_phone_hidden` checks equal, differently formatted, and
+missing canonical forms, including a stored extension. Listings retain the stored number and
+label without showing canonical forms or modifying the source contact. The differently formatted
+and extension cases failed against the previous formatter before the display change.
+
+Contact detail alignment tests cover compact previews, full lists, and pages with one-, two-,
+and three-digit numbering. The two larger cases failed with fixed indentation; detail rows now
+use the shared renderer’s name-alignment marker.
+
 ## Email and custom-field editing
 
 ### Direct email editing
@@ -816,8 +899,8 @@ the fix; use a JSON array through `--file` to create multiple contacts.
   conflicting input rejection, keep/replace/all decisions, final confirmation, duplicate
   reduction, removal of all entries, no-op reruns, primary preservation/reassignment, concurrent
   changes, failed verification, and avoidance of Gmail calls.
-- Display regressions cover totals and numbered rows, multiple duplicate groups, local conflict
-  and removal numbering after consolidation, separate addition/update sections, missing and
+- Display regressions cover totals, selectable numbering, unnumbered conflict rows, multiple
+  duplicate groups, separate single-contact addition/update sections, missing and
   skipped entries, and action headings with --apply.
 - Listing tests cover populated and empty contacts, read-only requests, no Gmail calls, invalid
   inputs, and silent plural aliases with singular help text.
@@ -981,6 +1064,201 @@ the fix; use a JSON array through `--file` to create multiple contacts.
 
 - New syntax/selection cases failed on the previous implementation; existing single-pair coverage
   now uses `--field`.
+
+### Keyboard-friendly address separators
+
+- `tests/test_address_separators.py` verifies a spaced keyboard hyphen in inline add/remove
+  inputs and addition/removal/exclusion files, including exclusion patterns.
+- En/em dash separators remain accepted. Hyphens inside addresses and mixed dashes within
+  labels survive unchanged; splitting stops at the first separator.
+- Seven cases failed against the em-dash-only parser; all nine pass with the shared parser update.
+
+### Existing-email review clarity
+
+- `tests/test_email_review_clarity.py` distinguishes one existing decision plus a new address
+  from multiple existing decisions; equal saved labels do not count as decisions.
+- Keep/Enter preserves saved labels while final Yes adds only the new address; final No writes
+  nothing. Unchanged rows precede additions, batch options disappear for the last decision, and
+  single-addition confirmation names the address.
+- The initial three scenarios failed against the previous raw-input counting and output.
+
+### Email update descriptions
+
+- `tests/test_email_update_output.py` covers label addition/removal/replacement, duplicate
+  consolidation with and without a resulting label, selected updates from mixed lists, and
+  apply headings without prompts. It checks specific confirmation, stable selection numbers,
+  hidden zero-addition headings, no writes after declining, and exact saved results.
+- Six initial cases failed against the dense update summaries and generic confirmation.
+
+### Multiple-contact email removal
+
+`tests/test_batch_remove_email.py` exercises repeated/file targets, deduplication, shared search,
+address and wildcard removal, and duplicate-only mode. It checks per-contact survivor choices,
+identical occurrences, selecting a primary entry, differing labels, shared addresses across
+contacts, dot/plus distinctions, empty resulting lists, and untouched contact fields.
+
+Selection tests cover subsets, returning to selection, cancellation, kept-entry rejection,
+compact/full/page views, and hidden entry numbers. Ambiguity remains unresolved by `--apply`.
+Missing requests are grouped by contact; invalid inputs fail before account access.
+
+Failure tests exercise the actual guarded writer with stale previews, content mismatches,
+verification-read failure, interruption after a write, explicit rejection, and uncertain outcomes.
+No writes occur after incomplete preview reads. Patterns are not re-expanded after preview.
+The existing independent HTTP fixture contract verifies field replacement and etag enforcement.
+
+The initial three regression cases failed against the prior single-contact implementation.
+Shared filter and argument tests now include email removal; existing single-contact email tests
+continue to cover the planner, survivor rules, and verification.
+
+The batch duplicate all-clear regression uses twelve contacts and fails on any input request.
+It checks summary-only output without a contact list or viewing menu, both interactively and
+redirected, with and without `--apply`. All four cases failed before the summary-only change.
+
+### Multiple-contact custom-field removal
+
+`tests/test_batch_remove_custom_field.py` covers repeated/file targets, shared filters, deduplicated
+contacts, exact and case-different key/value matches, significant whitespace, empty stored values,
+and identical pairs. Selection counts all occurrences of a chosen pair within its contact while
+preserving pairs on other contacts, unrelated fields, and unselected entries.
+
+Tests cover subsets across both match groups, full/page viewing and hidden numbers, returning to
+selection, cancellation, redirected previews, `--apply`, ambiguity, missing targets, malformed
+stored data, and input validation. Twelve-contact no-match tests reject any prompt or result list.
+Real guarded-write tests cover stale previews, explicit rejection, verification mismatch, failed
+readback, uncertain writes, and interruption. Failed preview reads never write.
+
+The first six regressions failed against the prior single-contact implementation. Existing
+single-contact tests also exercise the extracted shared matching helper. The independent
+custom-field fixture contract verifies field replacement, preservation, and stale-etag rejection.
+
+Temporarily disabling the batch custom-field verifier made the saved-content regression fail:
+an incorrect result was reported as verified. The correct verifier was restored before full checks.
+
+A separate regression failed when exact/case-different display grouping reordered contact writes.
+Saving now retains resolved contact order independently of preview grouping and selection order.
+
+### Multiple-contact custom-field addition
+
+`tests/test_batch_add_custom_field.py` covers repeated/file targets, shared filters, deduplicated
+contacts and input pairs, exact existing-pair skips, preservation of stored duplicates, case
+variants, different values under one key, and significant whitespace. Selection applies individual
+contact/pair additions while preserving existing entries, metadata, and input order.
+
+Tests exercise compact/full/page views, hidden choices, nonselectable similarities, return/cancel,
+redirected previews, `--apply`, ambiguity, missing targets, empty stored fields, and validation
+before account access. Twelve-contact all-present cases prohibit prompts and result lists.
+Read failures, malformed data, and projected size failures prevent all writes.
+Real guarded-write tests cover stale previews, explicit rejection, verification mismatch, failed
+readback, uncertain writes, and interruption, including continuation and not-attempted totals.
+
+The first six regressions failed against the old single-contact implementation. Addition and
+removal now share batch reads and saving in `batch_custom_fields.py`, while their review logic
+remains separate. Both single-contact and batch additions use the same exact-pair planner.
+Existing removal regressions and the independent custom-field transport contract verify that
+shared changes preserve removal behavior, field replacement, unrelated fields, and etag checks.
+
+Temporarily disabling the shared verifier made the addition mismatch regression fail: it returned
+success instead of an unverified result. The verifier was restored before final checks.
+
+### Multiple-contact email addition
+
+`test_batch_add_email.py` covers combined file/inline targets, deduplication, filters, individual
+addition/update selection, batch-wide conflict choices, no-op summaries, and one webpage fetch.
+It checks apply/replacement combinations, primary duplicate survival, cancellation before writes,
+per-contact label suppression, normalization errors before review, and subset size validation.
+Long-list tests exercise full/page viewing and original change numbers. The first six regressions
+failed against the single-target implementation before integration.
+
+Real guarded-save tests cover stale previews, explicit rejection, response content mismatch,
+failed readback, uncertain writes, authorization failure, and interruption. The shared email
+writer also retains removal regression coverage. Independent fixture tests establish replacement
+of the masked email list, preservation of unrelated fields, source-etag rejection, and duplicate
+occurrence retention. Existing single-contact tests cover conflict text and selection behavior.
+
+Temporarily bypassing the shared email verifier made the addition mismatch test fail because it
+reported success instead of an unverified result. The verifier was restored before final checks.
+
+### Select batch email changes before conflict review
+
+`test_batch_add_email.py` checks contact-order proposals, unselected conflicts never prompted,
+Replace/Keep scope limited to selection, cancellation before writes, fresh decisions after
+returning to selection, no save prompt when all conflicts are kept, and one final approval.
+A regression asserting selection before conflicts failed before implementation. Completion
+checks cover singular addition/update wording. Existing guarded-save and primary-preservation
+tests exercise the same write path.
+
+## Phone editing
+
+### Phone listing and duplicate removal
+
+`tests/test_phone_edit.py` covers formatting and canonical-number matching, country-code
+boundaries, extensions, unparseable values, primary retention, labels, individual duplicate
+selection, returning to selection, cancellation, noninteractive preview, apply, no-ops, and
+plural aliases. The shared field-update path is exercised for stale previews and independent
+readback. Tests check retained occurrence counts and unrelated data, not just success messages.
+
+The independent fixture contract confirms phone-only replacement, preservation of other fields,
+and stale-etag rejection. The initial CLI tests failed before implementation. Temporarily disabling
+phone verification makes the six damaged-response cases and independent-readback case fail;
+the fault is restored before final verification. No live phone writes are part of these tests.
+
+### Phone formatting
+
+`tests/test_phone_format.py` covers international grouping across multiple countries, significant
+leading zeros, canonical forms, extension preservation, unsupported or conflicting values,
+no country guessing, no-ops, stable numbering, partial selection, cancellation, returning to
+selection, noninteractive preview, apply, and the plural alias. Duplicate entries remain separate.
+Concurrent edits prevent writes; damaged update responses and independent readbacks fail verification.
+
+An independent library contract checks international parsing, significant-zero round trips,
+impossible length detection, and rejection of countryless parsing. The installed-package test
+runs the formatter from a clean wheel installation to verify its dependency is included.
+
+The initial CLI cases failed before implementation. Temporarily bypassing the verification callback
+made both damaged-response/readback tests fail; restoring it makes them pass. Tests use synthetic
+contacts and local fixtures, with no live Google writes.
+
+### Batch phone formatting
+
+`tests/test_batch_phone_format.py` covers repeatable inline identifiers, combined UTF-8/BOM files,
+input validation before authorization, shared file-parser behavior, one matching scan, overlapping
+identifier deduplication, ambiguity selection/skip/cancel, missing contacts, and successful no-ops.
+Grouped phone-entry selection preserves global numbers and gaps, supports returning to selection,
+and keeps unselected contacts and fields unchanged. EOF and noninteractive preview never write.
+
+Every target is read and every proposed update passes local size guards before any write. The
+existing phone-only HTTP fixture contract and installed formatter checks remain applicable.
+Tests exercise real stale-preview checks and both response/readback content verification: a
+contact-specific failure continues, while readback connection failure stops with an unverified
+result. Injected explicit rejection, shared error, unknown write outcome, interruption before/after
+write, and later-contact failure verify counts, exit status, and preservation of completed work.
+
+Initial batch tests failed 16 cases before implementation. Temporarily removing contact-specific
+failure classification caused three stale/response/readback continuation tests to fail; the
+classification was restored. The existing single-lookup missing-target test now reflects
+`format-phone`'s batch skip behavior; other single-contact commands still error on no match.
+
+### Multiple-contact duplicate phone removal
+
+`tests/test_batch_remove_phone.py` covers repeated/file targets, shared search, deduplication,
+within-contact duplicate grouping, primary retention, and individual occurrence selection.
+Normalized formats and canonical numbers reuse `test_phone_edit.py` fixtures; distinct extensions,
+countryless numbers without canonical forms, and unsupported values remain separate or unchanged.
+The independent phone fixture contract verifies field replacement, unrelated-field preservation,
+and stale-etag rejection directly against the HTTP fake.
+
+Batch tests cover full/page viewing, hidden numbers, kept-entry rejection, return/cancel,
+redirected previews, `--apply`, ambiguity, missing contacts, and validation before authorization.
+Twelve-contact all-clear cases prohibit prompts and lists with and without `--apply`, in both
+interactive and redirected runs. Shared numbers across contacts never trigger removal.
+
+Real guarded-write tests cover stale previews, explicit rejection, saved-content mismatch,
+failed readback, uncertain writes, and interruption after a write. They distinguish continuation
+from stopping and check not-attempted totals. Incomplete preview reads never write.
+The first six regressions failed against the previous single-contact implementation.
+
+Temporarily disabling the batch phone verifier made the saved-content regression fail because
+an incorrect saved list was reported as successful. The verifier was restored before full checks.
 
 ## Gmail sender searches
 
@@ -1322,6 +1600,103 @@ the fix; use a JSON array through `--file` to create multiple contacts.
 - Browser authorization uses the same wait context.
 - Stored sender-sync metrics retain their previous elapsed-time semantics.
 
+### Explicit multi-option prompt defaults
+
+- `tests/test_prompt_wording.py` covers separate email conflict options, label removal/replacement,
+  duplicate consolidation, Keep/Enter behavior, legacy keys, and returning to selection.
+- Existing merge and grouped-review tests assert explicit default wording while preserving their
+  saved-state, cancellation, selection, and no-write checks.
+- Seven new email/duplicate prompt cases failed against the previous UI. The selection default
+  case also checks that Enter actually returns to selection rather than confirming a write.
+- Historical layout regressions verified indentation and separation. Current conflict menus
+  show one email inline or unnumbered duplicate rows; later cleanup tests cover the revised layout.
+- Simple yes/no confirmations retain their existing behavior and notation.
+
+### Batch email, phone, and label listings
+
+`tests/test_batch_lists.py` covers repeatable identifiers combined with UTF-8/BOM files,
+validation before authorization, resolved-ID deduplication, and one target read per contact.
+Ambiguous inputs support all/subset/skip/cancel; redirected ambiguity errors, and EOF cancels
+before target reads. No mutation method may be called during listing.
+
+Output checks cover stable contact numbers after missing targets, single-contact headings,
+empty lists, and email/phone duplicate references scoped to each contact. Label tests verify
+that both pages of the fixture's label response are read once for the batch and that memberships
+remain contact-specific. Existing label fixture-contract and account-count tests retain their
+independent pagination, field-mask, and no-contact-mode checks.
+
+Read failures and interruptions preserve earlier output, stop before later reads, and report
+listed/skipped/failed/not-attempted counts. Malformed email, phone, and membership data cannot
+appear as an empty successful list. An empty contact file never becomes account-label mode.
+
+The initial cases failed 21 tests against the old single-contact implementation. Temporarily
+refetching labels for each contact failed the pagination/reuse test; continuing after a read
+failure failed all six interruption/failure cases. Both faults were restored before final checks.
+Older lookup assertions now reflect missing-target skips and shared batch ambiguity presentation
+for these three listings; other commands retain their documented targeting behavior.
+The worker-cleanup regression now injects failures at the shared listing entry point and still
+verifies subprocess/pipe/transport cleanup on success, reported errors, interruption, and unexpected
+exceptions across repeated invocations. Missing-input tests retain the pre-authorization guard;
+validation now accepts either inline identifiers or a file instead of requiring `--contact` alone.
+
+#### Repeated targets on single-contact commands
+
+`tests/test_contact_argument.py` checks both single-contact commands: repeating `--contact`
+with either the same or a different value fails before authorization. The second occurrence also
+uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the eleven
+batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
+The original implementation failed 17 cases; all 30 pass after the change.
+
+### Compact lists and browsing
+
+`tests/test_compact_lists.py` covers the shared terminal view: lists over ten items and tall
+multiline lists collapse, retain original numbers, and expose full or paginated details.
+Tests check threshold boundaries, terminal-width wrapping, page navigation, invalid choices,
+EOF, interruption, and command-local cleanup. Redirecting any standard stream keeps complete
+output without browsing prompts. Time spent browsing is excluded from active time.
+
+Selection tests cover hidden eligible numbers, selecting all, returning from a subset to the
+complete list, and multiple pending lists. Viewing cannot approve a write. Integration cases
+exercise long merge conflicts, possible matches, and phone-formatting previews; conflict target
+indices remain unchanged. The batch-list suite checks all three field listings with thirteen
+synthetic contacts, both interactively and redirected: one combined results list, no preliminary
+matching list, complete details when expanded, unchanged reads, and no writes.
+
+Two initial regression cases failed before implementation. Raising the compact threshold to
+1,000 temporarily made the compact-output test fail; restoring ten made it pass. Existing
+selection and email-review assertions were updated for hidden-item wording and numbered
+unchanged entries while retaining their outcome checks. These checks use synthetic local
+fixtures, not live Google contacts.
+
+### Informational rows in selection previews
+
+The shared list renderer accepts unnumbered informational rows and retains their dash markers
+in compact, full, paginated, and redirected output. All four renderer regressions failed before
+implementation. Email-removal coverage checks that kept email entries and unchanged contacts
+are dashed while removable occurrences retain selectable numbers; a number outside the eligible choices
+is rejected without changing the selection. Email, phone, label, and custom-field previews use
+the same distinction. Ordinary read-only lists and selectable similar-field matches stay numbered.
+
+A separate failing regression caught duplicate-reference suffixes pointing to removed row numbers
+in unchanged email lists. Those informational rows now show each stored entry without a numbered
+duplicate reference; numbered read-only lists retain their references.
+
+#### Preview block timestamps
+
+- `tests/test_timestamps.py` covers nested preview scopes, blank lines, fresh blocks,
+  and cleanup after an exception.
+- `tests/test_batch_remove_email.py` checks a timestamped removal heading, plain kept-entry
+  heading, and fresh timestamps for selection and subset review without writes.
+
+### Pager boundary controls
+
+`tests/test_compact_lists.py` verifies first, middle, last, and single-page prompts;
+only usable directions are offered. Enter advances until the last page, then returns.
+Unavailable directions and invalid input do not reprint page content. EOF returns and
+interruption restores viewer state. A command-level test returns from the last page to
+selection, cancels, and verifies no writes. Five boundary regressions failed against the
+old unconditional prompt before the shared pager was changed.
+
 ## Transport and diagnostics
 
 ### Expired or revoked authorization
@@ -1536,202 +1911,7 @@ the fix; use a JSON array through `--file` to create multiple contacts.
 
 - These tests do not call Google or establish the live failure cause.
 
-## Explicit multi-option prompt defaults
-
-- `tests/test_prompt_wording.py` covers separate email conflict options, label removal/replacement,
-  duplicate consolidation, Keep/Enter behavior, legacy keys, and returning to selection.
-- Existing merge and grouped-review tests assert explicit default wording while preserving their
-  saved-state, cancellation, selection, and no-write checks.
-- Seven new email/duplicate prompt cases failed against the previous UI. The selection default
-  case also checks that Enter actually returns to selection rather than confirming a write.
-- Layout assertions distinguish indented single-entry choices from duplicate-group and batch
-  choices; five cases failed before adding indentation and separation, then passed.
-- Simple yes/no confirmations retain their existing behavior and notation.
-
-## Keyboard-friendly address separators
-
-- `tests/test_address_separators.py` verifies a spaced keyboard hyphen in inline add/remove
-  inputs and addition/removal/exclusion files, including exclusion patterns.
-- En/em dash separators remain accepted. Hyphens inside addresses and mixed dashes within
-  labels survive unchanged; splitting stops at the first separator.
-- Seven cases failed against the em-dash-only parser; all nine pass with the shared parser update.
-
-## Existing-email review clarity
-
-- `tests/test_email_review_clarity.py` distinguishes one existing decision plus a new address
-  from multiple existing decisions; equal saved labels do not count as decisions.
-- Keep/Enter preserves saved labels while final Yes adds only the new address; final No writes
-  nothing. Unchanged rows precede additions, batch options disappear for the last decision, and
-  single-addition confirmation names the address.
-- The initial three scenarios failed against the previous raw-input counting and output.
-
-## Email update descriptions
-
-- `tests/test_email_update_output.py` covers label addition/removal/replacement, duplicate
-  consolidation with and without a resulting label, selected updates from mixed lists, and
-  apply headings without prompts. It checks specific confirmation, stable selection numbers,
-  hidden zero-addition headings, no writes after declining, and exact saved results.
-- Six initial cases failed against the dense update summaries and generic confirmation.
-
-## Testing documentation checks
-
-- `test_ci_scope.py` permits lightweight checks for the exact `tests/README.md` path, alone or
-  with other ordinary documentation. Mixed code changes, fixture Markdown, and other Markdown
-  under `tests/` still require full checks.
-- `test_repository_checks.py` verifies that a missing file or heading linked from the tests README
-  fails documentation checks, then repairs each link and verifies success.
-- Two routing cases and both broken-link cases failed before the implementation change.
-  Temporary fixture directories contain only synthetic Markdown; no application or Google calls
-  are needed to establish these contracts.
-
-## Phone listing and duplicate removal
-
-`tests/test_phone_edit.py` covers formatting and canonical-number matching, country-code
-boundaries, extensions, unparseable values, primary retention, labels, individual duplicate
-selection, returning to selection, cancellation, noninteractive preview, apply, no-ops, and
-plural aliases. The shared field-update path is exercised for stale previews and independent
-readback. Tests check retained occurrence counts and unrelated data, not just success messages.
-
-The independent fixture contract confirms phone-only replacement, preservation of other fields,
-and stale-etag rejection. The initial CLI tests failed before implementation. Temporarily disabling
-phone verification makes the six damaged-response cases and independent-readback case fail;
-the fault is restored before final verification. No live phone writes are part of these tests.
-
-## Phone formatting
-
-`tests/test_phone_format.py` covers international grouping across multiple countries, significant
-leading zeros, canonical forms, extension preservation, unsupported or conflicting values,
-no country guessing, no-ops, stable numbering, partial selection, cancellation, returning to
-selection, noninteractive preview, apply, and the plural alias. Duplicate entries remain separate.
-Concurrent edits prevent writes; damaged update responses and independent readbacks fail verification.
-
-An independent library contract checks international parsing, significant-zero round trips,
-impossible length detection, and rejection of countryless parsing. The installed-package test
-runs the formatter from a clean wheel installation to verify its dependency is included.
-
-The initial CLI cases failed before implementation. Temporarily bypassing the verification callback
-made both damaged-response/readback tests fail; restoring it makes them pass. Tests use synthetic
-contacts and local fixtures, with no live Google writes.
-
-## Single-contact lookup across commands
-
-`tests/test_single_contact_lookup.py` covers all twelve single-contact command routes using a
-resolved name, missing targets, cancellation before target reads, and help text. Actual reads and
-email writes verify complete name/email/phone lookup, extension ambiguity, later-page matches,
-ID/URL compatibility without account scans, and writing only the chosen target.
-
-Ambiguous `--apply` requires one contact; redirected ambiguity errors. Choosing a contact does not
-approve a write. Empty input, bulk syntax, out-of-range choices, EOF, lookup failures, and malformed
-identifiers have explicit coverage. The independent `select_one` contract rejects lists/ranges and
-numbers absent from the displayed set. Existing resolver tests retain multiple-contact `add-label`
-coverage; command-specific suites retain concurrency and post-write verification coverage.
-
-The initial tests produced 36 failures before integration. A temporary fault that automatically
-picked the first ambiguous match caused all 16 ambiguity/apply/cancellation cases to fail; the fault
-was restored before the final suites. Lookup reuses the existing paginated matching-field read.
-
-Four older invalid-ID tests now use malformed URLs because plain words are valid name queries.
-The timestamp test also explicitly blocks authorization; a controlled valid-name input proves that
-this guard fails before account access. The guard closes a gap exposed during the first suite run,
-when the formerly invalid word reached live read-only lookup. No Google writes occurred.
-
-## Batch phone formatting
-
-`tests/test_batch_phone_format.py` covers repeatable inline identifiers, combined UTF-8/BOM files,
-input validation before authorization, shared file-parser behavior, one matching scan, overlapping
-identifier deduplication, ambiguity selection/skip/cancel, missing contacts, and successful no-ops.
-Grouped phone-entry selection preserves global numbers and gaps, supports returning to selection,
-and keeps unselected contacts and fields unchanged. EOF and noninteractive preview never write.
-
-Every target is read and every proposed update passes local size guards before any write. The
-existing phone-only HTTP fixture contract and installed formatter checks remain applicable.
-Tests exercise real stale-preview checks and both response/readback content verification: a
-contact-specific failure continues, while readback connection failure stops with an unverified
-result. Injected explicit rejection, shared error, unknown write outcome, interruption before/after
-write, and later-contact failure verify counts, exit status, and preservation of completed work.
-
-Initial batch tests failed 16 cases before implementation. Temporarily removing contact-specific
-failure classification caused three stale/response/readback continuation tests to fail; the
-classification was restored. The existing single-lookup missing-target test now reflects
-`format-phone`'s batch skip behavior; other single-contact commands still error on no match.
-
-## Batch label additions
-
-`tests/test_batch_labels.py` covers combined repeatable identifiers and UTF-8/BOM files,
-validation before authorization, deduplication, and creating every needed shared label before
-contact writes. Single-contact additions reuse the same saving policy while preserving their
-membership-aware spelling choices and preview.
-
-The writer classification tests exercise missing-contact responses, shared-label rejection,
-stale identities, content mismatches, and failed verification reads. Batch cases check continued
-contact-specific failures, partial label success, shared failures, uncertain writes, and
-interruptions before/after submission. They assert memberships, write counts, exit codes, and
-verified/failed/unverified/unattempted totals. Concurrent additions require no duplicate write.
-Shared creation failures report labels already created and leave every contact unattempted.
-
-The initial seven cases failed against the previous implementation. Temporarily classifying a
-content mismatch as a generic uncertain write made its classification regression fail; restoring
-contact-specific classification passes. Existing resolver, label-output, and label-edit suites
-retain ambiguity, skip, cancellation, stable numbering, unchanged contacts, account-only creation,
-and fixture-level membership-operation coverage. All account data is synthetic.
-
-## Batch email, phone, and label listings
-
-`tests/test_batch_lists.py` covers repeatable identifiers combined with UTF-8/BOM files,
-validation before authorization, resolved-ID deduplication, and one target read per contact.
-Ambiguous inputs support all/subset/skip/cancel; redirected ambiguity errors, and EOF cancels
-before target reads. No mutation method may be called during listing.
-
-Output checks cover stable contact numbers after missing targets, single-contact headings,
-empty lists, and email/phone duplicate references scoped to each contact. Label tests verify
-that both pages of the fixture's label response are read once for the batch and that memberships
-remain contact-specific. Existing label fixture-contract and account-count tests retain their
-independent pagination, field-mask, and no-contact-mode checks.
-
-Read failures and interruptions preserve earlier output, stop before later reads, and report
-listed/skipped/failed/not-attempted counts. Malformed email, phone, and membership data cannot
-appear as an empty successful list. An empty contact file never becomes account-label mode.
-
-The initial cases failed 21 tests against the old single-contact implementation. Temporarily
-refetching labels for each contact failed the pagination/reuse test; continuing after a read
-failure failed all six interruption/failure cases. Both faults were restored before final checks.
-Older lookup assertions now reflect missing-target skips and shared batch ambiguity presentation
-for these three listings; other commands retain their documented targeting behavior.
-The worker-cleanup regression now injects failures at the shared listing entry point and still
-verifies subprocess/pipe/transport cleanup on success, reported errors, interruption, and unexpected
-exceptions across repeated invocations. Missing-input tests retain the pre-authorization guard;
-validation now accepts either inline identifiers or a file instead of requiring `--contact` alone.
-
-### Repeated targets on single-contact commands
-
-`tests/test_contact_argument.py` checks both single-contact commands: repeating `--contact`
-with either the same or a different value fails before authorization. The second occurrence also
-uses `--contact=VALUE` to cover that spelling. Single targets still parse, while the eleven
-batch-capable commands retain repeated inputs. Main-help assertions cover plural label wording.
-The original implementation failed 17 cases; all 30 pass after the change.
-
-## Compact lists and browsing
-
-`tests/test_compact_lists.py` covers the shared terminal view: lists over ten items and tall
-multiline lists collapse, retain original numbers, and expose full or paginated details.
-Tests check threshold boundaries, terminal-width wrapping, page navigation, invalid choices,
-EOF, interruption, and command-local cleanup. Redirecting any standard stream keeps complete
-output without browsing prompts. Time spent browsing is excluded from active time.
-
-Selection tests cover hidden eligible numbers, selecting all, returning from a subset to the
-complete list, and multiple pending lists. Viewing cannot approve a write. Integration cases
-exercise long merge conflicts, possible matches, and phone-formatting previews; conflict target
-indices remain unchanged. The batch-list suite checks all three field listings with thirteen
-synthetic contacts, both interactively and redirected: one combined results list, no preliminary
-matching list, complete details when expanded, unchanged reads, and no writes.
-
-Two initial regression cases failed before implementation. Raising the compact threshold to
-1,000 temporarily made the compact-output test fail; restoring ten made it pass. Existing
-selection and email-review assertions were updated for hidden-item wording and numbered
-unchanged entries while retaining their outcome checks. These checks use synthetic local
-fixtures, not live Google contacts.
-
-## Quota wait countdown
+### Quota wait countdown
 
 `tests/test_quota_countdown.py` uses virtual time and an in-memory terminal to check countdown
 updates, fractional and zero waits, 60/121-second boundaries, oversleep handling, clean redirected
@@ -1744,7 +1924,7 @@ Three countdown regressions failed against the previous implementation before th
 These tests use no network requests or real waits.
 
 
-### Readability follow-up
+#### Readability follow-up
 
 Compact-view tests check field values in previews, one viewing menu, whole-entry page packing,
 continued headings for oversized entries, and preservation of every field on narrow pages.
@@ -1774,186 +1954,15 @@ prompt fails the test. Batch listings run with the same single-answer contract. 
 selection and confirmation cases verify that viewing still returns to the pending decision
 and cannot authorize a write. Both new cases failed before the read-only exit change.
 
-## Multiple-contact label removal
+## Testing infrastructure
 
-`tests/test_batch_remove_labels.py` covers combined inline/file targets, deduplication, previews,
-individual membership selection, cancellation and returning to selection, ambiguous identifiers,
-missing/no-op contacts, and long-list full/page browsing with hidden numbers. Existing label
-removal fixture contracts independently verify membership removal and last-group refusal.
+### Testing documentation checks
 
-The suite exercises shared saving policy for contact failures, content-verification failures,
-shared-resource errors, unknown write outcomes, and interruption. It checks partial success,
-already-removed memberships, one catalog read, patterns frozen at preview, preservation of new
-memberships, and retention of account labels. `test_batch_filters.py` also exercises removal's
-shared search modes and validation before authorization.
-
-The first five batch regression cases failed against the previous single-contact implementation.
-Existing single-contact lookup expectations now reflect removal's batch skip semantics; label
-addition tests still cover the shared writer's original behavior.
-
-## Multiple-contact email removal
-
-`tests/test_batch_remove_email.py` exercises repeated/file targets, deduplication, shared search,
-address and wildcard removal, and duplicate-only mode. It checks per-contact survivor choices,
-identical occurrences, selecting a primary entry, differing labels, shared addresses across
-contacts, dot/plus distinctions, empty resulting lists, and untouched contact fields.
-
-Selection tests cover subsets, returning to selection, cancellation, kept-entry rejection,
-compact/full/page views, and hidden entry numbers. Ambiguity remains unresolved by `--apply`.
-Missing requests are grouped by contact; invalid inputs fail before account access.
-
-Failure tests exercise the actual guarded writer with stale previews, content mismatches,
-verification-read failure, interruption after a write, explicit rejection, and uncertain outcomes.
-No writes occur after incomplete preview reads. Patterns are not re-expanded after preview.
-The existing independent HTTP fixture contract verifies field replacement and etag enforcement.
-
-The initial three regression cases failed against the prior single-contact implementation.
-Shared filter and argument tests now include email removal; existing single-contact email tests
-continue to cover the planner, survivor rules, and verification.
-
-The batch duplicate all-clear regression uses twelve contacts and fails on any input request.
-It checks summary-only output without a contact list or viewing menu, both interactively and
-redirected, with and without `--apply`. All four cases failed before the summary-only change.
-
-## Multiple-contact duplicate phone removal
-
-`tests/test_batch_remove_phone.py` covers repeated/file targets, shared search, deduplication,
-within-contact duplicate grouping, primary retention, and individual occurrence selection.
-Normalized formats and canonical numbers reuse `test_phone_edit.py` fixtures; distinct extensions,
-countryless numbers without canonical forms, and unsupported values remain separate or unchanged.
-The independent phone fixture contract verifies field replacement, unrelated-field preservation,
-and stale-etag rejection directly against the HTTP fake.
-
-Batch tests cover full/page viewing, hidden numbers, kept-entry rejection, return/cancel,
-redirected previews, `--apply`, ambiguity, missing contacts, and validation before authorization.
-Twelve-contact all-clear cases prohibit prompts and lists with and without `--apply`, in both
-interactive and redirected runs. Shared numbers across contacts never trigger removal.
-
-Real guarded-write tests cover stale previews, explicit rejection, saved-content mismatch,
-failed readback, uncertain writes, and interruption after a write. They distinguish continuation
-from stopping and check not-attempted totals. Incomplete preview reads never write.
-The first six regressions failed against the previous single-contact implementation.
-
-Temporarily disabling the batch phone verifier made the saved-content regression fail because
-an incorrect saved list was reported as successful. The verifier was restored before full checks.
-
-## Multiple-contact custom-field removal
-
-`tests/test_batch_remove_custom_field.py` covers repeated/file targets, shared filters, deduplicated
-contacts, exact and case-different key/value matches, significant whitespace, empty stored values,
-and identical pairs. Selection counts all occurrences of a chosen pair within its contact while
-preserving pairs on other contacts, unrelated fields, and unselected entries.
-
-Tests cover subsets across both match groups, full/page viewing and hidden numbers, returning to
-selection, cancellation, redirected previews, `--apply`, ambiguity, missing targets, malformed
-stored data, and input validation. Twelve-contact no-match tests reject any prompt or result list.
-Real guarded-write tests cover stale previews, explicit rejection, verification mismatch, failed
-readback, uncertain writes, and interruption. Failed preview reads never write.
-
-The first six regressions failed against the prior single-contact implementation. Existing
-single-contact tests also exercise the extracted shared matching helper. The independent
-custom-field fixture contract verifies field replacement, preservation, and stale-etag rejection.
-
-Temporarily disabling the batch custom-field verifier made the saved-content regression fail:
-an incorrect result was reported as verified. The correct verifier was restored before full checks.
-
-A separate regression failed when exact/case-different display grouping reordered contact writes.
-Saving now retains resolved contact order independently of preview grouping and selection order.
-
-## Multiple-contact custom-field addition
-
-`tests/test_batch_add_custom_field.py` covers repeated/file targets, shared filters, deduplicated
-contacts and input pairs, exact existing-pair skips, preservation of stored duplicates, case
-variants, different values under one key, and significant whitespace. Selection applies individual
-contact/pair additions while preserving existing entries, metadata, and input order.
-
-Tests exercise compact/full/page views, hidden choices, nonselectable similarities, return/cancel,
-redirected previews, `--apply`, ambiguity, missing targets, empty stored fields, and validation
-before account access. Twelve-contact all-present cases prohibit prompts and result lists.
-Read failures, malformed data, and projected size failures prevent all writes.
-Real guarded-write tests cover stale previews, explicit rejection, verification mismatch, failed
-readback, uncertain writes, and interruption, including continuation and not-attempted totals.
-
-The first six regressions failed against the old single-contact implementation. Addition and
-removal now share batch reads and saving in `batch_custom_fields.py`, while their review logic
-remains separate. Both single-contact and batch additions use the same exact-pair planner.
-Existing removal regressions and the independent custom-field transport contract verify that
-shared changes preserve removal behavior, field replacement, unrelated fields, and etag checks.
-
-Temporarily disabling the shared verifier made the addition mismatch regression fail: it returned
-success instead of an unverified result. The verifier was restored before final checks.
-
-## Contact-list phone display
-
-`test_list_contact.py::test_canonical_phone_hidden` checks equal, differently formatted, and
-missing canonical forms, including a stored extension. Listings retain the stored number and
-label without showing canonical forms or modifying the source contact. The differently formatted
-and extension cases failed against the previous formatter before the display change.
-
-Contact detail alignment tests cover compact previews, full lists, and pages with one-, two-,
-and three-digit numbering. The two larger cases failed with fixed indentation; detail rows now
-use the shared renderer’s name-alignment marker.
-
-## Multiple-contact email addition
-
-`test_batch_add_email.py` covers combined file/inline targets, deduplication, filters, individual
-addition/update selection, batch-wide conflict choices, no-op summaries, and one webpage fetch.
-It checks apply/replacement combinations, primary duplicate survival, cancellation before writes,
-per-contact label suppression, normalization errors before review, and subset size validation.
-Long-list tests exercise full/page viewing and original change numbers. The first six regressions
-failed against the single-target implementation before integration.
-
-Real guarded-save tests cover stale previews, explicit rejection, response content mismatch,
-failed readback, uncertain writes, authorization failure, and interruption. The shared email
-writer also retains removal regression coverage. Independent fixture tests establish replacement
-of the masked email list, preservation of unrelated fields, source-etag rejection, and duplicate
-occurrence retention. Existing single-contact tests cover conflict text and selection behavior.
-
-Temporarily bypassing the shared email verifier made the addition mismatch test fail because it
-reported success instead of an unverified result. The verifier was restored before final checks.
-
-## Informational rows in selection previews
-
-The shared list renderer accepts unnumbered informational rows and retains their dash markers
-in compact, full, paginated, and redirected output. All four renderer regressions failed before
-implementation. Email-removal coverage checks that kept email entries and unchanged contacts
-are dashed while removable occurrences retain selectable numbers; a number outside the eligible choices
-is rejected without changing the selection. Email, phone, label, and custom-field previews use
-the same distinction. Ordinary read-only lists and selectable similar-field matches stay numbered.
-
-A separate failing regression caught duplicate-reference suffixes pointing to removed row numbers
-in unchanged email lists. Those informational rows now show each stored entry without a numbered
-duplicate reference; numbered read-only lists retain their references.
-
-### Preview block timestamps
-
-- `tests/test_timestamps.py` covers nested preview scopes, blank lines, fresh blocks,
-  and cleanup after an exception.
-- `tests/test_batch_remove_email.py` checks a timestamped removal heading, plain kept-entry
-  heading, and fresh timestamps for selection and subset review without writes.
-
-### Import overview and decision details
-
-- `test_import_overview.py` checks that a single matching input appears once and that an
-  interactive batch initially shows identity/status, with full fields and match reasons available
-  through the shared viewer before selection. Both regressions failed before implementation.
-- `test_contact_selection.py` preserves original input numbering and verifies selected details
-  before new-contact creation, including when all inputs are selected.
-
-### Select batch email changes before conflict review
-
-`test_batch_add_email.py` checks contact-order proposals, unselected conflicts never prompted,
-Replace/Keep scope limited to selection, cancellation before writes, fresh decisions after
-returning to selection, no save prompt when all conflicts are kept, and one final approval.
-A regression asserting selection before conflicts failed before implementation. Completion
-checks cover singular addition/update wording. Existing guarded-save and primary-preservation
-tests exercise the same write path.
-
-### Pager boundary controls
-
-`tests/test_compact_lists.py` verifies first, middle, last, and single-page prompts;
-only usable directions are offered. Enter advances until the last page, then returns.
-Unavailable directions and invalid input do not reprint page content. EOF returns and
-interruption restores viewer state. A command-level test returns from the last page to
-selection, cancels, and verifies no writes. Five boundary regressions failed against the
-old unconditional prompt before the shared pager was changed.
+- `test_ci_scope.py` permits lightweight checks for the exact `tests/README.md` path, alone or
+  with other ordinary documentation. Mixed code changes, fixture Markdown, and other Markdown
+  under `tests/` still require full checks.
+- `test_repository_checks.py` verifies that a missing file or heading linked from the tests README
+  fails documentation checks, then repairs each link and verifies success.
+- Two routing cases and both broken-link cases failed before the implementation change.
+  Temporary fixture directories contain only synthetic Markdown; no application or Google calls
+  are needed to establish these contracts.

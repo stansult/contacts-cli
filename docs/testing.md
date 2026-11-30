@@ -54,12 +54,14 @@ These are starting points, not an exhaustive list of test files.
 | Authorization | `test_auth.py`, `test_reauthorization.py` | OAuth setup, consent, scope upgrades, token storage, and failures |
 | Creation and validation | `test_contact_inputs.py`, `test_contact_create.py` | Person JSON, local validation, creation, labels, and partial outcomes |
 | Import review and merging | `test_contact_matches.py`, `test_contact_merge.py`, `test_merge_conflicts.py`, `test_grouped_additions.py`, `test_label_only_import.py` | Duplicate decisions, conflict resolution, grouped review, and saved outcomes |
-| Contact lookup | `test_list_contact.py`, `test_contact_resolution.py` | Partial/exact listing, identifier files, ambiguity, and label targets |
+| Contact lookup | `test_list_contact.py`, `test_contact_resolution.py`, `test_contact_identity.py` | Partial/exact listing, identifier files, ambiguity, and label targets |
 | Duplication | `test_duplicate.py` | Copyable fields, photo handling, identities, and independent verification |
 | Sender sync | `test_search.py`, `test_search_input.py`, `test_sender_criteria.py`, `test_label_sync.py`, `test_sync.py` | Search requests, completeness, conflicts, writes, and reruns |
 | Sender identities | `test_own_addresses.py`, `test_sender_labels.py` | Own-address exclusions and saved display labels |
 | Explicit exclusions | `test_exclude.py`, `test_exclude_files.py`, `test_exclude_patterns.py`, `test_exclude_other.py` | Exact and wildcard inputs, group exclusion, local matching, and query integration |
 | Email editing | `test_email_edit.py`, `test_email_selection.py`, `test_email_update_output.py`, `test_primary_normalization.py` | Listing, addition, removal, conflicts, duplicates, and preservation |
+| Batch edits | `test_batch_add_email.py`, `test_batch_remove_email.py`, `test_batch_remove_phone.py`, `test_batch_add_custom_field.py` | Cross-contact selection, guarded saves, partial failures, and no-op behavior |
+| Phones | `test_phone_edit.py`, `test_phone_format.py` | Duplicate identity, primary retention, international formatting, and extensions |
 | Contact labels | `test_label_edit.py`, `test_remove_label.py`, `test_label_output.py`, `test_label_selection.py` | Membership edits, case choices, wildcard removal, selection, and partial failures |
 | Account labels | `test_account_labels.py`, `test_list_label.py`, `test_label_counts.py`, `test_label_data.py` | Shared catalog reads, listing, counts, and label creation |
 | Custom fields | `test_custom_fields.py`, `test_custom_field_add_pairs.py`, `test_custom_field_selection.py` | Exact additions, case-insensitive removal choices, partial selection, duplicate handling, and preservation |
@@ -211,9 +213,11 @@ Use its subsystem index rather than maintaining a second full list of regression
 - [Duplication](regression-coverage.md#duplication)
 - [Contact lookup and labels](regression-coverage.md#contact-lookup-and-labels)
 - [Email and custom-field editing](regression-coverage.md#email-and-custom-field-editing)
+- [Phone editing](regression-coverage.md#phone-editing)
 - [Gmail sender searches](regression-coverage.md#gmail-sender-searches)
 - [Presentation and interaction](regression-coverage.md#presentation-and-interaction)
 - [Transport and diagnostics](regression-coverage.md#transport-and-diagnostics)
+- [Testing infrastructure](regression-coverage.md#testing-infrastructure)
 
 Record the tested behavior, fixture checks, evidence that the regression detects failure, and
 limits of the result. Keep private logs outside Git. Historical suite counts are evidence for

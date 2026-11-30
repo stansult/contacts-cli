@@ -366,8 +366,10 @@ created only after final confirmation, or with `--apply`.
 
 ## Creation and failures
 
-The numbered preview includes all supplied fields with readable property names, dates, and
-yes/no values, plus the labels applied to every contact.
+Detailed previews include all supplied fields with readable property names, dates, and
+yes/no values, plus the labels applied to every contact. Interactive batches start with the
+compact identity/status overview described above; selected contacts receive full details
+before final approval.
 Without duplicate conflicts, multiple contacts offer `all`, numbers/ranges such as `2,4-6`, or `q`
 to cancel. Overlapping selections count once, and creation follows original input order. A subset preview keeps original
 numbers and shows all supplied fields for the selected contacts. At final confirmation, `y`

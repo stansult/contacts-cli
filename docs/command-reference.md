@@ -125,7 +125,8 @@ empty, or the input is blank, malformed, or reversed, the prompt asks again.
 
 ## Output and timestamps
 
-Email, label, and custom-field lists show totals and numbered rows. Preview headings describe
+Lists show totals. Selectable preview rows and read-only results are numbered; supporting
+information in selection previews uses dashes. Preview headings describe
 proposed changes; with `--apply`,
 action headings describe the intended writes. Only completion messages confirm verified success.
 
@@ -164,6 +165,16 @@ behavior. No viewing prompt is added after a cancelled decision or an interrupte
 
 Redirecting any standard stream disables compact viewing: full results are printed without
 viewer prompts or pagination controls. To save the complete list, redirect output to a file.
+
+### Preview timestamps
+
+Each preview block has one timestamp on its first heading. Supporting sections such as
+kept entries, unchanged contacts, and unmatched inputs share that block without repeated
+timestamps. Prompts, previews after a selection, and save results start separate blocks.
+
+Batch email previews separate supporting sections with blank lines. Their completion summary
+uses one timestamp for the verified changes, contact outcomes, and any retry guidance.
+Individual save operations and active time retain their own timestamps.
 
 ### Timestamps and progress
 
@@ -887,9 +898,9 @@ all matching entries into one; Keep preserves them all. The primary matching ent
 present, otherwise the first matching entry, retaining its spelling and other metadata. Existing
 primary status is preserved. The preview shows the old labels and the entry-count reduction.
 
-Conflict menus put each option on its own line. For a single match, its choices are indented
-beneath the entry, separated by a blank line. Choices affecting a duplicate group or all remaining
-conflicts stay outside individual rows. Choose `r` to apply the described label change
+Conflict menus show a single existing email inline, or multiple matching entries as unnumbered
+dash rows. Each option has its own line, separated from the existing data by a blank line.
+The choice applies to the whole matching group. Choose `r` to apply the described label change
 or duplicate consolidation, or `k` or Enter to keep the existing entries. The prompt spells out
 the Enter default; keeping an entry continues the command rather than cancelling it.
 When more existing-email decisions remain, `a` applies requested labels and duplicate consolidation
@@ -898,10 +909,11 @@ New addresses and already-identical entries do not count as remaining decisions.
 Keeping existing entries does not cancel new additions. When only one new addition is selected,
 the final confirmation names its address.
 The earlier `y`/`n` keys still work as aliases for `r`/`k`.
-Batch choices apply to current and remaining stored-entry conflicts, not unrelated
-new additions. End-of-input keeps remaining conflicts. After these choices, the final preview
-lists kept entries under **Unchanged**, proposed changes, and remaining email entries. Interactive
-runs then select changes by number before final confirmation.
+For a single resolved contact, these choices precede numbered change selection. End-of-input
+keeps remaining conflicts. The final preview lists kept entries under **Unchanged**, proposed
+changes, and remaining email entries. For multiple contacts, select changes first; conflict
+choices apply only to that selection, and `q` or end-of-input cancels before writes. See
+[batch addition review](#adding-emails-to-multiple-contacts).
 
 `--replace-existing` approves all stored-entry conflicts but still requires final confirmation
 unless `--apply` is also supplied. With `--apply` alone, existing conflicts are preserved and
@@ -929,7 +941,9 @@ rows after the proposed changes. Unchanged entries use dashes before proposed ch
 Subset previews retain original numbers and recalculate remaining email entries. Only selected
 changes are applied; unselected entries retain their original labels, duplicates, and metadata.
 
-No or Enter at final confirmation returns to selection without repeating label-conflict decisions.
+For a single resolved contact, No or Enter at a selection confirmation returns to selection
+without repeating label-conflict decisions. Batch addition instead discards those decisions and
+reviews conflicts for the new selection afresh.
 With one eligible change, a simple `[y/N]` confirmation replaces selection. Multiple matching
 email entries offer selection even when they share the same address. Zero changes means no prompt.
 A smaller selected subset is checked
@@ -982,9 +996,10 @@ readback verification still apply. No Gmail search or sending-address exclusions
 
 ## Email list display
 
-Email lists use a heading with a total followed by aligned, numbered rows. Labels appear only
-when present. This applies to sender-sync additions and the direct email editing commands,
-including missing addresses. Unchanged entries use a total and unnumbered rows. Addition rows do not repeat “Add.” Updates
+Email lists use a heading with a total. Selectable changes and single-contact read-only lists
+have numbered rows; missing addresses, kept entries, and other informational rows use dashes.
+Multi-contact listings number contacts, with email details below them. Labels appear only
+when present. Addition rows do not repeat “Add.” Updates
 have a separate section describing the action beneath each address:
 `Remove label: Work`, `Change label: Work → Personal`, or `Add label: Work`.
 Duplicate consolidation says `Combine 3 entries into one` and gives the resulting label
@@ -994,10 +1009,12 @@ The zero-additions heading is hidden when updates exist. A single-update confirm
 the label action or duplicate consolidation, including when selected from a larger list.
 
 Use `list-email` to see all existing entries. Add/remove commands show only the existing total;
-existing entries are displayed when needed for a conflict decision. Conflict-match lists start at 1. Proposed additions and updates share continuous numbering;
-removal previews number individual stored entries. Sender-sync numbering continues across
-its two address groups. Duplicate references in list-email and conflict lists point to the first
-occurrence within that list; removal previews show each entry separately. Numbers do not identify
+existing entries are displayed when needed for a conflict decision. Single-contact proposed
+additions and updates share continuous numbering; batch additions combine them in contact order.
+Removal previews number individual stored entries. Sender-sync numbering continues across
+its two address groups. Duplicate references in single-contact `list-email` point to the first
+occurrence within that list; multi-contact lists use `[duplicate]`, and removal previews show
+each entry separately. Numbers do not identify
 a preferred or primary address.
 
 Without `--apply`, change headings say Proposed additions, Proposed updates, or Proposed removals.
@@ -1225,10 +1242,11 @@ through the shared number/range selector. At this matching prompt, `s` skips jus
 identifier and continues through the file; `q` or end-of-input cancels the entire command before
 changes. Skipping does not remove earlier selections or prevent the same contact from matching
 a later, different identifier; a message explains when that happens. If nothing remains selected,
-no labels are created or applied. A completed resolution prints reviewed-input, matched,
-unmatched, and skipped-by-choice counts, plus the distinct contact count. Repeated file entries
-are deduplicated before review. Supplied IDs are counted separately until the following contact
-read validates them. Unmatched inputs are grouped separately from contact choices.
+no labels are created or applied. Straightforward resolution omits input-count bookkeeping.
+Unmatched or ambiguous inputs retain their explanations and a selected-contact count; overlapping
+inputs explain that each contact will be processed once. Repeated file entries are deduplicated
+before review. Supplied IDs are checked by the following contact read. Unmatched inputs are
+grouped separately from contact choices.
 Repeated identifiers and overlapping selections resolve
 to each contact only once. Unmatched identifiers and IDs explicitly reported as not found are
 reported and skipped; resolved contacts continue to preview and confirmation. If none remain,
@@ -1243,8 +1261,8 @@ For multiple resolved contacts, identical label additions appear once in the hea
 than on every row. When additions differ, each row retains its own label details. The selection
 prompt says “Choose contacts to label,” and final confirmation names the labels.
 The numbered preview shows labels to add; unchanged contacts
-are reported separately. Contacts keep their original numbers across matching, unchanged,
-proposed, and selected lists, including across file identifiers. Numbers are assigned when a
+are reported separately. Selectable contacts keep their original numbers across matching, proposed, and selected lists,
+including across file identifiers; unchanged contacts use informational dash rows. Numbers are assigned when a
 contact is first encountered; repeated matches reuse that number. Filtering leaves gaps rather
 than renumbering, and only numbers in the current selectable list can be selected.
 Choose all or a subset and confirm once. `--apply` uses all resolved
@@ -1259,8 +1277,8 @@ Repeat `--label` for more labels. Label names match exactly and case-sensitively
 or cancel. `--apply` skips final confirmation but not label choices; unresolved noninteractive
 collisions stop. See [label choices and output](#label-choices-and-output) for membership-aware wording.
 
-The preview separates labels already on this contact from proposed additions, with totals
-and numbered rows. New labels appear once, marked `(new label)`. If every label is already on
+The preview separates labels already on this contact from proposed additions, with totals.
+Already-present labels are informational dash rows; proposed additions are numbered. New labels appear once, marked `(new label)`. If every label is already on
 the contact, the command makes no changes. Otherwise it
 asks once before creating labels or adding memberships. Noninteractive runs without `--apply`
 preview only.
@@ -1691,13 +1709,3 @@ other People API failures stop normally. Gmail's bounded read retry behavior is 
 
 See Google's [contact quota accounting](https://developers.google.com/people/v1/contacts)
 and [quota retry guidance](https://docs.cloud.google.com/service-usage/docs/troubleshooting).
-
-### Preview timestamps
-
-Each preview block has one timestamp on its first heading. Supporting sections such as
-kept entries, unchanged contacts, and unmatched inputs share that block without repeated
-timestamps. Prompts, previews after a selection, and save results start separate blocks.
-
-Batch email previews separate supporting sections with blank lines. Their completion summary
-uses one timestamp for the verified changes, contact outcomes, and any retry guidance.
-Individual save operations and active time retain their own timestamps.

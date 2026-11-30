@@ -30,7 +30,8 @@ Removal offers all matching entries for selection; choosing one duplicate preser
 ## Separate conflict decisions from write approval
 
 Replace/Keep choices determine the plan; the final confirmation approves the resulting changes.
-“All” applies to current and remaining stored-entry conflicts, not unrelated new addresses.
+The `a` conflict choice applies to current and remaining stored-entry conflicts, not unrelated
+new addresses. The `all` selection choice selects all proposed changes.
 `--apply` alone preserves conflicts; `--replace-existing` explicitly authorizes replacement and
 duplicate consolidation. This keeps scripted operations predictable without new prompt policies.
 
@@ -55,10 +56,13 @@ inference is deferred until representative pages establish useful behavior.
 
 ## Select approved address changes
 
-Conflict decisions establish eligible changes before selection. Each selected update includes
+For a single resolved contact, conflict decisions establish eligible changes before selection.
+Batch addition instead shows all proposals first, then reviews only selected conflicts; returning
+to selection discards that round’s conflict decisions. Each selected update includes
 its complete duplicate consolidation; removal selects individual snapshot occurrences.
 Rebuild the selected result from the original contact and selected approved inputs, preserving
-unselected entries and avoiding repeated conflict prompts. Validate the selected contact size
+unselected entries. A single-contact selection reuses its conflict decisions; batch selections
+start a fresh review. Validate the selected contact size
 and retain the existing fresh-read/etag checks before writing.
 
 ## Removal patterns

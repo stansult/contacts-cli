@@ -33,7 +33,9 @@ Google's response may itself contain account-specific details, so review the fil
 
 For HTTP 429, the response may identify the rate or quota limit. Logging does not change retries,
 write behavior, or exit codes. Reads retain their existing retries; the final failure response is
-logged after those retries are exhausted. Writes are not automatically retried. Connection errors
+logged after those retries are exhausted. Explicit transient People API rate-limit rejections
+can retry reads or writes under the [request-pacing policy](command-reference.md#google-contacts-request-pacing);
+uncertain writes are never replayed. Connection errors
 without an HTTP response have no response body and are not recorded by this logger. OAuth setup
 errors are also outside this API response logger.
 

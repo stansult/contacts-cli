@@ -36,7 +36,9 @@ synchronized with the implementation.
   presentation.
 - `phone_edit.py` shares phone reads and verification; `phone_format.py` uses local
   `phonenumberslite` formatting and the shared guarded field-update path.
-- `email_edit_ui.py` selects approved email changes, including individual duplicate removals.
+- `email_edit_ui.py` selects single-contact email changes, including individual duplicate removals.
+  `batch_email_addition.py` selects batch proposals before conflict review; `email_conflicts.py`
+  shares conflict choices, and `batch_email_edit.py` shares guarded batch saving and outcomes.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
