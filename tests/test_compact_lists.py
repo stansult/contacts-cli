@@ -274,13 +274,13 @@ def test_long_formatting_preview_view_never_writes(api, server, monkeypatch, cap
 def test_early_and_final_page_navigation_invalid_choice(monkeypatch, capsys):
     import os
 
-    terminal(monkeypatch, ["p", "b", "invalid", "n", "n", "n", ""])
+    terminal(monkeypatch, ["p", "b", "invalid", "n", "n", "n", "", ""])
     monkeypatch.setattr(
         "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
     )
     assert run_list(monkeypatch, [(i, f"item-{i:02}") for i in range(1, 12)]) == 0
     text = capsys.readouterr().out
-    assert "Page 3 of 3" in text and "item-11" in text and "Choose n, b, or q." in text
+    assert "Page 3 of 3" in text and "item-11" in text and "Choose n, q, or press Enter." in text
 
 
 def test_preview_shows_fields_and_one_menu(monkeypatch, capsys):
@@ -389,7 +389,7 @@ def test_invalid_paging_input_reprompts_without_reprinting(monkeypatch, capsys):
     assert run_list(monkeypatch, [(i, f"item-{i:02}") for i in range(1, 14)]) == 0
     text = capsys.readouterr().out
     assert text.count("Page 1 of") == 1
-    assert "Choose n, b, or q.\nEnter/n:" in text
+    assert "Choose n, q, or press Enter.\nEnter/n:" in text
     assert "return: \nPage 2 of" in text
     assert "return: \n\nPage 2 of" not in text
 
@@ -448,3 +448,95 @@ def test_summary_rows_preserve_full_view_data(monkeypatch, capsys, terminal_outp
         else:
             assert "Full identity" in out and "Detail: retained" in out
             assert "Short identity" not in out and not views.views
+
+
+def test_pager_boundaries_show_only_available_directions(monkeypatch, capsys):
+    import os
+
+    from contacts_cli.list_view import ListViews
+
+    terminal(monkeypatch, [])
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
+    )
+    steps = iter(
+        [
+            ("Enter/n: next page; q: return: ", "b"),
+            ("Enter/n: next page; q: return: ", "n"),
+            ("Enter/n: next page; b: previous page; q: return: ", ""),
+            ("b: previous page; Enter/q: return: ", "n"),
+            ("b: previous page; Enter/q: return: ", "b"),
+            ("Enter/n: next page; b: previous page; q: return: ", "n"),
+            ("b: previous page; Enter/q: return: ", ""),
+        ]
+    )
+    captured = []
+
+    def answer():
+        prompt, reply = next(steps)
+        text = capsys.readouterr().out
+        captured.append(text)
+        assert text.endswith(prompt)
+        return reply
+
+    monkeypatch.setattr("builtins.input", answer)
+    with ListViews() as views:
+        views.views = [("Examples", [(i, f"item-{i}") for i in range(1, 12)], None)]
+        views.view(True)
+        assert not views.viewing
+    text = "".join(captured)
+    assert "Already on the first page." in text
+    assert "Already on the last page." in text
+    assert text.count("Page 1 of 3") == 1
+    assert text.count("Page 2 of 3") == 2
+    assert text.count("Page 3 of 3") == 2
+
+
+@pytest.mark.parametrize("exit_key", ["", "q", "EOF", "interrupt"])
+def test_single_page_only_offers_return(monkeypatch, capsys, exit_key):
+    from contacts_cli.list_view import ListViews
+
+    terminal(monkeypatch, [])
+    replies = iter(["b", "n", "?", exit_key])
+    captured = []
+
+    def answer():
+        text = capsys.readouterr().out
+        captured.append(text)
+        assert text.endswith("Enter/q: return: ")
+        reply = next(replies)
+        if reply == "EOF":
+            raise EOFError
+        if reply == "interrupt":
+            raise KeyboardInterrupt
+        return reply
+
+    monkeypatch.setattr("builtins.input", answer)
+    with ListViews() as views:
+        views.views = [("Examples", [(1, "Only item")], None)]
+        if exit_key == "interrupt":
+            with pytest.raises(KeyboardInterrupt):
+                views.view(True)
+        else:
+            views.view(True)
+        assert not views.viewing
+    assert "".join(captured).count("Page 1 of 1") == 1
+
+
+def test_last_page_return_resumes_selection_without_saving(api, server, monkeypatch, capsys):
+    import os
+
+    from .test_contact_resolution import setup
+
+    _, _, baseline = setup(api, server, monkeypatch, ["p", *(["n"] * 10), "", "q"])
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
+    )
+    server.person["phoneNumbers"] = [{"value": f"+120255501{i:02}"} for i in range(11)]
+    assert cli.main(["format-phone", "--contact", "c123"]) == 0
+    text = capsys.readouterr().out
+    # Each three-line phone change occupies one five-line page; entries stay intact.
+    assert "Page 11 of 11" in text
+    assert "Enter/q: return:" in text
+    assert "Cancelled; no changes made." in text
+    assert server.writes == baseline

@@ -140,8 +140,10 @@ references are preserved in the full view. Collapsing changes presentation, not 
 Viewing controls appear once beside the existing selection or confirmation prompt:
 
 - `v` shows the full pending lists, including their notes, then returns to that prompt.
-- `p` opens pages sized for the terminal, up to 20 lines. Enter or `n` advances; `b` goes back;
-  `q` returns to the original prompt. The last page also returns on Enter. Invalid input repeats
+- `p` opens pages sized for the terminal, up to 20 lines. Enter or `n` advances when another page exists;
+  `b` goes back when a previous page exists. Only available directions appear in the prompt.
+  `q` returns to the original prompt; on the last or only page, Enter explicitly returns too.
+  An unavailable direction explains the boundary and stays on the same page. Invalid input repeats
   only the prompt, not the page. Page transitions use one blank line. Entries stay together
   when they fit on a page; oversized entries repeat their heading with “continued” on later pages.
   Single-contact email, phone, and label pages repeat the contact identity while keeping field

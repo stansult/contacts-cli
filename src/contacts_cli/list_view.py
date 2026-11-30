@@ -198,21 +198,36 @@ class ListViews:
                     emit(f"\nPage {page + 1} of {len(pages)}", primary=False)
                     emit("\n".join(pages[page]), primary=False)
                     shown_page = page
-                emit("Enter/n: next page; b: previous page; q: return: ", end="", primary=False)
+                first = page == 0
+                last = page + 1 == len(pages)
+                options = []
+                if not last:
+                    options.append("Enter/n: next page")
+                if not first:
+                    options.append("b: previous page")
+                options.append("Enter/q: return" if last else "q: return")
+                emit("; ".join(options) + ": ", end="", primary=False)
                 try:
                     answer = terminal_input().strip().casefold()
                 except EOFError:
                     return
-                if answer == "q":
+                if answer == "q" or (last and answer == ""):
                     return
                 if answer == "b":
-                    page = max(0, page - 1)
+                    if first:
+                        emit("\nAlready on the first page.", primary=False)
+                    else:
+                        page -= 1
                 elif answer in {"", "n"}:
-                    if page + 1 == len(pages):
-                        return
-                    page += 1
+                    if last:
+                        emit(
+                            "\nAlready on the last page. Press Enter or q to return.", primary=False
+                        )
+                    else:
+                        page += 1
                 else:
-                    emit("\nChoose n, b, or q.", primary=False)
+                    choices = (["n"] if not last else []) + (["b"] if not first else []) + ["q"]
+                    emit("\nChoose " + ", ".join(choices) + ", or press Enter.", primary=False)
         finally:
             self.viewing = False
 

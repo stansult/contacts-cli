@@ -1948,3 +1948,12 @@ returning to selection, no save prompt when all conflicts are kept, and one fina
 A regression asserting selection before conflicts failed before implementation. Completion
 checks cover singular addition/update wording. Existing guarded-save and primary-preservation
 tests exercise the same write path.
+
+### Pager boundary controls
+
+`tests/test_compact_lists.py` verifies first, middle, last, and single-page prompts;
+only usable directions are offered. Enter advances until the last page, then returns.
+Unavailable directions and invalid input do not reprint page content. EOF returns and
+interruption restores viewer state. A command-level test returns from the last page to
+selection, cancels, and verifies no writes. Five boundary regressions failed against the
+old unconditional prompt before the shared pager was changed.
