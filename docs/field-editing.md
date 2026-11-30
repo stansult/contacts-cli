@@ -119,13 +119,22 @@ names. You may combine a file and `--clear` for different fields, but not both f
 
 ## Review and saving
 
+Identical additions and selected updates share one detail block and list their affected contacts.
+Different added values or labels, or different before/after update details, form separate groups.
+This includes extra entries chosen with Keep both.
+
+Page viewing packs consecutive change groups together when they fit, separated by a blank line.
+Small groups stay together; larger groups repeat their heading and shared details when continued
+on another page. Page sizing accounts for wrapped lines and leaves room for navigation. If all
+groups fit on one page, only full viewing is offered.
+
 1. Validate the whole edit file and target inputs before account access.
 2. Resolve contacts and read their current fields.
 3. Select entry edits by number or range. Numbers are unique across the batch; removal numbers
    identify stored occurrences. Information-only summaries are unnumbered.
 4. Resolve selected addition conflicts. Decisions operate on the accumulated plan, so later
    supplied entries can require review against an earlier choice.
-5. Review selected additions, replacements, and removals grouped by contact, then confirm once.
+5. Review selected additions, replacements, and removals, then confirm once.
    Returning to selection discards the previous plan.
 
 Previews say **Add** for new entries and show saved/incoming differences for conflicts. Selection
@@ -135,11 +144,45 @@ old and new values, including omitted singleton components that will be removed.
 are preserved but not repeated. Counts refer to entries, not the number of field categories; two
 new websites count as two additions. Keep both counts as an addition.
 
-Contact headings appear once per group. Long previews show a few entries per contact with hidden
-counts; full and paginated views retain every choice and its original number. Pages keep contact
-groups together when they fit, and repeat the contact heading with “continued” if a group must span
-pages. The page option appears only when multiple pages are needed. After viewing, the complete
-selection or confirmation menu is shown again. Viewing never approves a save.
+Across contacts, previews and selected changes group similar operations by field. Shared details
+appear once above the affected contacts; different values remain alongside each contact. For
+example, ten identical website label changes show the website and saved/incoming labels once.
+Different websites can share the label-change heading while each row retains its own URL.
+Different company titles remain visible per contact. Additions and removals use the same grouping;
+identical stored occurrences still have separate selection numbers. A single contact retains its
+contact-based view. When selecting all of one unchanged conflict group, review reuses the
+preview above and shows the decision options without printing the same list again. Subsets and
+mixed groups show their own context. Full/page viewing remains available for compact previews.
+Label-only choices name the change (for example, “Change label from 'work' to 'home'”); different
+labels retain per-contact details. Individual label review uses the same explicit label wording,
+and its Enter default names the label that will be kept. A blank line separates details from
+options. Selected label updates say `Label: work → home`.
+
+Independent conflicts offer **Keep**, **Replace**, and **Keep both** (where supported) for all
+listed entries, a number/range subset, or individual review. After a subset decision, remaining
+entries stay grouped until you choose individual review or only one remains. Returning from a
+subset discards that pending subset choice; returning from final confirmation starts review again.
+Different saved or incoming values are shown explicitly before a shared decision. Independent
+edits within one field can stay grouped: for example, adding a different URL does not force an
+existing website label change into individual review. Independence uses exact URLs and nicknames,
+and normalized company names, matching the normal field rules. Edits targeting the same identity,
+multiple selected singleton edits, unknown identities, missing-property fills combined with
+conflicts, and multiple saved matches remain individual. Singleton fields never offer Keep both.
+
+Grouped ambiguous-match previews describe the matching labels or saved details without local entry
+numbers. Only batch edit numbers are selectable at that stage. For multiple saved matches,
+Replace then lists the stored entries with their own numbers, labels, and details.
+Choose one local saved-entry number; these are not batch-edit or contact numbers. Only that entry
+changes, and the other stored entries remain intact. Enter has no default; ranges and out-of-range
+numbers are rejected. `q` or end-of-input cancels the whole command before anything is saved.
+
+Long previews show the first groups/entries with hidden counts. Full and paginated views retain
+all groups, details, and original numbers. A blank line separates shared details from contact rows
+in compact, full, and paginated views. Shared change context repeats on each page when space
+allows; on very small terminals it is split without dropping content. The page option appears only
+when multiple pages are needed. After viewing, the selection or confirmation menu returns. Viewing
+never approves a save. Individual conflict blocks have one timestamp, with one blank line between
+reviews and the selected-changes preview.
 
 Nothing is saved during review. Cancellation or end-of-input saves nothing. Long lists use the
 shared full/page viewer. With noninteractive input and no `--apply`, the command only previews.

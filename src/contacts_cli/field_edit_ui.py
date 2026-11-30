@@ -60,9 +60,28 @@ def display_entry(field, entry):
     return format_entry(field, value)
 
 
+def label_update(edit):
+    """Return a label-only update without hiding other changed properties."""
+    if edit.kind != "update" or edit.old.get("type") == edit.new.get("type"):
+        return None
+
+    def without_label(entry):
+        return {k: v for k, v in entry.items() if k not in {"type", "metadata"}}
+
+    if without_label(edit.old) != without_label(edit.new):
+        return None
+    return edit.old.get("type") or "(no label)", edit.new.get("type") or "(no label)"
+
+
 def edit_text(edit, *, uniform=False):
     title = FIELD_NAMES.get(edit.field, edit.field)
     if edit.kind == "update":
+        labels = label_update(edit)
+        if labels:
+            entry = {key: value for key, value in edit.old.items() if key != "type"}
+            return (
+                f"{title}: {display_entry(edit.field, entry)}\n    Label: {labels[0]} → {labels[1]}"
+            )
         return (
             f"Replace {title.lower()}: {display_entry(edit.field, edit.old)}"
             f"\n    With: {display_entry(edit.field, edit.new)}"
@@ -75,6 +94,26 @@ def edit_text(edit, *, uniform=False):
 
 
 def proposal_groups(choices, people, bodies, *, remove):
+    from .field_change_groups import proposal_items
+    from .shared_changes import show_changes
+
+    if len({choice.contact for choice in choices.values()}) > 1:
+        items, kinds = proposal_items(choices, people, bodies, remove=remove)
+        title = (
+            "Proposed field additions"
+            if kinds == {"addition"}
+            else "Proposed field removals"
+            if remove
+            else "Proposed field changes"
+        )
+        show_changes(
+            f"{title}: {len(choices)} {plural(len(choices), 'entry', 'entries')} "
+            f"across {contacts(len({c.contact for c in choices.values()}))}",
+            items,
+        )
+        if "conflict" in kinds:
+            emit("You’ll resolve differences for selected entries before saving.", primary=False)
+        return
     groups = {}
     kinds = set()
     conflicts = False
@@ -135,13 +174,29 @@ def selected_changes(people, bodies, plans):
         )
         title = f"Selected changes: {summary}"
     emit("", primary=False)
-    emit_grouped_list(
-        f"{title} across {contacts(len(plans))}",
-        [
-            (describe_contact(people[n]), [(None, edit_text(e, uniform=uniform)) for e in entries])
-            for n, entries in changes.items()
-        ],
-    )
+    if len(plans) > 1:
+        from .field_change_groups import edit_item
+        from .shared_changes import show_changes
+
+        show_changes(
+            f"{title} across {contacts(len(plans))}",
+            [
+                edit_item(None, n, people[n], edit)
+                for n, entries in changes.items()
+                for edit in entries
+            ],
+        )
+    else:
+        emit_grouped_list(
+            f"{title} across {contacts(len(plans))}",
+            [
+                (
+                    describe_contact(people[n]),
+                    [(None, edit_text(e, uniform=uniform)) for e in entries],
+                )
+                for n, entries in changes.items()
+            ],
+        )
     if kind:
         verb, preposition = ("Add", "to") if kind == "addition" else ("Remove", "from")
         subject = "this entry" if total == 1 else f"these {total} entries"

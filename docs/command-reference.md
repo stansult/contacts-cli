@@ -1686,8 +1686,17 @@ partial Person JSON object. Target inputs and search filters follow the shared b
 stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
 
 Select entry edits, resolve selected conflicts, and confirm once. Action-based previews distinguish
-additions from conflicts. Selected changes are grouped by contact, with old/new values for
-replacements and entry counts rather than field-category counts.
+additions from conflicts. Across contacts, similar changes share common details once; differing
+values stay visible per contact. Independent conflicts support grouped Keep/Replace/Keep both,
+number/range subsets, or individual review. Remaining entries stay grouped until one remains.
+Selecting all of one unchanged conflict group reuses its displayed list; subsets and mixed groups
+retain their own review context. Label-only choices and selected updates explicitly name labels.
+Distinct URLs, nicknames, or company identities can be reviewed independently within one field;
+a separate addition does not prevent grouped conflict decisions. Overlapping or ambiguous edits
+remain individual. Replacement of an ambiguous match lists its saved entries and requires one
+local entry number, with no Enter default; other entries stay unchanged.
+Selected changes retain old/new values and
+entry counts rather than field-category counts.
 `--apply` selects all and skips final confirmation; it does not resolve conflicts or ambiguous
 contacts. Noninteractive unresolved conflicts stop before any writes. No-op runs do not write.
 

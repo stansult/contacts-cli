@@ -11,6 +11,10 @@ PREVIEW_ITEMS = 2
 PAGE_LINES = 20
 
 
+class RepeatedNote(str):
+    """Shared change context that must accompany each page of its entries."""
+
+
 def numbered_lines(rows, *, width=None):
     if width is None:
         width = max((len(str(number)) for number, _ in rows), default=1)
@@ -50,15 +54,20 @@ def wrap_lines(lines, width):
     ]
 
 
-def list_pages(views, width, height, *, context=None):
+def list_pages(views, width, height, *, context=None, separate_context=False):
     """Pack complete entries; repeat identity when an oversized entry must span pages."""
     if context:
-        first = wrap_lines([context], width)
-        continued = wrap_lines([context + " (continued)"], width)
+        first = wrap_lines(context.splitlines(), width)
+        continued = wrap_lines((context + " (continued)").splitlines(), width)
+        if separate_context:
+            first.append("")
+            continued.append("")
         reserve = max(len(first), len(continued))
         if reserve < height:
             pages = list_pages(views, width, height - reserve)
             return [(first if i == 0 else continued) + page for i, page in enumerate(pages)]
+        # A context taller than the page must still be printed, even when it cannot repeat.
+        views = [(context, [], None), *views]
     pages, current = [], []
 
     def flush():
@@ -68,7 +77,28 @@ def list_pages(views, width, height, *, context=None):
             current = []
 
     for title, rows, note in views:
-        header = wrap_lines([title] + (note.splitlines() if note else []), width)
+        if isinstance(note, RepeatedNote):
+            # Render each group independently to preserve its repeated context and entry
+            # boundaries, then fit complete group pages beside preceding small groups.
+            group_pages = list_pages(
+                [("", rows, None)],
+                width,
+                height,
+                context=title + ("\n" + note if note else ""),
+                separate_context=True,
+            )
+            for page in group_pages:
+                if current and len(current) + 1 + len(page) > height:
+                    flush()
+                if current:
+                    current.append("")
+                current.extend(page)
+            continue
+        # Ordinary lists retain their existing layout; only shared groups pack together.
+        flush()
+        header = wrap_lines(
+            (title.splitlines() if title else []) + (note.splitlines() if note else []), width
+        )
         for line in header:
             if len(current) == height:
                 flush()
@@ -100,6 +130,7 @@ def list_pages(views, width, height, *, context=None):
                 if remaining:
                     flush()
         flush()
+    flush()
     return pages
 
 
@@ -200,7 +231,7 @@ class ListViews:
         if (
             self.enabled
             and (len(rows) > COMPACT_AFTER or len(numbered_lines(rows)) > PAGE_LINES)
-            and not any(v[1] == rows for v in self.views)
+            and (self.after_answer or not any(v[1] == rows for v in self.views))
         ):
             emit_list(heading, rows, unit=unit)
 
@@ -217,6 +248,8 @@ class ListViews:
                 lines.append(title)
                 if note:
                     lines.extend(note.splitlines())
+                if isinstance(note, RepeatedNote):
+                    lines.append("")
                 lines.extend(numbered_lines(rows))
             if not paged:
                 emit("\n" + "\n".join(lines), primary=False)

@@ -82,13 +82,15 @@ def review_selection(rows, *, noun, heading, unit, question, action, preview=Non
             return numbers if read_input().strip().casefold() in {"y", "yes"} else None
         except EOFError:
             return None
+    returning = False
     while True:
         emit("", primary=False)
         from .list_view import ACTIVE_LISTS
 
         views = ACTIVE_LISTS.get()
-        if views is not None:
+        if returning and views is not None:
             views.restore_selection(heading, rows, unit)
+        returning = True
         selected = select_numbers(numbers, noun=noun)
         if selected is None:
             return None

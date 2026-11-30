@@ -141,6 +141,9 @@ def test_installed_generic_field_modules_are_available_without_network(guarded_c
     code = (
         "from contacts_cli.field_inputs import EDIT_FIELDS; "
         "from contacts_cli.field_edit import selector_matches; "
+        "from contacts_cli.field_change_groups import conflict_fingerprint; "
+        "from contacts_cli.shared_changes import SharedChange, group_view; "
+        "assert group_view([SharedChange(1, 1, 'Example', ('urls',), 'Websites', {})])[1] == [(1, 'Example')]; "
         "assert len(EDIT_FIELDS) == 8; "
         "assert selector_matches('organizations', {'name': 'example'}, {'name': 'Example'})"
     )

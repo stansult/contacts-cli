@@ -264,7 +264,7 @@ def test_grouped_and_individual_changes_and_new_contact(api, server, monkeypatch
     assert "Available email label changes: 2 contacts" in output
     assert (
         output.count("Choose an option (Enter = skip this input)") == 1
-        and output.count("Choose an option (Enter = keep saved values)") == 1
+        and output.count("Choose an option (Enter = keep the 'work' label)") == 1
     )
 
 

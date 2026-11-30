@@ -583,7 +583,8 @@ def parser() -> argparse.ArgumentParser:
             description=(
                 "Edit names, companies, addresses, websites, Notes, birthdays, events, and nicknames.\n"
                 "Use one partial Person JSON object for all selected contacts.\n"
-                "Select entries, resolve conflicts, and review changes grouped by contact before confirming."
+                "Select entries, review independent changes in groups, then confirm.\n"
+                "Ambiguous matches require choosing one saved entry; other entries stay unchanged."
                 if action == "add"
                 else "Remove complete stored entries matching supplied JSON properties.\n"
                 "Selectors may omit properties; --clear offers every entry in a field.\n"

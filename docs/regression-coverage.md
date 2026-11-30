@@ -437,6 +437,11 @@ at the time of a change, not current suite totals.
 
 ### Import overview and decision details
 
+- Creation-view regressions cover full and paginated browsing without duplicate proposed/selected
+  lists, and returning from a subset confirmation to all original choices. They failed against
+  the previous restoration behavior. The paging fixture checks every website appears once;
+  the reselection test verifies that only the final selected contact is created.
+
 - `test_import_overview.py` checks that a single matching input appears once and that an
   interactive batch initially shows identity/status, with full fields and match reasons available
   through the shared viewer before selection. Both regressions failed before implementation.
@@ -1190,6 +1195,51 @@ tests exercise the same write path.
 
 ## Generic field editing
 
+Shared-page regressions verify the separator between details and rows without changing the first
+two groups’ wording, numbers, or membership. Ambiguous previews retain saved labels/details but
+omit premature local saved-entry numbers; those remain in the later replacement prompt. Full-view
+spacing, singular/plural hidden-group counts, and varying saved-entry details are also covered.
+The page-separator and ambiguous-numbering regressions failed before the presentation fix.
+
+Independent-edit regressions exercise ten contacts with eight grouped label conflicts, two
+ambiguous saved-entry choices, and ten independent URL additions. They assert exact results,
+unrelated-field preservation, and one URL-only update per contact. Additional cases cover subset
+decisions, either input order, cancellation/EOF after grouped decisions, normalized company
+identity overlap, singleton/unknown identities, and replacement target validation. Both the
+independent-URL grouping and explicit replacement-target regressions failed before their fixes.
+
+Individual label-review coverage checks explicit old/new labels, the matching Enter default, and
+one blank line before options. The regression failed against the previous generic wording;
+multiple-saved-entry review retains plural labels and explicit replacement-target selection.
+
+Group-review clarity tests cover reusing the unchanged all-selection preview, redisplaying subsets
+and mixed groups, restoring conflict options after full viewing, and explicit label-only wording.
+Differing labels keep their per-contact values; other updates retain their changed details. The
+reuse regression failed before the fix because the website was printed twice rather than once.
+
+A shared-field preview regression verifies that ten identical website additions remain in one
+group beside a different Keep both addition for one contact. It checks group membership, totals,
+and that each website is displayed once. The test failed against the previous grouping, which
+combined all eleven additions into one group.
+
+Selected-update regressions separate nine identical changes from one different change for both
+website labels and company titles. Pager tests cover packing small groups, moving wrapped groups
+intact, repeated context for larger groups, complete entry retention, and hiding the page option
+when packed groups fit on one page. Grouping and packing tests failed before the fix; existing
+tiny-terminal tests continue to check content retention when context cannot fit.
+
+Shared-change coverage in `tests/test_shared_field_changes.py` checks compact common details,
+variable website/company values, original numbers, separate field groups, subset Keep/Replace,
+Keep both, individual fallback, invalid input, cancellation, end-of-input, and review reset.
+It also covers `--apply` review, noninteractive conflicts, exact decision snapshots, ambiguous or
+dependent conflict exclusions, duplicate removal occurrences, and tiny-terminal context retention.
+The initial display and one-decision replacement regressions failed before implementation; fixture
+write counts explicitly exclude the setup label creation. Disabling detail sharing in memory
+made the common-website assertion fail (three repetitions instead of one); normal code passes.
+Grouped integration also verifies stale-contact rejection and singleton restrictions. Existing
+field-save tests retain stale
+preview, response/readback verification, preservation, and partial-failure coverage.
+
 **Coverage**
 
 - `test_field_edit.py` uses `fixtures/field-edits.json` to cover all eight supported fields,
@@ -1220,6 +1270,9 @@ tests exercise the same write path.
   then passed after the new rendering was introduced. An isolated in-memory fault removing
   continued contact headings failed the pagination regression; the correct renderer passed.
   Hidden-choice selection and individual duplicate-removal counts are also covered.
+- Conflict-review regressions echo terminal answers and verify one timestamp per contact block
+  and one blank line between reviews and selected changes. Both failed before the spacing fix;
+  cancellation still verifies no writes.
 
 **Fixture and regression evidence**
 

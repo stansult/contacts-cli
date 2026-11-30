@@ -467,7 +467,7 @@ def run_create(args, api, contacts, confirm):
                 (
                     i,
                     contact_preview(contacts[i - 1], matches[i], summaries[i])
-                    + ("\n" if i != preview_numbers[-1] else ""),
+                    + ("\n" if has_matches and i != preview_numbers[-1] else ""),
                 )
                 for i in preview_numbers
             ),
@@ -591,7 +591,7 @@ def run_create(args, api, contacts, confirm):
             selected = review_selection(
                 [(i, contact_preview(p)) for i, p in enumerate(contacts, 1)],
                 noun="contacts",
-                heading="Selected contacts",
+                heading="Proposed contacts",
                 unit=("contact", "contacts"),
                 question=lambda count: (
                     ("Create this contact" if count == 1 else f"Create these {count} contacts")

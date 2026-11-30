@@ -6,7 +6,7 @@ from dataclasses import replace as replace_dataclass
 
 from .contact_inputs import SINGLETONS, validate_date
 from .errors import SyncError
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .timing import read_input
 
 
@@ -137,6 +137,11 @@ class Conflict:
                 if label_only
                 else f"Keep both as separate {kind} entries (duplicates the address or number)"
             )
+        if label_only and len(self.saved) == 1:
+            _, old, new = self.differences(self.saved[0])[0]
+            return f"Keep the {old!r} label", f"Change label from {old!r} to {new!r}", both
+        if label_only:
+            return "Keep saved labels", f"Use incoming label {self.incoming.get('type')!r}", both
         return f"Keep saved {subject}", f"Use incoming {subject}", both
 
 
@@ -247,7 +252,45 @@ def merge_values(existing, incoming, *, resolver=None, details=None):
     return result, changes, conflicts
 
 
-def choose_conflict(conflict, *, position=None, total=None):
+def choose_replacement_target(conflict):
+    """Select one stored entry on this contact, never a batch edit or contact number."""
+    from .contact_create import FIELD_NAMES, format_entry
+
+    title = FIELD_NAMES.get(conflict.field, conflict.field).lower()
+    differences = [row for saved in conflict.saved for row in conflict.differences(saved)]
+    label_only = differences and all(row[0] == "Label" for row in differences)
+    with preview_block():
+        emit("", primary=False)
+        emit(
+            f"Which saved {title} entry should receive label {conflict.incoming.get('type')!r}?"
+            if label_only
+            else f"Which saved {title} entry should be replaced?"
+        )
+        emit("Only the chosen entry changes. Other saved entries stay unchanged.", primary=False)
+        emit_list(
+            "Saved entries on this contact",
+            [(i, format_entry(conflict.field, entry)) for i, entry in enumerate(conflict.saved, 1)],
+        )
+    emit("", primary=False)
+    emit("  q   Cancel command", primary=False, menu=True)
+    while True:
+        emit(
+            f"Choose one saved entry (1–{len(conflict.saved)}; Enter has no default): ",
+            primary=False,
+            end="",
+        )
+        try:
+            target = read_input().strip().casefold()
+        except EOFError:
+            raise MergeCancelled from None
+        if target == "q":
+            raise MergeCancelled
+        if target.isdecimal() and 1 <= int(target) <= len(conflict.saved):
+            return "r", int(target) - 1
+        emit("Choose one displayed saved entry number, or q to cancel.")
+
+
+def choose_conflict(conflict, *, position=None, total=None, separate_response=True):
     if position is not None:
         from .contact_create import FIELD_NAMES
 
@@ -269,18 +312,21 @@ def choose_conflict(conflict, *, position=None, total=None):
     else:
         emit(conflict.describe())
     keep, replace, both = conflict.choice_labels()
+    emit("", primary=False)
     emit(f"  k   {keep}\n  r   {replace}", primary=False, menu=True)
     if conflict.both:
         emit("  b   " + both, primary=False, menu=True)
     emit("  q   Cancel command", primary=False, menu=True)
+    default = "keep saved values" if conflict.name_parts else keep[0].lower() + keep[1:]
     while True:
-        emit("Choose an option (Enter = keep saved values): ", primary=False, end="")
+        emit(f"Choose an option (Enter = {default}): ", primary=False, end="")
         try:
             answer = read_input().strip().casefold()
         except EOFError:
             raise MergeCancelled from None
         finally:
-            emit("", primary=False)
+            if separate_response:
+                emit("", primary=False)
         if answer in ("", "k", "keep"):
             return "k"
         if answer in ("q", "cancel"):
@@ -290,15 +336,6 @@ def choose_conflict(conflict, *, position=None, total=None):
         if answer in ("r", "replace"):
             if len(conflict.saved) == 1:
                 return "r"
-            while True:
-                emit(f"Replace saved entry 1–{len(conflict.saved)} (q = cancel): ", end="")
-                try:
-                    target = read_input().strip().casefold()
-                except EOFError:
-                    raise MergeCancelled from None
-                if target == "q":
-                    raise MergeCancelled
-                if target.isdecimal() and 1 <= int(target) <= len(conflict.saved):
-                    return "r", int(target) - 1
-                emit("Choose one displayed saved entry number, or q to cancel.")
+            return choose_replacement_target(conflict)
+
         emit("Choose k, r, b, or q." if conflict.both else "Choose k, r, or q.")

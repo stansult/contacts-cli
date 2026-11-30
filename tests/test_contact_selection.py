@@ -135,3 +135,80 @@ def test_invalid_input_cannot_be_skipped_by_selection(api, server, monkeypatch, 
     )
     assert cli.main(args) == 1
     assert server.writes == 0
+
+
+@pytest.mark.parametrize("view", ["v", "p"])
+def test_creation_view_has_one_proposed_list(api, server, monkeypatch, tmp_path, capsys, view):
+    import os
+
+    from contacts_cli.list_view import ACTIVE_LISTS
+
+    args = setup(api, server, monkeypatch, tmp_path, [])
+    people = [
+        {
+            "names": [{"unstructuredName": f"Viewer Person {i:02}"}],
+            "emailAddresses": [{"value": f"viewer-{i:02}@example.com"}],
+            "urls": [{"value": f"https://example.com/{i:02}", "type": "work"}],
+        }
+        for i in range(1, 11)
+    ]
+    (tmp_path / "contacts.json").write_text(json.dumps(people))
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((120, 25))
+    )
+    chunks = []
+    calls = 0
+
+    def answer():
+        nonlocal calls
+        text = capsys.readouterr().out
+        chunks.append(text)
+        views = ACTIVE_LISTS.get()
+        assert len(views.views) == 1
+        assert views.views[0][0] == "Proposed contacts: 10 contacts"
+        assert "Selected contacts" not in text
+        if calls == 0:
+            calls += 1
+            return view
+        if view == "p" and text.rstrip().endswith("return:"):
+            return "" if "Enter/q: return:" in text else "n"
+        return "q"
+
+    monkeypatch.setattr("builtins.input", answer)
+    assert cli.main(args) == 0
+    expanded = "".join(chunks[1:])
+    for i in range(1, 11):
+        assert expanded.count(f"Website: https://example.com/{i:02}") == 1
+    assert server.writes == 0
+
+
+def test_creation_reselection_replaces_selected_view(api, server, monkeypatch, tmp_path, capsys):
+    from contacts_cli.list_view import ACTIVE_LISTS
+
+    args = setup(api, server, monkeypatch, tmp_path, [])
+    people = [
+        {
+            "names": [{"unstructuredName": f"Viewer Person {i:02}"}],
+            "emailAddresses": [{"value": f"viewer-{i:02}@example.com"}],
+            "urls": [{"value": f"https://example.com/{i:02}"}],
+        }
+        for i in range(1, 12)
+    ]
+    (tmp_path / "contacts.json").write_text(json.dumps(people))
+    replies = iter(["1-10", "v", "n", "v", "11", "y"])
+    states = []
+
+    def answer():
+        views = ACTIVE_LISTS.get()
+        states.append([(title, [n for n, _ in rows]) for title, rows, _ in views.views])
+        assert server.writes == 0
+        return next(replies)
+
+    monkeypatch.setattr("builtins.input", answer)
+    assert cli.main(args) == 0
+    assert states[0] == [("Proposed contacts: 11 contacts", list(range(1, 12)))]
+    assert states[1] == [("Selected contacts: 10 contacts", list(range(1, 11)))]
+    assert states[3] == states[0]
+    assert states[4] == states[0]
+    assert len(server.created) == 1
+    assert next(iter(server.created.values()))["names"][0]["unstructuredName"] == "Viewer Person 11"

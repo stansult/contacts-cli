@@ -25,7 +25,8 @@ def test_email_label_display_omits_case_and_unsupplied_display_name(monkeypatch,
     monkeypatch.setattr("builtins.input", lambda: "r")
     assert choose_conflict(item) == "r"
     output = capsys.readouterr().out
-    assert "Keep saved label" in output and "Use incoming label" in output
+    assert "Keep the 'work' label" in output
+    assert "Change label from 'work' to 'Event'" in output
     assert "Keep both labels as two email entries" in output
 
 
@@ -70,7 +71,10 @@ def test_multiple_saved_entries_keep_replacement_numbers(monkeypatch, capsys):
     assert text.count("Email: a@example.com") == 1
     assert "as two email entries" not in text
     assert "add an email entry" in text
-    assert "A@example.com" not in text
+    assert "A@example.com" not in text.split("Which saved", 1)[0]
+    assert "2. A@example.com — home" in text
+    assert "Keep saved labels" in text
+    assert "Enter = keep saved labels" in text
 
 
 def test_singleton_display_explains_removed_unsupplied_properties():
@@ -109,3 +113,63 @@ def test_multi_property_email_uses_values_choices(monkeypatch, capsys):
     assert "Label differs:" in text and "Display name differs:" in text
     assert "Keep saved values" in text and "Use incoming values" in text
     assert "Keep both as separate email entries" in text
+
+
+def test_individual_label_choices_and_default_are_explicit(monkeypatch, capsys):
+    item = conflict(
+        "urls",
+        {"value": "https://example.com", "type": "home"},
+        {"value": "https://example.com", "type": "new-label"},
+    )
+    monkeypatch.setattr("builtins.input", lambda: "")
+    assert choose_conflict(item) == "k"
+    text = capsys.readouterr().out
+    assert "\n\n  k   Keep the 'home' label\n" in text
+    assert "  r   Change label from 'home' to 'new-label'" in text
+    assert "Choose an option (Enter = keep the 'home' label): " in text
+
+
+def test_replacement_target_lists_saved_entries_and_explains_scope(monkeypatch, capsys):
+    from contacts_cli.merge_conflicts import Conflict
+
+    item = Conflict(
+        "urls",
+        [0, 1],
+        [
+            {"value": "https://example.com", "type": "home"},
+            {"value": "https://example.com", "type": "new-label"},
+        ],
+        {"value": "https://example.com", "type": "new-label1"},
+        [],
+    )
+    answers = iter(["r", "", "1"])
+    monkeypatch.setattr("builtins.input", lambda: next(answers))
+    assert choose_conflict(item) == ("r", 0)
+    text = capsys.readouterr().out
+    assert "Which saved website entry should receive label 'new-label1'?" in text
+    assert "1. https://example.com — home" in text
+    assert "2. https://example.com — new-label" in text
+    assert "Other saved entries stay unchanged." in text
+    assert "Enter has no default" in text
+
+
+def test_target_prompt_rejects_ranges_and_out_of_bounds(monkeypatch, capsys):
+    from contacts_cli.merge_conflicts import Conflict
+
+    item = Conflict(
+        "organizations",
+        [3, 7],
+        [
+            {"name": "Example", "title": "First"},
+            {"name": "Example", "title": "Second"},
+        ],
+        {"name": "Example", "title": "New"},
+        [],
+    )
+    answers = iter(["r", "1-2", "0", "3", "2"])
+    monkeypatch.setattr("builtins.input", lambda: next(answers))
+    assert choose_conflict(item) == ("r", 1)
+    text = capsys.readouterr().out
+    assert "Which saved company entry should be replaced?" in text
+    assert "1. Example; Title: First" in text and "2. Example; Title: Second" in text
+    assert text.count("Choose one displayed saved entry number, or q to cancel.") == 3

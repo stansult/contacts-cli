@@ -76,7 +76,15 @@ def candidates(people, bodies, edits, clear, *, remove):
     return choices
 
 
-def build_plans(choices, selected, bodies, *, remove, resolver):
+def build_plans(choices, selected, bodies, *, remove, resolver, decisions=None):
+    from .field_change_groups import conflict_fingerprint
+
+    def resolve_choice(number, conflict):
+        recorded = (decisions or {}).get(number)
+        if recorded and recorded[0] == conflict_fingerprint(conflict):
+            return recorded[1]
+        return resolver(choices[number].contact, conflict)
+
     planned = {}
     if remove:
         positions = {}
@@ -97,7 +105,7 @@ def build_plans(choices, selected, bodies, *, remove, resolver):
             after, _, _ = merge_values(
                 before,
                 {choice.field: [choice.entry]},
-                resolver=lambda c, number=choice.contact: resolver(number, c),
+                resolver=lambda c, number=n: resolve_choice(number, c),
             )
             guard_size(after)
             planned[choice.contact] = after
@@ -297,8 +305,15 @@ def run_field_edit(args, api):
             raise SyncError(
                 "Field conflict requires interactive review; --apply does not resolve conflicts. No changes made."
             )
-        emit(f"\nContact: {describe_contact(people[number])}")
-        return choose_conflict(conflict)
+        from .list_view import ACTIVE_LISTS
+
+        views = ACTIVE_LISTS.get()
+        if views is not None and views.after_answer:
+            views.render("", [], None)  # Discard the preceding group before individual review.
+        with preview_block():
+            emit(f"\nContact: {describe_contact(people[number])}")
+            # The next review/selected preview owns the separating blank line.
+            return choose_conflict(conflict, separate_response=False)
 
     while True:
         selected = list(choices)
@@ -310,7 +325,16 @@ def run_field_edit(args, api):
                 emit("Cancelled; no changes made.")
                 return 0
         try:
-            plans = build_plans(choices, selected, bodies, remove=remove, resolver=resolve)
+            from .field_change_groups import review_field_groups
+
+            decisions = (
+                review_field_groups(choices, selected, people, bodies, apply=args.apply)
+                if interactive and not remove
+                else {}
+            )
+            plans = build_plans(
+                choices, selected, bodies, remove=remove, resolver=resolve, decisions=decisions
+            )
         except MergeCancelled:
             emit("Cancelled; no changes made.")
             return 0

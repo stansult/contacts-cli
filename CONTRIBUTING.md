@@ -44,8 +44,11 @@ synchronized with the implementation.
   shares conflict choices, and `batch_email_edit.py` shares guarded batch saving and outcomes.
 - `field_inputs.py` validates partial Person additions and removal selectors; `field_edit.py`
   plans generic entry edits and verifies multi-field updates using the existing merge reviewer.
-  `field_edit_ui.py` describes entry changes and groups review by contact; shared grouped-list
-  rendering preserves entry selection numbers and contact context across pages.
+  `field_edit_ui.py` describes entry changes. `field_change_groups.py` identifies shared details
+  and independent conflicts; `shared_changes.py` renders groups and reviews bulk/subset decisions.
+  Share complete labeled blocks, retain per-entry differences and original selection numbers,
+  and bind decisions to the exact reviewed conflict. Use the merge identity rules to establish
+  independence within one field; unknown, overlapping, or ambiguous targets remain individual.
   Generic edit JSON is distinct from creation input and CSV imports.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review

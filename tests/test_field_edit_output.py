@@ -28,14 +28,16 @@ def test_additions_are_explicit_grouped_and_count_entries(
     assert cli.main(args) == 0
     text = capsys.readouterr().out
     assert "Proposed field additions: 14 entries across 2 contacts" in text
-    assert "Add company: Example Company; Title: Tester" in text
+    assert "Company: Example Company; Title: Tester" in text
     assert "Review Company" not in text and "may add information" not in text
     assert "Selection: \n\n" not in text
     assert "Selected additions: 14 entries across 2 contacts" in text
     full = text.rsplit("Selected additions: 14 entries across 2 contacts", 1)[1]
-    assert full.count("Jane Example (c123)") == 1
-    assert full.count("Other Example (c456)") == 1
-    assert "- Company: Example Company; Title: Tester" in full
+    # The compact preview has two groups; v then shows all seven exactly once.
+    full = full[full.index("Company additions:", full.index("Company additions:") + 1) :]
+    assert full.count("Jane Example (c123)") == 7
+    assert full.count("Other Example (c456)") == 7
+    assert full.count("Company: Example Company; Title: Tester") == 1
     assert "after edit" not in text
     assert "Add these 14 entries to 2 contacts?" in text
     assert server.writes == baseline
@@ -191,7 +193,7 @@ def test_viewing_selected_pages_does_not_save_or_lose_selection(
         == 0
     )
     text = capsys.readouterr().out
-    assert "Page 1 of 2" in text and "Page 2 of 2" in text
+    assert "Page 1 of " in text and "Page 2 of " in text
     assert "Add these 14 entries to 2 contacts?" in text
     assert server.writes == baseline and not other.get("urls")
 
@@ -218,7 +220,8 @@ def test_hidden_number_still_selects_only_that_entry(api, server, monkeypatch, t
         == 0
     )
     text = capsys.readouterr().out
-    assert "14. Add nickname:" in text
+    assert "14. Other Example (c456)" in text
+    assert f"Nickname: {data['nicknames'][0]['value']}" in text
     assert "Selected additions: 1 entry across 1 contact" in text
     assert server.person == before and other["nicknames"] == data["nicknames"]
     assert not any(other.get(field) for field in data if field != "nicknames")
@@ -235,3 +238,55 @@ def test_entry_diff_keeps_duplicate_occurrences_and_note_format():
     assert "Format:" in display_entry(
         "biographies", {"value": "<p>Notes</p>", "contentType": "TEXT_HTML"}
     )
+
+
+def conflict_transcript(api, server, monkeypatch, tmp_path, capsys):
+    other, _, baseline = setup(api, server, monkeypatch, ["all", "i", "r", "r", "q"])
+    for person in (server.person, other):
+        person["urls"] = [{"value": "https://example.com/review", "type": "work"}]
+    # Echo terminal input explicitly: capsys/input mocks otherwise omit its newline.
+    import builtins
+
+    original_input = builtins.input
+
+    def echoed_input():
+        answer = original_input()
+        print(answer)
+        return answer
+
+    monkeypatch.setattr(builtins, "input", echoed_input)
+    data = {"urls": [{"value": "https://example.com/review", "type": "home"}]}
+    assert (
+        cli.main(
+            [
+                "add-field",
+                "--contact",
+                "c123",
+                "--contact",
+                "c456",
+                "--file",
+                edit_file(tmp_path, data),
+            ]
+        )
+        == 0
+    )
+    assert server.writes == baseline
+    return capsys.readouterr().out
+
+
+def test_field_conflict_block_has_one_timestamp(api, server, monkeypatch, tmp_path, capsys):
+    import re
+
+    text = conflict_transcript(api, server, monkeypatch, tmp_path, capsys)
+    assert len(re.findall(r"\[\d{2}:\d{2}:\d{2}\] Contact:", text)) == 2
+    assert not re.search(r"\[\d{2}:\d{2}:\d{2}\] Website:", text)
+    assert text.count("\nWebsite: https://example.com/review") == 4
+
+
+def test_field_conflict_transitions_have_one_blank_line(api, server, monkeypatch, tmp_path, capsys):
+    import re
+
+    text = conflict_transcript(api, server, monkeypatch, tmp_path, capsys)
+    assert "label): r\n" in text  # Fixture really echoes the answer.
+    assert "\n\n\n" not in text
+    assert len(re.findall(r"label\): r\n\n\[\d{2}:\d{2}:\d{2}\]", text)) == 2

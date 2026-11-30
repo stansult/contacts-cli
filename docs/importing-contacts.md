@@ -71,7 +71,10 @@ copy of the same match block. Individual and grouped reviews show the saved targ
 information needed for that decision. Match IDs, earlier input references, and matching reasons
 remain available there and in the expanded overview. The final plan shows selected creations
 and changes; unchanged contact information is not repeated. New-only batches show selected
-contact details before final approval. `--apply` creation previews retain full details because
+contact details before final approval. Before selection, full and paginated viewing show the
+proposed contacts once; there is no selected-contact preview yet. Returning from confirmation
+restores all original choices and replaces the selected subset in the viewer.
+`--apply` creation previews retain full details because
 there is no selection or approval step.
 
 Select the input contacts first. For each selected possible duplicate, choose `s` to skip (the
@@ -156,10 +159,15 @@ Keep both is unavailable for names, birthdays, and Notes. For emails or phones, 
 creates duplicate addresses or numbers with their incoming labels. No primary metadata is copied
 to the appended entry.
 
-A label-only conflict uses **Keep saved label**, **Use incoming label**, and, for an email,
-**Keep both labels as two email entries**. Multiple conflicting properties use values/entries wording.
+A label-only conflict names the labels: **Keep the 'home' label**, **Change label from 'home' to
+'work'**, and, for an email, **Keep both labels as two email entries**. Enter keeps the named saved
+label. When several saved entries match, the default keeps all saved labels. A blank line separates
+conflict details from options. Multiple conflicting properties use values/entries wording.
 Choices apply to a complete entry, such as one company and its title/location. If several saved
-entries match, Replace asks which numbered saved entry to change; the others remain intact.
+entries match, Replace lists their saved values and labels again and asks which one to change;
+the others remain intact. These numbers identify entries on the current contact, not contacts or
+batch edits. Enter has no default. Choose one displayed number; ranges are not accepted. `q` or
+end-of-input cancels the command before saving.
 Invalid choices reprompt. Available additions are listed before choosing Merge. Conflict prompts
 identify the field and decision number (for example, “Review name difference (1 of 2)”). If repeated
 incoming entries could change later conflicts, prompts use a decision number without a fixed total.
