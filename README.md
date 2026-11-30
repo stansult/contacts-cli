@@ -16,6 +16,7 @@ is useful when the work starts from a file, a Gmail search, or the same change a
 | Update a set of contacts | Find them by name, email, phone, company, or label; select changes and confirm once |
 | Clean up email and phone entries | Remove extra occurrences within each contact, retain primary entries, or standardize phone formatting |
 | Apply information from a list | Read contact identifiers and email addresses from separate text files; add labels, emails, or custom fields |
+| Edit other contact details in batches | Add or remove websites, companies, addresses, names, Notes, dates, and nicknames using partial JSON |
 | Copy a contact as a starting point | Duplicate editable fields and optionally replace the name, emails, or phones and omit the photo |
 
 Changes are previewed before saving, and saved results are verified. Long lists offer full or
@@ -63,7 +64,7 @@ For commands acting on contacts, choose one of these input styles:
 | Identifier file | `--contact-file contacts.txt` | One identifier per line; can combine with repeated `--contact` |
 | Search filters | `--company Example --filter-label Recruiter` | Partial/exact search as above; cannot combine with identifier inputs |
 
-Email, phone, label, and custom-field commands support multiple contacts. `duplicate` and
+Email, phone, label, custom-field, and generic field-editing commands support multiple contacts. `duplicate` and
 `sender-sync` each take one `--contact`; ambiguous identifiers require a choice.
 See [batch commands](docs/batch-contacts.md) for the complete list and shared rules.
 
@@ -152,6 +153,18 @@ delete account labels. Phone additions use the same `number - Label` syntax as e
 Use `--add-file` or `--remove-file` for phone lists. Phone edits preserve stored formatting;
 use `format-phone` separately to standardize it. Exact removal includes the extension; quoted
 `*` patterns can select several numbers for review.
+
+## Edit other contact fields
+
+```sh
+./contacts-cli add-field --company Example --file additions.json
+./contacts-cli remove-field --contact 'Jane Doe' --file removals.json
+./contacts-cli remove-field --contact 'Jane Doe' --clear biographies
+```
+
+Use partial Person JSON for names, companies, addresses, websites, Notes, birthdays, events, and
+nicknames. Review additions or conflicts, select individual removals, and confirm once.
+See [generic field editing](docs/field-editing.md) for file examples and clearing rules.
 
 ## Review and saving
 

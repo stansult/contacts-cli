@@ -267,8 +267,12 @@ def display_matches(number, person, matches, summaries=None):
 def choose_duplicate(*, allow_merge=False):
     emit("", primary=False)
     if allow_merge:
-        emit("  m   Merge and resolve differences", primary=False)
-    emit("  s   Skip this input\n  c   Create separately\n  q   Cancel command", primary=False)
+        emit("  m   Merge and resolve differences", primary=False, menu=True)
+    emit(
+        "  s   Skip this input\n  c   Create separately\n  q   Cancel command",
+        primary=False,
+        menu=True,
+    )
     while True:
         emit("Choose an option (Enter = skip this input): ", end="", primary=False)
         try:

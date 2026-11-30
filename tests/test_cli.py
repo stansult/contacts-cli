@@ -258,6 +258,8 @@ def test_help_command_order():
         "remove-label",
         "add-custom-field",
         "remove-custom-field",
+        "add-field",
+        "remove-field",
         "validate-contact",
         "authorize",
     ]

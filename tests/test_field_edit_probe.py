@@ -1,0 +1,101 @@
+"""The opt-in probe confines every mutation and cleanup to its new synthetic contact."""
+
+import json
+from copy import deepcopy
+from urllib.parse import urlsplit
+
+import httplib2
+import pytest
+
+from scripts.probes import field_edit
+
+
+@pytest.fixture
+def probe_api(api, server, monkeypatch):
+    original = server.request
+
+    def request(uri, method="GET", **kwargs):
+        if method == "DELETE":
+            resource = urlsplit(uri).path.removeprefix("/v1/").removesuffix(":deleteContact")
+            assert resource != server.person["resourceName"]
+            status = 200 if server.created.pop(resource, None) is not None else 404
+            return httplib2.Response({"status": str(status)}), b"{}"
+        return original(uri, method, **kwargs)
+
+    monkeypatch.setattr(server, "request", request)
+    return api
+
+
+def test_cleanup_fixture_deletes_only_created_resource(probe_api, server):
+    server.created["people/c999"] = {"resourceName": "people/c999"}
+    url = "https://people.googleapis.com/v1/people/c999:deleteContact"
+    response, _ = server.request(url, "DELETE")
+    assert response.status == 200
+    assert "people/c999" not in server.created
+    response, _ = server.request(url, "DELETE")
+    assert response.status == 404
+    with pytest.raises(AssertionError):
+        server.request(
+            "https://people.googleapis.com/v1/" + server.person["resourceName"] + ":deleteContact",
+            "DELETE",
+        )
+
+
+def test_preview_never_connects(monkeypatch, capsys):
+    monkeypatch.setattr(field_edit, "connect", lambda *_: pytest.fail("preview connected"))
+    assert field_edit.main([]) == 0
+    assert "Preview only" in capsys.readouterr().out
+
+
+def test_probe_clears_only_test_fields_and_cleans_new_contact(probe_api, server):
+    original = deepcopy(server.person)
+    calls = []
+
+    def perform(stage, request):
+        calls.append((stage, request))
+        return request.execute(num_retries=0)
+
+    field_edit.run_probe(probe_api, perform, "test-marker")
+    assert server.person == original
+    assert [stage for stage, _ in calls] == [
+        "create",
+        "read-created",
+        "replace-fields",
+        "read-replaced",
+        "clear-fields",
+        "read-cleared",
+        "delete-synthetic-contact",
+    ]
+    clear = json.loads(calls[4][1].body)
+    assert set(clear) == {*field_edit.FIELDS, "resourceName", "metadata"}
+    assert all(clear[field] == [] for field in field_edit.FIELDS)
+    assert "emailAddresses" not in clear
+    assert clear["resourceName"] != original["resourceName"]
+    assert clear["resourceName"] in calls[-1][1].uri
+
+
+def test_known_resource_is_cleaned_after_probe_failure(probe_api):
+    stages = []
+
+    def perform(stage, request):
+        stages.append(stage)
+        if stage == "replace-fields":
+            raise TimeoutError("synthetic timeout")
+        return request.execute(num_retries=0)
+
+    with pytest.raises(TimeoutError, match="synthetic timeout"):
+        field_edit.run_probe(probe_api, perform, "test-marker")
+    assert stages[-1] == "delete-synthetic-contact"
+    assert "clear-fields" not in stages
+
+
+def test_unknown_creation_outcome_is_not_retried_or_deleted(probe_api):
+    stages = []
+
+    def perform(stage, request):
+        stages.append(stage)
+        raise TimeoutError("creation outcome unknown")
+
+    with pytest.raises(TimeoutError):
+        field_edit.run_probe(probe_api, perform, "test-marker")
+    assert stages == ["create"]

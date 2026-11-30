@@ -42,6 +42,11 @@ synchronized with the implementation.
 - `email_edit_ui.py` selects single-contact email changes, including individual duplicate removals.
   `batch_email_addition.py` selects batch proposals before conflict review; `email_conflicts.py`
   shares conflict choices, and `batch_email_edit.py` shares guarded batch saving and outcomes.
+- `field_inputs.py` validates partial Person additions and removal selectors; `field_edit.py`
+  plans generic entry edits and verifies multi-field updates using the existing merge reviewer.
+  `field_edit_ui.py` describes entry changes and groups review by contact; shared grouped-list
+  rendering preserves entry selection numbers and contact context across pages.
+  Generic edit JSON is distinct from creation input and CSV imports.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
@@ -49,6 +54,8 @@ synchronized with the implementation.
   command-scoped process/connection; writes stay in the parent transport.
 - `list_view.py` supplies command-scoped compact rendering and full/page browsing for `emit_list`.
   Use the shared renderer for item lists and route terminal reads through `timing.read_input`.
+  Mark decision-option output with `emit(..., menu=True)` so the viewer can restore all options
+  after viewing. Keep each prompt’s choices separate from its data preview.
   Viewer controls never reach selection/approval handlers; preserve original numbers and full
   redirected output. Batch field listings collect one combined results list.
 - `output.py` and `progress.py` provide shared presentation; `metrics.py` and `error_logs.py`

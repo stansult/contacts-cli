@@ -127,7 +127,7 @@ def review_label_groups(selected, contacts, matches, details, api, labels, missi
                     "  i       Review individually\n"
                     "  q       Cancel command"
                 )
-            emit(menu, primary=False)
+            emit(menu, primary=False, menu=True)
             emit(
                 "Choose an option (Enter = return to selection): "
                 if subset

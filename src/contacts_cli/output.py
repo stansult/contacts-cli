@@ -60,7 +60,7 @@ def stamp(text, stream):
     return output.stamp(text, stream) if output is not None else text
 
 
-def emit(text, *, file=None, end="\n", flush=True, primary=True):
+def emit(text, *, file=None, end="\n", flush=True, primary=True, menu=False):
     stream = sys.stdout if file is None else file
     progress = ACTIVE_PROGRESS.get()
     if progress is not None:
@@ -83,6 +83,8 @@ def emit(text, *, file=None, end="\n", flush=True, primary=True):
 
     views = ACTIVE_LISTS.get()
     if views is not None:
+        if menu:
+            views.pending_menu.append((text, stream, end))
         views.remember_prompt(text, stream, end, False)
     print(text, file=stream, end=end, flush=flush)
 
@@ -125,6 +127,42 @@ def emit_list(
     title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}"
     if views is not None and compact:
         views.render(title, rows, note, unit, summary_rows=summary_rows)
+    else:
+        for line in numbered_lines(rows):
+            emit(line, primary=False)
+
+
+def emit_grouped_list(title, groups):
+    """Keep each contact together while numbering only its selectable entry rows."""
+    from .list_view import ACTIVE_LISTS, COMPACT_AFTER, PAGE_LINES, numbered_lines
+
+    groups = [(heading, list(rows)) for heading, rows in groups]
+    width = max((len(str(n)) for _, rows in groups for n, _ in rows if n is not None), default=1)
+
+    def group_row(heading, rows, limit=None):
+        visible = rows if limit is None else rows[:limit]
+        lines = [heading]
+        for number, text in visible:
+            # Indent multiline entry details consistently under their first line.
+            first, *rest = text.split("\n")
+            aligned = first + "".join(
+                "\n" + " " * (width + 4 if number is not None else 4) + line for line in rest
+            )
+            lines.extend(numbered_lines([(number, aligned)], width=width))
+        if limit is not None and len(rows) > limit:
+            lines.append(f"  … {len(rows) - limit} more entries")
+        return ("", "\n".join(lines))
+
+    rows = [group_row(heading, items) for heading, items in groups]
+    long = (
+        sum(len(items) for _, items in groups) > COMPACT_AFTER
+        or len(numbered_lines(rows)) > PAGE_LINES
+    )
+    summary = [group_row(heading, items, 2) for heading, items in groups] if long else None
+    emit(title)
+    views = ACTIVE_LISTS.get()
+    if views is not None:
+        views.render(title, rows, None, ("contact", "contacts"), summary_rows=summary)
     else:
         for line in numbered_lines(rows):
             emit(line, primary=False)

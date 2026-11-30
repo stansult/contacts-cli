@@ -4,6 +4,9 @@ Use this format for `add-contact --file` and `validate-contact --file`. Files co
 Person JSON with the supported fields below. For duplicate review, merging, labels, and saving,
 see [importing contacts](importing-contacts.md).
 
+For partial edits to existing contacts, see [generic field editing](field-editing.md).
+Those files contain one edit object, do not require an identity, and use separate removal-selector rules.
+
 ## Contents
 
 - [Validate a file locally](#validate-a-file-locally)

@@ -9,6 +9,7 @@ These commands share multiple-contact input and review rules:
 - Edit phones: `add-phone`, `remove-phone`, `format-phone`.
 - Edit labels: `add-label`, `remove-label`.
 - Edit custom fields: `add-custom-field`, `remove-custom-field`.
+- Edit other supported fields: `add-field`, `remove-field` ([JSON editing rules](field-editing.md)).
 
 Without contact identifiers or search filters, `add-label` creates account labels and `list-label` lists account
 labels with contact counts.
@@ -103,7 +104,8 @@ encountered and preserve them wherever selectable contact rows recur. Informatio
 dashes instead of competing with selection numbers.
 
 The command defines its selection unit: contacts for adding labels, contact–label pairs for
-removing labels, stored email entries for removal, and phone entries for formatting.
+removing labels, stored email entries for removal, and phone entries for formatting. Generic field additions select
+contact–input entries; generic removals select individual stored occurrences.
 For commands selecting field changes, entry numbers must be unique across a batch. Prompts
 identify what the numbers select; contact headings are not field-entry choices. Filtering leaves gaps instead of renumbering.
 

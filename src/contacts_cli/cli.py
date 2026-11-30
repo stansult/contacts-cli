@@ -125,7 +125,7 @@ def parser() -> argparse.ArgumentParser:
         description="Work with Google contacts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Use contacts-cli COMMAND --help for options.\n"
-        "Long lists: v views full lists; p views pages at prompts.\n"
+        "Long lists: v views full lists; p appears when multiple pages are needed.\n"
         "Guide: https://github.com/stansult/contacts-cli/blob/main/docs/command-reference.md",
     )
     commands = result.add_subparsers(dest="command", required=True)
@@ -575,6 +575,51 @@ def parser() -> argparse.ArgumentParser:
             ),
         )
         custom_commands.append(custom)
+    generic_commands = []
+    for action in ("add", "remove"):
+        command = commands.add_parser(
+            f"{action}-field",
+            help=f"{action.title()} supported contact fields using JSON",
+            description=(
+                "Edit names, companies, addresses, websites, Notes, birthdays, events, and nicknames.\n"
+                "Use one partial Person JSON object for all selected contacts.\n"
+                "Select entries, resolve conflicts, and review changes grouped by contact before confirming."
+                if action == "add"
+                else "Remove complete stored entries matching supplied JSON properties.\n"
+                "Selectors may omit properties; --clear offers every entry in a field.\n"
+                "Select removals across contacts, then confirm once."
+            ),
+        )
+        command.add_argument(
+            "--contact",
+            action="append",
+            help="Contact identifier (repeatable; combines with --contact-file)",
+        )
+        command.add_argument(
+            "--contact-file", type=Path, help="UTF-8 contact identifiers, one per line"
+        )
+        command.add_argument(
+            "--file",
+            type=Path,
+            required=action == "add",
+            help="UTF-8 partial Person JSON object; additions or removal selectors",
+        )
+        if action == "remove":
+            from .field_inputs import EDIT_FIELDS
+
+            command.add_argument(
+                "--clear",
+                action="append",
+                default=[],
+                choices=EDIT_FIELDS,
+                help="Offer all entries in this field for removal (repeatable)",
+            )
+        command.add_argument(
+            "--apply",
+            action="store_true",
+            help="Select all and skip final confirmation; conflicts and ambiguous contacts still require review",
+        )
+        generic_commands.append(command)
     validation = commands.add_parser(
         "validate-contact", help="Validate a contact JSON file locally without Google access"
     )
@@ -601,6 +646,7 @@ def parser() -> argparse.ArgumentParser:
         label_commands[2],
         *editing,
         *custom_commands,
+        *generic_commands,
     ):
         add_contact_filters(batch_parser)
     reference_sections = {
@@ -614,6 +660,7 @@ def parser() -> argparse.ArgumentParser:
         **dict.fromkeys(editing, "add-email-and-remove-email"),
         **dict(zip(label_commands, ("list-label", "add-label", "remove-label"), strict=True)),
         **dict.fromkeys(custom_commands, "add-custom-field-and-remove-custom-field"),
+        **dict.fromkeys(generic_commands, "add-field-and-remove-field"),
         validation: "validate-contact",
         setup: "authorization",
     }
@@ -628,6 +675,7 @@ def parser() -> argparse.ArgumentParser:
         *phone_commands,
         *label_commands,
         *custom_commands,
+        *generic_commands,
         validation,
         *editing,
     ):
@@ -635,7 +683,7 @@ def parser() -> argparse.ArgumentParser:
         if not top_level:
             command.formatter_class = argparse.RawDescriptionHelpFormatter
             command.epilog = (
-                "Long lists: v views full lists; p views pages at prompts.\n"
+                "Long lists: v views full lists; p appears when multiple pages are needed.\n"
                 "See contacts-cli --help for global options.\n"
                 "Details: https://github.com/stansult/contacts-cli/blob/main/"
                 f"docs/command-reference.md#{reference_sections[command]}"
@@ -1004,6 +1052,7 @@ def main(argv=None) -> int:
     aliases.update(
         {f"{action}-phones": f"{action}-phone" for action in ("list", "add", "remove", "format")}
     )
+    aliases.update({f"{action}-fields": f"{action}-field" for action in ("add", "remove")})
     aliases["list-contacts"] = "list-contact"
     aliases["add-contacts"] = "add-contact"
     aliases["list-labels"] = "list-label"
@@ -1148,6 +1197,8 @@ def run_command(args):
             "add-phone",
             "remove-custom-field",
             "add-custom-field",
+            "add-field",
+            "remove-field",
             "format-phone",
             *LIST_COMMANDS,
         }:
@@ -1159,7 +1210,13 @@ def run_command(args):
 
         if args.command in BATCH_COMMANDS:
             prepare_batch_targets(args)
-        if args.command == "add-custom-field":
+        if args.command in {"add-field", "remove-field"}:
+            from .field_inputs import load_field_edits
+
+            args.field_edits = load_field_edits(
+                args.file, remove=args.command == "remove-field", clear=getattr(args, "clear", ())
+            )
+        elif args.command == "add-custom-field":
             for number, (key, value) in enumerate(args.field, 1):
                 text_value(key, f"--field #{number} key")
                 text_value(value, f"--field #{number} value")
@@ -1256,6 +1313,10 @@ def run_command(args):
             from .batch_email_edit import run_remove_contacts
 
             return run_remove_contacts(args, api, run_email_edit)
+        if args.command in {"add-field", "remove-field"}:
+            from .field_edit import run_field_edit
+
+            return run_field_edit(args, api)
         if args.command == "add-custom-field":
             from .batch_custom_addition import run_add_fields
 
@@ -1285,6 +1346,8 @@ def run_command(args):
             "add-phone",
             "remove-custom-field",
             "add-custom-field",
+            "add-field",
+            "remove-field",
             "format-phone",
             *LIST_COMMANDS,
         }:

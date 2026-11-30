@@ -205,6 +205,11 @@ def test_redirected_preview(api, server, monkeypatch, capsys):
 
 @pytest.mark.parametrize("answers", [["v", "12", "y"], ["p", "q", "12", "y"]])
 def test_long_list_selection(api, server, monkeypatch, answers, capsys):
+    import os
+
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
+    )
     other, baseline = prepare(api, server, monkeypatch, answers)
     for person in (server.person, other):
         person["userDefined"] = [{"key": "ID", "value": "A"}]

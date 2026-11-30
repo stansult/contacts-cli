@@ -15,6 +15,7 @@ at the time of a change, not current suite totals.
 - [Duplication](#duplication)
 - [Contact lookup and labels](#contact-lookup-and-labels)
 - [Email and custom-field editing](#email-and-custom-field-editing)
+- [Generic field editing](#generic-field-editing)
 - [Phone editing](#phone-editing)
 - [Gmail sender searches](#gmail-sender-searches)
 - [Presentation and interaction](#presentation-and-interaction)
@@ -1187,6 +1188,70 @@ A regression asserting selection before conflicts failed before implementation. 
 checks cover singular addition/update wording. Existing guarded-save and primary-preservation
 tests exercise the same write path.
 
+## Generic field editing
+
+**Coverage**
+
+- `test_field_edit.py` uses `fixtures/field-edits.json` to cover all eight supported fields,
+  multi-contact selection, one write per contact, idempotence, and exact changed-field masks.
+- Validation tests reject invalid files, empty selectors, generated/unsupported fields, invalid
+  dates, and excessive size before authorization. Partial date selectors do not relax creation
+  validation. Removing whole entries is distinct from removing individual properties.
+- Review cases cover Keep/Replace/Keep both, singleton restrictions, multiple saved targets,
+  later inputs conflicting with planned state, cancellation, final cancellation, reselection,
+  noninteractive preview, and --apply requiring explicit conflict decisions.
+- Removal tests cover individual duplicate occurrences, overlapping selectors, nested selectors,
+  partial --clear selection, retained primary choices, and allowed promotion after removal.
+- Verification tests reject changed unrelated data, lost/extra entries, different source identity,
+  altered photo, and lost retained primary choice. Known Google-generated name/address forms are
+  allowed without accepting arbitrary extra editable properties.
+- Batch tests distinguish explicit rejection, response/readback mismatch, failed readback,
+  connection failure, and interruption before/after writing. Uncertain writes are never replayed.
+
+**Output review**
+
+- `test_field_edit_output.py` covers explicit additions, conflict differences, grouped selected
+  changes, entry counts within one field, mixed additions/updates, and Keep both as an addition.
+- Replacement output exposes omitted singleton components; removal output lists removed entries
+  without repeating retained entries. Viewing at confirmation does not save anything.
+- Grouped-list tests independently verify compact hidden counts, complete redirected output,
+  whole-contact page packing, continued headings, and preservation of every entry on small pages.
+- Four output regressions failed against the original generic Review/after-edit presentation,
+  then passed after the new rendering was introduced. An isolated in-memory fault removing
+  continued contact headings failed the pagination regression; the correct renderer passed.
+  Hidden-choice selection and individual duplicate-removal counts are also covered.
+
+**Fixture and regression evidence**
+
+- The synthetic input fixture independently passes creation validation and has all eight fields.
+  A direct HTTP-fixture check establishes multi-field clearing, stale-etag rejection, and unrelated
+  field preservation. Product tests additionally inspect exact request masks and bodies.
+- Initial addition/individual-removal tests failed against the CLI without the new commands.
+- Isolated in-memory faults narrowed the field mask, bypassed the stale-preview check, and
+  disabled retained-primary verification. Each targeted regression failed for the intended
+  behavior; the unmodified implementation passed afterward. No faulty source was saved.
+- `test_field_edit_probe.py` checks offline preview, confinement to the newly created resource,
+  cleanup after a known-ID failure, and no retry or deletion after an unknown creation outcome.
+  Its cleanup fixture is independently tested. Temporarily retaining fields in the clear request
+  caused the intended “Fields not cleared” regression; the correct request was restored and passed.
+
+**Live evidence and limits**
+
+On 2026-11-29 an explicitly authorized isolated probe created a disposable synthetic contact,
+replaced and cleared the eight fields using updateContact, independently read both results, and
+verified an untouched email remained. Cleanup deleted that contact. Seven requests took about
+4.4 seconds total; each had a 15-second deadline and no automatic retries. No existing contact
+was changed. The probe lives at `scripts/probes/field_edit.py`; account-specific evidence remains
+in ignored local logs, not in the repository.
+
+On 2026-11-30, user-run acceptance testing added seven field types (14 entries) across two
+synthetic contacts. Full-list viewing returned to selection and confirmation with the correct
+menus, both saves verified, and a repeated command reported no changes needed.
+
+These checks validate the observed paths, not every field combination or future Google behavior.
+Interactive removal and conflict paths still need user-run live acceptance checks.
+Issue #6 remains broader than this first-stage field set.
+
 ## Phone editing
 
 ### Phone listing and duplicate removal
@@ -1535,6 +1600,22 @@ email review wording. The size-limit fixture independently checks its starting e
 - These five regressions failed before removing filter discovery.
 
 ## Presentation and interaction
+
+### Viewer menus and page availability
+
+`test_viewer_menus.py` verifies that page controls use actual terminal width, height, wrapping,
+and contact context. One-page lists omit `p`; a typed `p` explains how to view the full list.
+Terminal resizing is checked again before paging. After viewing, selection, confirmation, and
+multipart conflict menus are restored on their original output stream without stale choices
+from a previous decision. Repeated viewing does not select or save anything. Read-only full
+view still exits. Three regressions failed against the previous behavior and passed after the fix.
+
+### Full-list viewing once per preview
+
+- Regression tests reject repeated full-list printing and redundant blank lines after field
+  selection; both were verified to fail before the fix.
+- New previews restore full viewing, while pending decision options remain available after
+  viewing or a repeated `v`. Read-only full viewing still finishes the command.
 
 ### Concise command help
 

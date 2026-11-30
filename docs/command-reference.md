@@ -17,6 +17,7 @@ or `[Y/n]`, with the capital letter indicating the Enter default.
 - [Phone listing, addition, and removal](#list-phone-and-remove-phone)
 - [Format-phone](#format-phone)
 - [List-label](#list-label), [add-label](#add-label), [remove-label](#remove-label), [label choices](#label-choices-and-output)
+- [Generic field edits](#add-field-and-remove-field)
 - [Custom fields](#add-custom-field-and-remove-custom-field), [validate-contact](#validate-contact),
   [authorization](#authorization)
 - [Active timing](#active-timing), [network timeouts](#network-timeouts)
@@ -44,7 +45,7 @@ and a direct link to the detailed section below. A subcommand is required.
 Single-contact commands accept a Google Contacts URL, bare ID, full name/company-only name, email, or complete
 phone number through `--contact`. This applies to `duplicate` and `sender-sync`.
 `format-phone`, `add-label`, `remove-label`, `add-email`, `remove-email`, `add-phone`, `remove-phone`, `list-email`,
-`list-phone`, `list-label`, `add-custom-field`, and `remove-custom-field` support
+`list-phone`, `list-label`, `add-custom-field`, `remove-custom-field`, `add-field`, and `remove-field` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -138,10 +139,12 @@ first two entries, up to eight lines per entry; longer details remain available 
 Short lists stay fully visible. Original numbers, labels, primary markers, and duplicate
 references are preserved in the full view. Collapsing changes presentation, not eligibility.
 
-Viewing controls appear once beside the existing selection or confirmation prompt:
+Viewing controls appear beside the existing selection or confirmation prompt. After viewing,
+the complete decision menu is shown again, including selection, keep/replace, and cancel choices:
 
 - `v` shows the full pending lists, including their notes, then returns to that prompt.
-- `p` opens pages sized for the terminal, up to 20 lines. Enter or `n` advances when another page exists;
+- `p` is offered only when the full output needs multiple pages at the current terminal size,
+  including wrapped lines and repeated contact context. It opens pages of up to 20 lines. Enter or `n` advances when another page exists;
   `b` goes back when a previous page exists. Only available directions appear in the prompt.
   `q` returns to the original prompt; on the last or only page, Enter explicitly returns too.
   An unavailable direction explains the boundary and stays on the same page. Invalid input repeats
@@ -157,7 +160,12 @@ Viewing controls appear once beside the existing selection or confirmation promp
 
 Read-only list commands offer one menu for full lists, pages, or closing. `v` prints the full
 results and finishes the command; Enter or `q` closes without expanding. Pages return to the
-viewer menu. During selection or confirmation, `v` still returns to that decision prompt.
+viewer menu. During selection or confirmation, `v` returns to that decision prompt, then
+disappears for that preview. Typing it again reports that the full list is already shown without
+reprinting it. A new preview, such as selected changes, offers `v` again. Typing `p` when the
+list fits on one page explains how to view it, or that it has already been shown; it does not
+open a one-page pager or act on the pending decision. Page availability is checked
+again after terminal resizing.
 Results produced without another decision prompt, including interactive `--apply` output, can also be browsed after the
 operation finishes. Closing that viewer does not undo saved changes. Viewer input time is excluded
 from Active time. EOF closes viewing; Ctrl+C at a command decision retains normal interruption
@@ -1663,6 +1671,29 @@ interrupt handling, and exit codes apply. Only explicit transient rate-limit rej
 retry; uncertain writes are never replayed.
 
 API contract: [updateContact field masks and source etags](https://developers.google.com/people/api/rest/v1/people/updateContact).
+
+## Add-field and remove-field
+
+```sh
+./contacts-cli add-field --contact 'Jane Example' --file additions.json
+./contacts-cli remove-field --company Example --file removals.json
+./contacts-cli remove-field --contact c123 --clear biographies
+```
+
+Edit names, organizations, addresses, URLs, Notes, birthdays, events, and nicknames using one
+partial Person JSON object. Target inputs and search filters follow the shared batch rules.
+`add-field` fills missing information and reviews conflicts; `remove-field` selects complete
+stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
+
+Select entry edits, resolve selected conflicts, and confirm once. Action-based previews distinguish
+additions from conflicts. Selected changes are grouped by contact, with old/new values for
+replacements and entry counts rather than field-category counts.
+`--apply` selects all and skips final confirmation; it does not resolve conflicts or ambiguous
+contacts. Noninteractive unresolved conflicts stop before any writes. No-op runs do not write.
+
+See the [generic field guide](field-editing.md) for supported fields, JSON examples, matching,
+clearing, preservation, and failure rules. Use the existing specialized commands for emails,
+phones, custom fields, and contact labels. Plural aliases `add-fields` and `remove-fields` work.
 
 ## Validate-contact
 

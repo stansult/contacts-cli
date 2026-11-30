@@ -251,6 +251,11 @@ def test_already_removed_since_preview(api, server, monkeypatch, capsys):
 
 @pytest.mark.parametrize("answers", [["v", "12", "y"], ["p", "q", "12", "y"]])
 def test_long_preview_views_and_hidden_selection(api, server, monkeypatch, answers, capsys):
+    import os
+
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
+    )
     other, label, baseline = prepare(api, server, monkeypatch, answers)
     argv = ["remove-label", "--contact", "c123", "--contact", "c456"]
     for i in range(10):

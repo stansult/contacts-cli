@@ -29,7 +29,7 @@ def test_long_list_compact_and_exit(monkeypatch, capsys):
     text = capsys.readouterr().out
     assert "11 entries" in text and "item-01" in text and "item-02" in text
     assert "item-03" not in text
-    assert "9 more" in text and "View full" in text and "View pages" in text
+    assert "9 more" in text and "View full" in text and "View pages" not in text
 
 
 def test_view_during_selection_preserves_hidden_numbers(monkeypatch, capsys):
@@ -396,6 +396,11 @@ def test_invalid_paging_input_reprompts_without_reprinting(monkeypatch, capsys):
 
 @pytest.mark.parametrize("answers", [["v"], ["p", "q", "v"]])
 def test_read_only_full_view_finishes_without_another_prompt(monkeypatch, capsys, answers):
+    import os
+
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
+    )
     terminal(monkeypatch, answers)
     assert run_list(monkeypatch, [(i, f"item-{i:02}") for i in range(1, 12)]) == 0
     text = capsys.readouterr().out

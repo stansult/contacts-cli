@@ -248,6 +248,11 @@ def test_redirected_preview(api, server, monkeypatch, capsys):
 
 @pytest.mark.parametrize("answers", [["v", "12", "y"], ["p", "q", "12", "y"]])
 def test_long_view_hidden_number(api, server, monkeypatch, answers, capsys):
+    import os
+
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size", lambda **k: os.terminal_size((80, 10))
+    )
     other, baseline = prepare(api, server, monkeypatch, answers)
     argv = ["add-custom-field", "--contact", "c123", "--contact", "c456"]
     for i in range(10):

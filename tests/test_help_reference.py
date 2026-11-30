@@ -8,6 +8,8 @@ import pytest
 from contacts_cli import cli
 
 COMMAND_SECTIONS = {
+    "add-field": "Add-field and remove-field",
+    "remove-field": "Add-field and remove-field",
     "list-contact": "List-contact",
     "add-contact": "Add-contact",
     "duplicate": "Duplicate a contact",

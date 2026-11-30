@@ -92,6 +92,7 @@ class EmailConflictReview:
                 f"\n{indent}r   {replacement}\n{indent}k   {keeping}",
                 file=sys.stderr,
                 primary=False,
+                menu=True,
             )
             if batch:
                 emit(
@@ -100,9 +101,10 @@ class EmailConflictReview:
                     f"  s   Keep existing entries for this and remaining conflicts{scope}",
                     file=sys.stderr,
                     primary=False,
+                    menu=True,
                 )
             if self.batch:
-                emit("\n  q   Cancel command", file=sys.stderr, primary=False)
+                emit("\n  q   Cancel command", file=sys.stderr, primary=False, menu=True)
             emit(
                 "\nChoose an option (Enter = keep existing entries): ",
                 file=sys.stderr,

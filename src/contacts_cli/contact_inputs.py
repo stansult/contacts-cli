@@ -53,7 +53,7 @@ def validate_date(value, path):
         invalid(path, "invalid calendar date")
 
 
-def validate_schema(value, schema, schemas, path):
+def validate_schema(value, schema, schemas, path, *, partial_dates=False):
     ref = schema.get("$ref")
     if ref:
         schema = schemas[ref]
@@ -69,9 +69,16 @@ def validate_schema(value, schema, schemas, path):
                 invalid(child, "unsupported or generated field")
             if ref == "Birthday" and key == "text":
                 invalid(child, "use a structured date instead of deprecated birthday text")
-            validate_schema(item, prop, schemas, child)
+            validate_schema(item, prop, schemas, child, partial_dates=partial_dates)
         if ref == "Date":
-            validate_date(value, path)
+            if partial_dates:
+                for key, maximum in (("year", 9999), ("month", 12), ("day", 31)):
+                    if key in value and not 0 <= value[key] <= maximum:
+                        invalid(path, "date components are out of range")
+                if value.get("month") and value.get("day"):
+                    validate_date(value, path)
+            else:
+                validate_date(value, path)
     elif kind == "string":
         text_value(
             value,

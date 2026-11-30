@@ -17,7 +17,16 @@ def numbered_lines(rows, *, width=None):
     lines = []
     for number, text in rows:
         first, *details = text.split("\n")
-        lines.append(f"  {number:>{width}}. {first}" if number is not None else f"  - {first}")
+        if number == "" and lines:
+            lines.append("")
+        # An empty number denotes a plain group heading; None remains an unnumbered item.
+        lines.append(
+            first
+            if number == ""
+            else f"  {number:>{width}}. {first}"
+            if number is not None
+            else f"  - {first}"
+        )
         indent = width + 4 if number is not None else 4
         for line in details:
             # A leading tab marks a plain detail aligned to the name, not a literal tab stop.
@@ -71,6 +80,8 @@ def list_pages(views, width, height, *, context=None):
             if len(block) <= height:
                 if len(current) + len(block) > height:
                     flush()
+                if number == "" and current and len(current) + len(block) < height:
+                    current.append("")
                 current.extend(block)
                 continue
             flush()
@@ -98,11 +109,14 @@ class ListViews:
         self.views = []
         self.after_answer = False
         self.prompt = None
+        self.pending_menu = []
+        self.decision_menu = []
         self.viewing = False
         self.menu_shown = False
         self.closing = False
         self.page_context = None
         self.close_after_full = False
+        self.full_shown = False
 
     def __enter__(self):
         self.token = ACTIVE_LISTS.set(self)
@@ -113,27 +127,46 @@ class ListViews:
 
     def remember_prompt(self, text, stream, end, primary):
         if not self.viewing and end == "" and text:
+            if self.pending_menu:
+                self.decision_menu = self.pending_menu
+                self.pending_menu = []
+            elif self.prompt is None or self.prompt[0] != text:
+                self.decision_menu = []
             self.prompt = (text, stream, primary)
             if self.enabled and self.views and not self.menu_shown:
                 from .output import emit
 
                 self.menu_shown = True
                 noun = "list" if len(self.views) == 1 else "lists"
-                emit(f"\n  v   View full {noun}\n  p   View pages", file=stream, primary=False)
+                if not self.full_shown:
+                    emit(f"\n  v   View full {noun}", file=stream, primary=False)
+                if len(self.pages()) > 1:
+                    emit("  p   View pages", file=stream, primary=False)
                 if self.closing:
                     emit("  q   Close", file=stream, primary=False)
+
+    def pages(self):
+        """Use the same current terminal geometry for menu availability and paging."""
+        size = shutil.get_terminal_size(fallback=(80, 24))
+        width = max(20, size.columns - 1)
+        height = max(1, min(PAGE_LINES, size.lines - 5))
+        return list_pages(self.views, width, height, context=self.page_context)
 
     def render(self, title, rows, note, unit=("item", "items"), *, summary_rows=None):
         from .output import emit
 
         if self.after_answer:
             self.views.clear()
+            self.full_shown = False
+            self.decision_menu = []
+            self.pending_menu = []
             self.after_answer = False
             self.menu_shown = False
         if self.enabled and summary_rows is not None:
             view = (title, rows, note)
             if view not in self.views:
                 self.views.append(view)
+                self.full_shown = False
             rows = list(summary_rows)
         lines = numbered_lines(rows)
         # Multiline entries can overflow a screen even with ten or fewer items.
@@ -145,6 +178,7 @@ class ListViews:
         view = (title, rows, note)
         if summary_rows is None and view not in self.views:
             self.views.append(view)
+            self.full_shown = False
         preview_rows = rows[:PREVIEW_ITEMS]
         preview_width = max((len(str(n)) for n, _ in preview_rows), default=1)
         for number, text in preview_rows:
@@ -186,11 +220,9 @@ class ListViews:
                 lines.extend(numbered_lines(rows))
             if not paged:
                 emit("\n" + "\n".join(lines), primary=False)
+                self.full_shown = True
                 return
-            size = shutil.get_terminal_size(fallback=(80, 24))
-            width = max(20, size.columns - 1)
-            height = max(1, min(PAGE_LINES, size.lines - 5))
-            pages = list_pages(self.views, width, height, context=self.page_context)
+            pages = self.pages()
             page = 0
             shown_page = None
             while pages:
@@ -243,13 +275,29 @@ class ListViews:
                 raise
             if self.enabled and self.views and answer.strip().casefold() in {"v", "p"}:
                 paged = answer.strip().casefold() == "p"
-                self.view(paged)
+                if not paged and self.full_shown:
+                    emit("\nFull list already shown above.", primary=False)
+                elif paged and len(self.pages()) <= 1:
+                    emit(
+                        (
+                            "\nFull list already shown above."
+                            if self.full_shown
+                            else "\nThis list fits on one page. Use v to view the full list."
+                        ),
+                        primary=False,
+                    )
+                else:
+                    self.view(paged)
                 if self.close_after_full and not paged:
                     self.after_answer = True
                     return "q"
                 if self.prompt is not None:
                     text, stream, primary = self.prompt
                     self.menu_shown = False
+                    if self.decision_menu:
+                        emit("", primary=False)
+                    for menu_text, menu_stream, menu_end in self.decision_menu:
+                        emit(menu_text, file=menu_stream, end=menu_end, primary=False)
                     emit(text, file=stream, end="", primary=primary)
                 continue
             self.after_answer = True
@@ -271,7 +319,8 @@ class ListViews:
             )
             try:
                 while read_input().strip().casefold() not in {"", "q"}:
-                    emit("Choose v, p, or Enter/q to close: ", end="", primary=False)
+                    options = "v, p" if len(self.pages()) > 1 else "v"
+                    emit(f"Choose {options}, or Enter/q to close: ", end="", primary=False)
             except (EOFError, KeyboardInterrupt):
                 pass
             emit("", primary=False)

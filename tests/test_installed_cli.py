@@ -135,3 +135,15 @@ def test_installed_phone_edit_inputs(guarded_cli):
     result, log = guarded_cli(["-c", code], python=True)
     assert result.returncode == 0, result.stderr
     assert log == "guard ready\n"
+
+
+def test_installed_generic_field_modules_are_available_without_network(guarded_cli):
+    code = (
+        "from contacts_cli.field_inputs import EDIT_FIELDS; "
+        "from contacts_cli.field_edit import selector_matches; "
+        "assert len(EDIT_FIELDS) == 8; "
+        "assert selector_matches('organizations', {'name': 'example'}, {'name': 'Example'})"
+    )
+    result, log = guarded_cli(["-c", code], python=True)
+    assert result.returncode == 0, result.stderr
+    assert log == "guard ready\n"

@@ -108,6 +108,7 @@ def review_additions(
                 "  m   Merge selected contacts\n  s   Skip selected inputs\n"
                 "  n   Return to selection\n  q   Cancel command",
                 primary=False,
+                menu=True,
             )
         else:
             example = ",".join(str(n) for n in numbers[:2])
@@ -116,6 +117,7 @@ def review_additions(
                 f"  {example:<7} Select contacts by number or range\n"
                 "  i       Review individually\n  q       Cancel command",
                 primary=False,
+                menu=True,
             )
         emit(
             "Choose an option (Enter = return to selection): "

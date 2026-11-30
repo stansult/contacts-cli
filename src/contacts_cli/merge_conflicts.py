@@ -269,10 +269,10 @@ def choose_conflict(conflict, *, position=None, total=None):
     else:
         emit(conflict.describe())
     keep, replace, both = conflict.choice_labels()
-    emit(f"  k   {keep}\n  r   {replace}", primary=False)
+    emit(f"  k   {keep}\n  r   {replace}", primary=False, menu=True)
     if conflict.both:
-        emit("  b   " + both, primary=False)
-    emit("  q   Cancel command", primary=False)
+        emit("  b   " + both, primary=False, menu=True)
+    emit("  q   Cancel command", primary=False, menu=True)
     while True:
         emit("Choose an option (Enter = keep saved values): ", primary=False, end="")
         try:

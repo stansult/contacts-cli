@@ -1,0 +1,165 @@
+# Generic field editing
+
+[Command reference](command-reference.md#add-field-and-remove-field) ·
+[Multiple-contact rules](batch-contacts.md) · [Contact JSON format](contact-input.md)
+
+Use `add-field` and `remove-field` to edit existing contacts without importing a complete contact
+record. These commands accept one partial Google Person JSON object and apply it to each resolved
+contact. They do not create contacts. Silent plural aliases `add-fields` and `remove-fields` work.
+
+## Supported fields
+
+| JSON field | Displayed as | Addition and conflict behavior |
+| --- | --- | --- |
+| `names` | Name | One entry; review replacement of an existing name |
+| `organizations` | Company | Match normalized company name; fill missing details or review differences |
+| `addresses` | Address | Skip information already present; append other distinct entries |
+| `urls` | Website | Match the exact URL; fill missing details or review label differences |
+| `biographies` | Notes | One entry; review conflicting text or content type |
+| `birthdays` | Birthday | One entry; fill missing date components when valid, or review replacement |
+| `events` | Event | Skip information already present; append other distinct entries |
+| `nicknames` | Nickname | Match the exact value; review differing type if supplied |
+
+Email, phone, and custom-field JSON adapters are not supported in this first stage. Continue using
+`add-email`/`remove-email`, `add-phone`/`remove-phone`, and
+`add-custom-field`/`remove-custom-field` for those fields. Contact labels remain separate label
+commands; photos are outside this feature's scope. Do not infer that every field the API exposes
+is editable through these commands.
+
+## Choose contacts
+
+```sh
+./contacts-cli add-field --contact 'Jane Example' --file additions.json
+./contacts-cli add-field --contact c123 --contact c456 --file additions.json
+./contacts-cli add-field --contact-file contacts.txt --file additions.json
+./contacts-cli remove-field --company Example --file removals.json
+```
+
+Use repeated identifiers and/or one identifier file, or use search filters. Do not mix the two
+modes. `--name`, `--email`, `--phone`, `--company`, `--filter-label`, and `--search` find contacts;
+they do not supply replacement values. `--exact` affects contact lookup, not field selectors.
+Unmatched contacts are skipped; ambiguous identifiers require selection. See the shared batch rules.
+
+## Add information
+
+`additions.json`:
+
+```json
+{
+  "urls": [{"value": "https://example.com/jane", "type": "LinkedIn"}],
+  "organizations": [{"name": "Example Company", "title": "Recruiter"}],
+  "biographies": [{"value": "Met at the conference.", "contentType": "TEXT_PLAIN"}]
+}
+```
+
+Unlike new-contact JSON, an edit does not require a name, email, phone, or company identity.
+All supplied entries must otherwise meet the [contact input validation](contact-input.md#validation-rules).
+Empty arrays, empty objects, blank text, generated properties, unsupported fields, duplicate JSON
+keys, and nonstandard JSON constants are rejected before authorization. UTF-8 with or without a
+BOM is accepted. A top-level array of different contact edits is not supported.
+
+- Existing information is skipped; distinct entries are proposed as additions.
+- Missing properties on a recognized existing entry can be filled. Omitted properties remain
+  unchanged for multi-entry fields; an omitted label is not an instruction to remove it.
+- Conflicts offer Keep, Replace, and Keep both where multiple entries are supported. If several
+  saved entries match, Replace requires choosing one; it does not consolidate duplicates.
+- Names, Notes, and birthdays cannot Keep both. Replace replaces that singleton entry, so omitted
+  components can be removed. The resulting field is shown before final confirmation. Names use
+  the existing import name-review rules, including the narrow matching-surname case.
+- Address and event similarity is not guessed: entries that do not already contain the supplied
+  information are appended. Adding a changed street address is not an implicit replacement.
+- Company name matching ignores case and extra whitespace. Other supplied text remains significant.
+  URL standard type aliases and the generic nickname type follow existing import normalization.
+  The [organization type limitation](contact-input.md#companies) still applies.
+
+## Remove matching entries
+
+`removals.json`:
+
+```json
+{
+  "organizations": [{"name": "Example Company"}],
+  "urls": [{"type": "work"}],
+  "events": [{"date": {"year": 2020}}]
+}
+```
+
+```sh
+./contacts-cli remove-field --contact 'Jane Example' --file removals.json
+```
+
+Each object is a selector for **whole stored entries**. Removing a company entry also removes its
+associated title, department, and other details. Removing an event removes that complete event,
+not only the year supplied in its selector. Selectable previews show the stored entry.
+
+- Properties within one selector use AND; separate selectors use OR.
+- Nested selectors may be partial: a date containing only a year selects events with that year.
+  Supplied dates still require valid component types and ranges; impossible month/day combinations
+  are rejected. Creation-only required properties need not be present in a removal selector.
+- A company `name` uses normalized comparison. Other properties use exact matching. A full-name
+  selector can match Google's full-name representation or equivalent parsed components.
+- No wildcard or substring interpretation applies to field selectors. Contact lookup filters keep
+  their normal search behavior.
+- Overlapping selectors offer a stored occurrence only once. Identical stored duplicates remain
+  separate selectable entries, so one can be removed while another is kept.
+- No matches means no write. Removal does not require the remaining contact to meet new-contact
+  identity requirements.
+
+## Clear a field explicitly
+
+```sh
+./contacts-cli remove-field --contact 'Jane Example' --clear biographies
+./contacts-cli remove-field --company Example --clear urls --clear nicknames
+```
+
+`--clear` offers all entries in each named field for removal. Interactive selection can still
+keep some entries. `--apply` approves all offered removals. Use the exact supported JSON field
+names. You may combine a file and `--clear` for different fields, but not both for the same field.
+`[]`, `{}`, `null`, and blank values never mean “clear”.
+
+## Review and saving
+
+1. Validate the whole edit file and target inputs before account access.
+2. Resolve contacts and read their current fields.
+3. Select entry edits by number or range. Numbers are unique across the batch; removal numbers
+   identify stored occurrences. Information-only summaries are unnumbered.
+4. Resolve selected addition conflicts. Decisions operate on the accumulated plan, so later
+   supplied entries can require review against an earlier choice.
+5. Review selected additions, replacements, and removals grouped by contact, then confirm once.
+   Returning to selection discards the previous plan.
+
+Previews say **Add** for new entries and show saved/incoming differences for conflicts. Selection
+numbers identify individual entry requests, even when several belong to one contact. The final
+preview lists only changes: additions and removals show their entry, while replacements show the
+old and new values, including omitted singleton components that will be removed. Unchanged entries
+are preserved but not repeated. Counts refer to entries, not the number of field categories; two
+new websites count as two additions. Keep both counts as an addition.
+
+Contact headings appear once per group. Long previews show a few entries per contact with hidden
+counts; full and paginated views retain every choice and its original number. Pages keep contact
+groups together when they fit, and repeat the contact heading with “continued” if a group must span
+pages. The page option appears only when multiple pages are needed. After viewing, the complete
+selection or confirmation menu is shown again. Viewing never approves a save.
+
+Nothing is saved during review. Cancellation or end-of-input saves nothing. Long lists use the
+shared full/page viewer. With noninteractive input and no `--apply`, the command only previews.
+`--apply` selects every proposed edit and skips final confirmation, but still requires interactive
+conflict decisions. An unresolved noninteractive conflict stops the whole command before writes.
+
+Saving uses one update per changed contact, with only changed fields in the update mask. The
+complete selected result for each changed field is sent, preserving its unselected entries.
+A fresh read and source etag protect against stale previews. Response and independent readback
+checks verify the selected result, surviving explicit primary choices, unrelated fields, and photo.
+Known generated name/address representations and primary promotion after removal are allowed.
+
+Contacts are processed sequentially. Contact-specific rejection, stale preview, or verified content
+mismatch is reported and remaining contacts continue. Authorization, connection, unrecovered quota,
+interruption, and uncertain writes/readbacks stop the batch. No uncertain write is replayed and
+completed changes are not rolled back. Exit codes and concise summaries follow the shared batch rules.
+
+## Scope and related work
+
+This implements the first field group in [issue #6](https://github.com/stansult/contacts-cli/issues/6).
+Email, phone, and custom-field adapters remain a later stage. Google Contacts CSV import is tracked
+separately in [issue #11](https://github.com/stansult/contacts-cli/issues/11). These edit files are
+People JSON instructions, not Google Contacts CSV or vCard import/export files.

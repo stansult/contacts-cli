@@ -50,6 +50,7 @@ def confirm_changes(count, contacts, *, can_reselect, kind="email"):
         + ("  n   Return to selection\n" if can_reselect else "  n   Cancel\n")
         + "  q   Cancel",
         primary=False,
+        menu=True,
     )
     while True:
         default = "return to selection" if can_reselect else "cancel"

@@ -45,6 +45,7 @@ def select_numbers(
         + (f"  s       {skip_label}\n" if skip_label else "")
         + f"  q       {cancel_label}",
         primary=False,
+        menu=True,
     )
     while True:
         emit("Selection: ", end="", primary=False)
@@ -97,7 +98,9 @@ def review_selection(rows, *, noun, heading, unit, question, action, preview=Non
             emit_list(heading, [(i, text) for i, text in rows if i in selected], unit=unit)
         while True:
             emit(question(len(selected)))
-            emit(f"  y   {action}\n  n   Return to selection\n  q   Cancel", primary=False)
+            emit(
+                f"  y   {action}\n  n   Return to selection\n  q   Cancel", primary=False, menu=True
+            )
             emit("Choose an option (Enter = return to selection): ", end="", primary=False)
             try:
                 answer = read_input().strip().casefold()
@@ -130,7 +133,7 @@ def review_address_additions(rows):
 def select_one(numbers, *, noun="contact"):
     """Choose exactly one displayed number, or cancel; no implicit default or bulk choice."""
     numbers = set(numbers)
-    emit(f"Choose one {noun} by number, or q to cancel:")
+    emit(f"Choose one {noun} by number, or q to cancel:", menu=True)
     while True:
         emit("Selection: ", end="", primary=False)
         try:
