@@ -137,7 +137,9 @@ See [CI routing](docs/testing.md#ci-routing) for classification and fallback rul
 
 Use the [offline usability review](docs/usability-review.md) for representative interaction
 transcripts, review criteria, and local findings. Keep its scenario catalog and guidance current
-when adding command families or changing capture behavior.
+when adding command families or changing capture behavior. Follow its
+[change-based review triggers](docs/usability-review.md#when-to-review-transcripts), including
+review before live testing of substantial features and cross-command checks for shared UI changes.
 
 Follow the [testing guide](docs/testing.md) for fixture contracts, regression sensitivity,
 packaging, and live-check boundaries. Establish expected behavior from product documentation

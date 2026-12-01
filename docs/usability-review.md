@@ -107,6 +107,29 @@ separate steps. Expand scenarios and their outcome assertions together. Turn con
 findings into focused regression tests, while retaining judgment-based review for clarity,
 repetition, decision effort, and overall flow. Passing tests are never automatic usability approval.
 
+## When to review transcripts
+
+Use change-based triggers, not a calendar schedule. Automated scenario assertions run on every
+full `make check`; generating and reading transcripts is a separate usability review.
+
+| Trigger | Review scope |
+| --- | --- |
+| New command or interaction flow | All representative scenarios for that feature |
+| Changes to previews, prompts, selection, conflicts, or summaries | Affected scenarios, including cancellation and no-op cases |
+| Shared rendering, pagination, or selection changes | Representative scenarios across every affected command family |
+| Several small UI fixes accumulate | One broader review of the affected flows before committing the batch |
+| Internal changes with no expected output impact | Automated tests; no manual transcript review required |
+
+Before calling a substantial feature complete or asking the user to test it live, review its
+transcripts. Add representative scenarios when coverage is missing. A shared change must not be
+reviewed only through the command that exposed it: include simple and complex interactions from
+other affected families, with compact, full, and paginated output where applicable.
+
+Within the approved scope, the implementer handles routine review findings and verification.
+Engage the user for ambiguous behavior or presentation decisions that need their judgment, not
+for routine review work. Record the reviewed scope and findings using the workflow below;
+retain generated output only as long as needed under the cleanup rules.
+
 ## Review criteria
 
 Use judgment about the complete interaction, informed by the established CLI conventions:
@@ -132,7 +155,8 @@ clear usability defects, and optional cosmetic preferences.
 
 ## Review and change workflow
 
-1. Generate a baseline and inspect every listed scenario, including narrow layouts and error paths.
+1. Choose the scope using the triggers above. Generate a baseline and inspect every scenario in
+   that scope, including narrow layouts and error paths. Record any unreviewed scenarios explicitly.
 2. Record findings in that collection's `REVIEW.md`, citing scenario names and concrete output.
    Include reviewed cases with no finding; do not infer usability approval from green tests.
 3. Within the approved scope, fix clear issues and add focused regressions. Establish that those
