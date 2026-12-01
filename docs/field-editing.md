@@ -20,9 +20,10 @@ contact. They do not create contacts. Silent plural aliases `add-fields` and `re
 | `events` | Event | Skip information already present; append other distinct entries |
 | `nicknames` | Nickname | Match the exact value; review differing type if supplied |
 | `userDefined` | Custom field | Exact key/value pairs; skip existing pairs, append different pairs |
+| `emailAddresses` | Email | Case-insensitive address identity; preserve omitted details and stored duplicates |
 
-Email and phone JSON adapters are not supported yet. Continue using
-`add-email`/`remove-email` and `add-phone`/`remove-phone` for those fields.
+Phone JSON adapters are not supported yet; continue using `add-phone`/`remove-phone`.
+Email JSON edits supplement `add-email`/`remove-email`; their partial-update rules differ as described below.
 Custom fields support JSON edits as well as the specialized custom-field commands. Contact labels
 remain separate label commands; photos are outside this feature's scope. Do not infer that every field the API exposes
 is editable through these commands.
@@ -102,8 +103,8 @@ not only the year supplied in its selector. Selectable previews show the stored 
 - Nested selectors may be partial: a date containing only a year selects events with that year.
   Supplied dates still require valid component types and ranges; impossible month/day combinations
   are rejected. Creation-only required properties need not be present in a removal selector.
-- A company `name` uses normalized comparison. Except for custom fields, other properties use
-  exact matching. A full-name selector can match Google's full-name representation or equivalent
+- A company `name` uses normalized comparison. Email address values and custom-field selectors
+  ignore case; other properties use exact matching. A full-name selector can match Google's full-name representation or equivalent
   parsed components.
   Custom-field key/value selectors ignore case; case-different matches are marked in the preview.
 - No wildcard or substring interpretation applies to field selectors. Contact lookup filters keep
@@ -146,6 +147,47 @@ it with `userDefined` selectors in the same request. Blank text and empty arrays
 Custom fields can be combined with other supported fields in the same file. Review and saving
 still use one final confirmation and one guarded update per changed contact. Custom pair additions
 do not introduce replacement prompts; conflicts in other fields retain their normal review.
+
+## Email JSON
+
+Addition requires a valid `value`; `type` (the entry label) and `displayName` are optional:
+
+```json
+{"emailAddresses": [{"value": "jane@example.com", "type": "work"}]}
+```
+
+- Address identity ignores case, preserving saved spelling. Dots and plus tags remain significant.
+- Omitted properties preserve saved data. A new address without `type` is unlabeled.
+- Missing supplied details can be filled. Conflicting labels or display names offer Keep,
+  Replace, or Keep both. Replace overlays supplied properties on one saved entry and preserves
+  its other properties and primary metadata. Keep can still accept nonconflicting gap fills,
+  which appear in the selected changes before final confirmation.
+- An already-satisfied request makes no change, even when identical saved duplicates exist.
+  Repeated equivalent incoming entries are offered once. Different requested labels remain
+  distinct requests, not implicit deduplication instructions.
+- Existing duplicate occurrences are never consolidated. If multiple entries match and none
+  satisfies the request, Replace asks which one to update. Keep both explicitly adds another
+  entry with the supplied properties; it does not copy omitted properties into that new entry.
+- Labels and display names compare exactly, including case. Blank/null values remain invalid;
+  omission never clears a label. For explicit email-label removal, use `add-email` and its review.
+
+Removal accepts `value`, `type`, `displayName`, or a combination:
+
+```json
+{"emailAddresses": [{"value": "jane@example.com", "type": "work"}]}
+```
+
+Properties within one selector use AND; separate selectors use OR. Address values ignore case,
+while labels and display names match exactly. Values must be complete valid email addresses;
+use `remove-email` for wildcard patterns. Each stored occurrence remains separately selectable,
+and overlapping selectors offer it once. `--clear emailAddresses` offers every entry and permits
+partial selection; it cannot be combined with email selectors in the same request.
+
+Email edits can share a JSON file with the other supported fields. Independent email conflicts
+use grouped review; edits to the same address stay individual because earlier decisions can
+change later matches. Noninteractive `--apply` accepts only conflict-free plans and never resolves
+conflicts by guessing. All changes are reviewed before any write, with one guarded update per
+contact and verification of occurrence counts and unrelated data.
 
 ## Clear a field explicitly
 
@@ -246,6 +288,6 @@ completed changes are not rolled back. Exit codes and concise summaries follow t
 ## Scope and related work
 
 This implements the first field group in [issue #6](https://github.com/stansult/contacts-cli/issues/6).
-Custom-field JSON support is implemented; email and phone adapters remain a later stage.
+Custom-field and email JSON support are implemented; the phone adapter remains a later stage.
 Google Contacts CSV import is tracked separately in [issue #11](https://github.com/stansult/contacts-cli/issues/11). These edit files are
 People JSON instructions, not Google Contacts CSV or vCard import/export files.

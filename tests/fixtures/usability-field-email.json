@@ -1,0 +1,341 @@
+[
+  {
+    "id": "generic-email-duplicate-noop",
+    "description": "Generic email JSON: duplicate-noop",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        },
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "MIXED@example.com"
+        }
+      ]
+    },
+    "answers": [],
+    "expected": {
+      "exit": 0,
+      "writes": 0
+    }
+  },
+  {
+    "id": "generic-email-group-replace",
+    "description": "Generic email JSON: group-replace",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "mixed@example.com",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 2,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "Mixed@example.com",
+            "type": "home",
+            "displayName": "Example"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "generic-email-keep-replace",
+    "description": "Generic email JSON: keep-replace",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "mixed@example.com",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "i",
+      "k",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "Mixed@example.com",
+              "type": "home",
+              "displayName": "Example"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "generic-email-ambiguous-replace",
+    "description": "Generic email JSON: ambiguous-replace",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        },
+        {
+          "value": "Mixed@example.com",
+          "type": "other",
+          "displayName": "Example"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "mixed@example.com",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "r",
+      "2",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "Mixed@example.com",
+            "type": "work",
+            "displayName": "Example"
+          },
+          {
+            "value": "Mixed@example.com",
+            "type": "home",
+            "displayName": "Example"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "generic-email-keep-both",
+    "description": "Generic email JSON: keep-both",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "mixed@example.com",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "b",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "Mixed@example.com",
+            "type": "work",
+            "displayName": "Example"
+          },
+          {
+            "value": "mixed@example.com",
+            "type": "home"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "generic-email-partial-clear",
+    "description": "Generic email JSON: partial-clear",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        },
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        }
+      ]
+    },
+    "edits": {},
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "Mixed@example.com",
+            "type": "work",
+            "displayName": "Example"
+          }
+        ]
+      }
+    },
+    "command": "remove-field",
+    "clear": "emailAddresses"
+  },
+  {
+    "id": "generic-email-mixed-cancel",
+    "description": "Generic email JSON: mixed-cancel",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "Mixed@example.com",
+          "type": "work",
+          "displayName": "Example"
+        }
+      ],
+      "userDefined": []
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "mixed@example.com",
+          "type": "home"
+        }
+      ],
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "q"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 0
+    }
+  },
+  {
+    "id": "generic-email-long-add-subset",
+    "description": "Generic email JSON: long-add-subset",
+    "count": 12,
+    "saved": {
+      "emailAddresses": []
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "mixed@example.com",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "v",
+      "1-2",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 2,
+      "overrides": {
+        "1": {
+          "emailAddresses": [
+            {
+              "value": "mixed@example.com",
+              "type": "home"
+            }
+          ]
+        },
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "mixed@example.com",
+              "type": "home"
+            }
+          ]
+        }
+      }
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        45,
+        16
+      ]
+    ]
+  }
+]

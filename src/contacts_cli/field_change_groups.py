@@ -169,7 +169,7 @@ def independent_edit(choice, peers):
 
     if len(peers) == 1:
         return True
-    if choice.field not in {"urls", "nicknames", "organizations"}:
+    if choice.field not in {"urls", "nicknames", "organizations", "emailAddresses"}:
         return False
     key = entry_key(choice.field, choice.entry)
     keys = [entry_key(peer.field, peer.entry) for peer in peers]

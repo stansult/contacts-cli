@@ -395,3 +395,10 @@ Addition shares exact pair identity with `add-custom-field`; removal shares case
 key/value matching but selects individual stored occurrences, rather than grouping identical
 pairs as `remove-custom-field` does. Case-different removal matches remain visible. Mixed-field
 edits use one guarded update per changed contact. See [custom-field JSON](field-editing.md#custom-field-json).
+
+## Generic email JSON
+
+`add-field`/`remove-field` accept `emailAddresses` in mixed-field files. Generic additions preserve
+omitted labels and existing duplicates; specialized `add-email` retains its explicit requested-label
+and duplicate-combining review. Generic removals select individual occurrences, with case-insensitive
+address values and exact other properties. See [email JSON](field-editing.md#email-json).

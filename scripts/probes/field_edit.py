@@ -39,9 +39,13 @@ def fixture(marker):
     }
 
 
-def run_probe(api, perform, marker, *, custom_fields=False):
+def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False):
     """Use only the resource returned by creation; cleanup even after a known-ID failure."""
     fields = (*FIELDS, "userDefined") if custom_fields else FIELDS
+    if email_fields:
+        fields = (*fields, "emailAddresses")
+    sentinel_field = "phoneNumbers" if email_fields else "emailAddresses"
+    sentinel_value = "+12025550142" if email_fields else "cli-field-probe@example.com"
     people = api.people.people()
     resource = None
 
@@ -57,14 +61,25 @@ def run_probe(api, perform, marker, *, custom_fields=False):
         return result["responses"][0]["person"]
 
     try:
-        created = perform(
-            "create", people.createContact(body=fixture(marker), personFields=READ_FIELDS)
-        )
+        initial = fixture(marker)
+        if email_fields:
+            initial["phoneNumbers"] = [{"value": sentinel_value, "type": "work"}]
+        created = perform("create", people.createContact(body=initial, personFields=READ_FIELDS))
         resource = created["resourceName"]
         print(f"Synthetic contact: {resource}", flush=True)
         saved = read("read-created")
         replacement = fixture(marker)
         replacement.pop("emailAddresses")
+        if email_fields:
+            replacement["emailAddresses"] = [
+                {"value": "Mixed.Case@example.com", "type": "work"},
+                {"value": "Mixed.Case@example.com", "type": "work"},
+                {
+                    "value": "other@example.com",
+                    "type": "custom label",
+                    "displayName": "Synthetic display name",
+                },
+            ]
         if custom_fields:
             replacement["userDefined"] = [
                 {"key": "Status", "value": "Active"},
@@ -93,9 +108,22 @@ def run_probe(api, perform, marker, *, custom_fields=False):
         from contacts_cli.contact_create import verify_created
 
         verify_created(replacement, saved)
-        sentinel = saved.get("emailAddresses", [])
-        if len(sentinel) != 1 or sentinel[0].get("value") != "cli-field-probe@example.com":
-            raise AssertionError("Untouched email was not preserved")
+        if email_fields:
+            # Creation verification checks containment, not duplicate occurrence counts.
+            from collections import Counter
+
+            def email_values(entries):
+                return Counter(
+                    (e.get("value"), e.get("type"), e.get("displayName")) for e in entries
+                )
+
+            if email_values(saved.get("emailAddresses", [])) != email_values(
+                replacement["emailAddresses"]
+            ):
+                raise AssertionError("Email values or duplicate counts were not preserved")
+        sentinel = saved.get(sentinel_field, [])
+        if len(sentinel) != 1 or sentinel[0].get("value") != sentinel_value:
+            raise AssertionError(f"Untouched {sentinel_field} was not preserved")
         body = {
             "resourceName": resource,
             "metadata": {"sources": [deepcopy(contact_source(saved))]},
@@ -115,10 +143,8 @@ def run_probe(api, perform, marker, *, custom_fields=False):
         remaining = [field for field in fields if saved.get(field)]
         if remaining:
             raise AssertionError(f"Fields not cleared: {remaining}")
-        if [v.get("value") for v in saved.get("emailAddresses", [])] != [
-            "cli-field-probe@example.com"
-        ]:
-            raise AssertionError("Untouched email was not preserved after clear")
+        if [v.get("value") for v in saved.get(sentinel_field, [])] != [sentinel_value]:
+            raise AssertionError(f"Untouched {sentinel_field} was not preserved after clear")
     finally:
         if resource is not None:
             perform("delete-synthetic-contact", people.deleteContact(resourceName=resource))
@@ -136,6 +162,11 @@ def main(argv=None):
         action="store_true",
         help="Also validate custom fields in the mixed update and clear requests",
     )
+    parser.add_argument(
+        "--email-fields",
+        action="store_true",
+        help="Also validate email entries and duplicate counts in mixed updates; preserve a phone",
+    )
     parser.add_argument("--token", type=Path, default=default_token_path())
     parser.add_argument(
         "--log", type=Path, default=Path(".contacts-cli/logs/field-edit-probe.jsonl")
@@ -143,6 +174,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.apply:
         fields = "nine fields, including custom fields" if args.custom_fields else "eight fields"
+        if args.email_fields:
+            fields += " plus emails (including duplicates and a display name); preserve one phone"
         print(
             f"Preview only: create one synthetic contact; replace and clear {fields}; read back; delete it."
         )
@@ -190,7 +223,13 @@ def main(argv=None):
                         flush=True,
                     )
 
-            run_probe(api, perform, marker, custom_fields=args.custom_fields)
+            run_probe(
+                api,
+                perform,
+                marker,
+                custom_fields=args.custom_fields,
+                email_fields=args.email_fields,
+            )
         print(f"Probe passed; synthetic contact deleted. Evidence: {args.log}")
         return 0
     finally:

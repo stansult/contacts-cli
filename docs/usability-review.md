@@ -220,3 +220,11 @@ Long full-contact reviews also cover field-aware pagination: the first page cont
 data, complete addresses stay together when space allows, and oversized notes repeat their field
 context. Check formatted addresses for duplicate text and preserved extra components. Tiny-screen
 checks prioritize no lost content; a context larger than the screen cannot repeat usefully.
+
+### Generic email JSON
+
+`tests/fixtures/usability-field-email.json` covers satisfied duplicate no-ops, grouped label
+replacement, individual Keep/Replace, choosing one saved duplicate, Keep both, partial clearing,
+mixed-field cancellation, and long addition groups at normal and narrow terminal sizes.
+Review that saved spelling and omitted details remain visible, duplicate targets are explicit,
+selection numbers stay stable, and review decisions do not imply an early save.

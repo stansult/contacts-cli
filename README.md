@@ -173,8 +173,8 @@ use `format-phone` separately to standardize it. Exact removal includes the exte
 ```
 
 Use partial Person JSON for names, companies, addresses, websites, Notes, birthdays, events,
-nicknames, and custom key/value fields. Review additions or conflicts, select individual removals,
-and confirm once.
+nicknames, custom key/value fields, and emails. Omitted email properties preserve saved data.
+Review additions or conflicts, select individual removals, and confirm once.
 See [generic field editing](docs/field-editing.md) for file examples and clearing rules.
 
 ## Review and saving

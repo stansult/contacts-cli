@@ -1744,8 +1744,9 @@ API contract: [updateContact field masks and source etags](https://developers.go
 ./contacts-cli remove-field --contact c123 --clear biographies
 ```
 
-Edit names, organizations, addresses, URLs, Notes, birthdays, events, nicknames, and custom
-fields using one partial Person JSON object. Target inputs and search filters follow the shared batch rules.
+Edit names, organizations, addresses, URLs, Notes, birthdays, events, nicknames, custom
+fields, and emails using one partial Person JSON object. Target inputs and search filters follow
+the shared batch rules.
 `add-field` fills missing information and reviews conflicts; `remove-field` selects complete
 stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
 
@@ -1754,6 +1755,13 @@ pairs; different values or case variants are separate additions, preserving save
 Removal selectors accept key, value, or both, ignore case, and mark case-different matches.
 Each stored occurrence remains separately selectable; `--clear userDefined` offers all of them.
 See [custom-field JSON](field-editing.md#custom-field-json) for examples and specialized-command differences.
+
+Email JSON uses `emailAddresses` with a required address `value` for additions and optional
+`type`/`displayName`. Identity ignores address case; omitted properties preserve saved information.
+Existing duplicates remain separate. Conflicts offer Keep/Replace/Keep both, and ambiguous
+replacement selects one saved occurrence. Removal selectors match address values ignoring case,
+and labels/display names exactly; no wildcards. `--clear emailAddresses` allows partial selection.
+See [email JSON](field-editing.md#email-json); explicit label removal remains in `add-email`.
 
 Select entry edits, resolve selected conflicts, and confirm once. Action-based previews distinguish
 additions from conflicts. Across contacts, similar changes share common details once; differing
@@ -1771,8 +1779,8 @@ entry counts rather than field-category counts.
 contacts. Noninteractive unresolved conflicts stop before any writes. No-op runs do not write.
 
 See the [generic field guide](field-editing.md) for supported fields, JSON examples, matching,
-clearing, preservation, and failure rules. Use the existing specialized commands for emails,
-phones and contact labels. Custom fields also support the specialized commands. Plural aliases
+clearing, preservation, and failure rules. Use the existing specialized commands for phones and
+contact labels. Emails and custom fields also support their specialized commands. Plural aliases
 `add-fields` and `remove-fields` work.
 
 ## Validate-contact

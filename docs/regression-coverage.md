@@ -1289,7 +1289,7 @@ preview, response/readback verification, preservation, and partial-failure cover
 
 **Coverage**
 
-- `test_field_edit.py` uses `fixtures/field-edits.json` to cover all nine supported fields,
+- `test_field_edit.py` uses `fixtures/field-edits.json` to cover all ten supported fields,
   multi-contact selection, one write per contact, idempotence, and exact changed-field masks.
 - Validation tests reject invalid files, empty selectors, generated/unsupported fields, invalid
   dates, and excessive size before authorization. Partial date selectors do not relax creation
@@ -1323,7 +1323,7 @@ preview, response/readback verification, preservation, and partial-failure cover
 
 **Fixture and regression evidence**
 
-- The synthetic input fixture independently passes creation validation and has all nine fields.
+- The synthetic input fixture independently passes creation validation and has all ten fields.
   A direct HTTP-fixture check establishes multi-field clearing, stale-etag rejection, and unrelated
   field preservation. Product tests additionally inspect exact request masks and bodies.
 - Initial addition/individual-removal tests failed against the CLI without the new commands.
@@ -2320,3 +2320,24 @@ its local transcript is reviewed alongside shared list and field-edit examples.
 IM-account and relationship display tests cover readable value order and missing components,
 with input data preserved. Five new wording assertions failed against the previous formatter
 before the correction; label-only relationships already had the intended presentation.
+
+### Generic email JSON adapter
+
+`test_field_email.py` covers case-insensitive address identity with exact labels/display names,
+omitted-property and primary preservation, no-op duplicates, ambiguity and one-entry replacement,
+Keep both, grouped and individual review, subset selection, cancellation/reselection, partial
+clearing, selector AND/OR, validation before authorization, stale previews, and exact verification.
+Eight initial regressions failed before adapter support. A direct HTTP fixture test independently
+checks mixed email/custom writes, duplicate preservation, an untouched phone, and stale rejection.
+The shared all-fields fixture now exercises ten field types and exact mixed-update masks.
+
+On 2026-12-01, an explicitly authorized isolated probe updated and cleared emails with the nine
+existing generic fields, read back both results, and preserved an unrelated phone. It checked
+identical duplicate emails, labels, case spelling, and a supplied display name. The synthetic
+contact was deleted during cleanup. Seven requests completed in approximately 5.0 seconds,
+with a 15-second limit per request and no automatic retries. This establishes the request shape,
+not acceptance of every interactive adapter path. User-run adapter acceptance remains pending.
+
+The email transcript catalog covers eight scenarios (nine terminal captures), including grouped
+and ambiguous choices. Disabling readback verification in an isolated test process made all four
+corruption checks fail; the normal verifier passes them. No fault was retained in source.

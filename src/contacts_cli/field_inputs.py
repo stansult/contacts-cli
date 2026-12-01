@@ -19,6 +19,7 @@ EDIT_FIELDS = (
     "events",
     "nicknames",
     "userDefined",
+    "emailAddresses",
 )
 
 
@@ -47,7 +48,7 @@ def load_field_edits(path, *, remove=False, clear=()):
         if field not in EDIT_FIELDS:
             invalid(
                 field,
-                "unsupported edit field; use the existing email or phone commands for those fields",
+                "unsupported edit field; use the existing specialized commands for those fields",
             )
         if field in clear:
             invalid(field, "cannot combine --clear with selectors for the same field")
@@ -66,6 +67,8 @@ def load_field_edits(path, *, remove=False, clear=()):
             )
             if not remove:
                 validate_entry(field, entry, location)
+            elif field == "emailAddresses" and "value" in entry:
+                validate_entry(field, {"value": entry["value"]}, location)
             elif field == "addresses" and "countryCode" in entry:
                 # Preserve the creation contract for this code, without requiring an address.
                 validate_entry(

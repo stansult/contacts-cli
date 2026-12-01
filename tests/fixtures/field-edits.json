@@ -59,6 +59,12 @@
         "key": "Source",
         "value": "Synthetic fixture"
       }
+    ],
+    "emailAddresses": [
+      {
+        "value": "field-example@example.com",
+        "type": "work"
+      }
     ]
   }
 }

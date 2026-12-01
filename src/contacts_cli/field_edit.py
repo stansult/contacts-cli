@@ -8,12 +8,12 @@ from .contact_inputs import names_match
 from .contact_matches import normalized
 from .contact_merge import comparable, guard_size
 from .contact_resolution import describe_contact, read_resolved_contact, resolve_batch_contacts
-from .core import _stable, contact_source, validate_contact
+from .core import _stable, address_key, contact_source, validate_contact
 from .custom_fields import selector_matches as custom_selector_matches
 from .duplicate import COPY_FIELDS, READ_FIELDS, copy_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .field_edit_ui import confirm, proposal_groups, selected_changes
-from .field_values import merge_values
+from .field_values import email_request, merge_values
 from .merge_conflicts import MergeCancelled, choose_conflict
 from .output import emit, preview_block
 from .progress import StageProgress
@@ -50,6 +50,9 @@ def selector_matches(field, selector, entry):
                 ).strip()
             if value != full:
                 return False
+        elif field == "emailAddresses" and key == "value":
+            if not isinstance(actual, str) or address_key(actual) != address_key(value):
+                return False
         elif actual != value:
             return False
     return True
@@ -81,9 +84,10 @@ def candidates(people, bodies, edits, clear, *, remove):
                 # Keep supplied order, but suppress identical repeated requests.
                 seen = []
                 for entry in edits[field]:
-                    if entry in seen:
+                    identity = email_request(entry) if field == "emailAddresses" else entry
+                    if identity in seen:
                         continue
-                    seen.append(entry)
+                    seen.append(identity)
                     details = []
                     after, _, _ = merge_values(body, {field: [entry]}, details=details)
                     if after != body or details:

@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 import httplib2
 import pytest
 
+from contacts_cli.errors import SyncError
 from scripts.probes import field_edit
 
 
@@ -143,4 +144,55 @@ def test_custom_probe_detects_retained_custom_field(probe_api, server):
 
     with pytest.raises(AssertionError, match="Fields not cleared.*userDefined"):
         field_edit.run_probe(probe_api, perform, "custom-test", custom_fields=True)
+    assert not server.created
+
+
+def test_email_probe_preview_never_connects(monkeypatch, capsys):
+    monkeypatch.setattr(field_edit, "connect", lambda *_: pytest.fail("preview connected"))
+    assert field_edit.main(["--email-fields", "--custom-fields"]) == 0
+    assert "email" in capsys.readouterr().out
+
+
+def test_email_probe_mixed_mask_and_unrelated_phone(probe_api, server):
+    from urllib.parse import parse_qs
+
+    before = deepcopy(server.person)
+    calls = []
+
+    def perform(stage, request):
+        calls.append((stage, request))
+        return request.execute(num_retries=0)
+
+    field_edit.run_probe(probe_api, perform, "email-test", custom_fields=True, email_fields=True)
+    assert server.person == before and not server.created
+    created = json.loads(calls[0][1].body)
+    assert created["phoneNumbers"] == [{"value": "+12025550142", "type": "work"}]
+    replacement = json.loads(calls[2][1].body)
+    assert len(replacement["emailAddresses"]) == 3
+    assert replacement["emailAddresses"][0] == replacement["emailAddresses"][1]
+    assert replacement["emailAddresses"][2]["displayName"] == "Synthetic display name"
+    for _, request in (calls[2], calls[4]):
+        mask = parse_qs(urlsplit(request.uri).query)["updatePersonFields"][0]
+        assert set(mask.split(",")) == {*field_edit.FIELDS, "userDefined", "emailAddresses"}
+        assert "phoneNumbers" not in json.loads(request.body)
+    assert json.loads(calls[4][1].body)["emailAddresses"] == []
+
+
+@pytest.mark.parametrize("fault", ["email", "phone"])
+def test_email_probe_rejects_corruption_and_cleans_up(probe_api, server, fault):
+    def perform(stage, request):
+        if stage == "replace-fields":
+            body = json.loads(request.body)
+            if fault == "email":
+                body["emailAddresses"].pop()
+            else:
+                # Model an unrelated-field corruption independently of the requested mask.
+                resource = body["resourceName"]
+                server.created[resource]["phoneNumbers"] = []
+            request.body = json.dumps(body)
+        return request.execute(num_retries=0)
+
+    with pytest.raises((AssertionError, SyncError)) as error:
+        field_edit.run_probe(probe_api, perform, "email-fault", email_fields=True)
+    assert "phone" in str(error.value).lower() or "email" in str(error.value).lower()
     assert not server.created
