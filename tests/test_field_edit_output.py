@@ -111,7 +111,8 @@ def test_keep_both_is_an_addition_not_replacement(api, server, monkeypatch, tmp_
     data = {"urls": [{"value": "https://example.com", "type": "home"}]}
     assert cli.main(["add-field", "--contact", "c123", "--file", edit_file(tmp_path, data)]) == 0
     text = capsys.readouterr().out
-    assert "Label differs:" in text and "resolve differences" in text
+    assert text.count("Label differs:") == 1
+    assert "Keep both" in text and "resolve differences" not in text
     selected = text.split("Selected additions:", 1)[1]
     assert "1 entry across 1 contact" in selected
     assert "— home" in selected and "— work" not in selected

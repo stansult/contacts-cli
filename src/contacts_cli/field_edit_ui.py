@@ -119,6 +119,7 @@ def proposal_groups(choices, people, bodies, *, remove):
     groups = {}
     kinds = set()
     conflicts = False
+    single_conflict = None
     for number, choice in choices.items():
         if remove:
             text = edit_text(EntryEdit("removal", choice.field, old=choice.entry))
@@ -134,6 +135,8 @@ def proposal_groups(choices, people, bodies, *, remove):
                 text = "\n".join(c.describe() for c in details)
                 kinds.add("conflict")
                 conflicts = True
+                if len(choices) == 1 and len(details) == 1:
+                    single_conflict = details[0]
             else:
                 changes = entry_edits(bodies[choice.contact], after)
                 text = "\n".join(edit_text(e) for e in changes)
@@ -150,8 +153,9 @@ def proposal_groups(choices, people, bodies, *, remove):
         f"{title}: {len(choices)} {plural(len(choices), 'proposed edit')} across {contacts(len(groups))}",
         [(describe_contact(people[n]), rows) for n, rows in groups.items()],
     )
-    if conflicts:
+    if conflicts and single_conflict is None:
         emit("You’ll resolve differences for selected entries before saving.", primary=False)
+    return single_conflict
 
 
 def custom_addition_context(choices, people, bodies):

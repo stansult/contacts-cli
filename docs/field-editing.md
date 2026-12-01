@@ -267,8 +267,11 @@ Different websites can share the label-change heading while each row retains its
 Different company titles remain visible per contact. Additions and removals use the same grouping;
 identical stored occurrences still have separate selection numbers. A single contact retains its
 contact-based view. When selecting all of one unchanged conflict group, review reuses the
-preview above and shows the decision options without printing the same list again. Subsets and
-mixed groups show their own context. Full/page viewing remains available for compact previews.
+preview above and shows the decision options without printing the same list again. Likewise,
+a single proposed conflict leads directly to its decision menu, reusing the exact details already
+shown. Multiple saved matches still require a separate saved-entry choice after Replace.
+Subsets of larger proposals, mixed groups, and changed conflict snapshots show fresh review
+details. Full/page viewing remains available for compact previews.
 Label-only choices name the change (for example, “Change label from 'work' to 'home'”); different
 labels retain per-contact details. Individual label review uses the same explicit label wording,
 and its Enter default names the label that will be kept. A blank line separates details from

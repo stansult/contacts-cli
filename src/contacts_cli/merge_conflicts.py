@@ -297,7 +297,9 @@ def choose_replacement_target(conflict):
         emit("Choose one displayed saved entry number, or q to cancel.")
 
 
-def choose_conflict(conflict, *, position=None, total=None, separate_response=True):
+def choose_conflict(
+    conflict, *, position=None, total=None, separate_response=True, show_details=True
+):
     if position is not None:
         from .contact_create import FIELD_NAMES
 
@@ -308,16 +310,17 @@ def choose_conflict(conflict, *, position=None, total=None, separate_response=Tr
             kind = "email label"
         step = f"{position} of {total}" if total is not None else f"decision {position}"
         emit(f"Review {kind} difference ({step})")
-    if len(conflict.saved) > 10:
-        emit_list(
-            "Saved entries with conflicts",
-            [
-                (i, replace_dataclass(conflict, saved=[entry]).describe())
-                for i, entry in enumerate(conflict.saved, 1)
-            ],
-        )
-    else:
-        emit(conflict.describe())
+    if show_details:
+        if len(conflict.saved) > 10:
+            emit_list(
+                "Saved entries with conflicts",
+                [
+                    (i, replace_dataclass(conflict, saved=[entry]).describe())
+                    for i, entry in enumerate(conflict.saved, 1)
+                ],
+            )
+        else:
+            emit(conflict.describe())
     keep, replace, both = conflict.choice_labels()
     emit("", primary=False)
     emit(f"  k   {keep}\n  r   {replace}", primary=False, menu=True)

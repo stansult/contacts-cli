@@ -2399,3 +2399,12 @@ selection at two terminal sizes. These offline scenarios do not substitute for u
   primary markers; the original data remains intact.
 - New sequence and canonical-display assertions failed against the previous implementation.
   Synthetic mixed-group transcripts complement these behavioral checks; live acceptance is separate.
+
+### Single-conflict preview reuse
+
+`test_single_field_review.py` checks ordinary/ambiguous phone conflicts, explicit apply,
+cancellation, changed snapshots, and fresh context after subset selection or reselection.
+Five assertions failed on the duplicated-detail implementation before the fix. The generic phone
+transcripts also cover a long single conflict with full viewing and local saved-entry selection.
+Only exact, immediately preceding single-conflict proposals are reused; mutation decisions and
+final approval remain separate.

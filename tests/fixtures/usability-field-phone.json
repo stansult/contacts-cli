@@ -152,7 +152,14 @@
             "type": "home"
           }
         ]
-      }
+      },
+      "occurrences": {
+        "Label differs:": 2
+      },
+      "absent": [
+        "Contact: Review Person",
+        "Canonical form"
+      ]
     }
   },
   {
@@ -660,6 +667,138 @@
           }
         ]
       }
+    }
+  },
+  {
+    "id": "generic-single-conflict-full-view",
+    "description": "One long conflict reuses proposal while full viewing and saved-entry selection stay available",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "label-1"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-2"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-3"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-4"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-5"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-6"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-7"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-8"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-9"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-10"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-11"
+        },
+        {
+          "value": "+12025550142 x42",
+          "type": "label-12"
+        }
+      ]
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "reviewed"
+        }
+      ]
+    },
+    "answers": [
+      "v",
+      "r",
+      "v",
+      "12",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+12025550142 x42",
+            "type": "label-1"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-2"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-3"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-4"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-5"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-6"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-7"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-8"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-9"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-10"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "label-11"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "reviewed"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: Review Person",
+        "Saved entries with conflicts"
+      ]
     }
   }
 ]

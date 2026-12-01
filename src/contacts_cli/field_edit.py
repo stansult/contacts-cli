@@ -347,12 +347,22 @@ def run_field_edit(args, api):
         )
         return 0
 
+    from .field_change_groups import conflict_fingerprint
+
+    previewed_conflict = None
+
     def preview():
+        nonlocal previewed_conflict
         emit("", primary=False)
         from .field_edit_ui import custom_addition_context
 
         with preview_block():
-            proposal_groups(choices, people, bodies, remove=remove)
+            shown = proposal_groups(choices, people, bodies, remove=remove)
+            previewed_conflict = (
+                (next(iter(choices.values())).contact, conflict_fingerprint(shown))
+                if shown is not None
+                else None
+            )
             if not remove:
                 custom_addition_context(choices, people, bodies)
 
@@ -363,6 +373,9 @@ def run_field_edit(args, api):
         return 0
 
     def resolve(number, conflict):
+        nonlocal previewed_conflict
+        reuse_preview = previewed_conflict == (number, conflict_fingerprint(conflict))
+        previewed_conflict = None  # Reuse only the immediately preceding exact proposal.
         if not interactive:
             raise SyncError(
                 "Field conflict requires interactive review; --apply does not resolve conflicts. No changes made."
@@ -373,9 +386,12 @@ def run_field_edit(args, api):
         if views is not None and views.after_answer:
             views.render("", [], None)  # Discard the preceding group before individual review.
         with preview_block():
-            emit(f"\nContact: {describe_contact(people[number])}")
+            if not reuse_preview:
+                emit(f"\nContact: {describe_contact(people[number])}")
             # The next review/selected preview owns the separating blank line.
-            return choose_conflict(conflict, separate_response=False)
+            return choose_conflict(
+                conflict, separate_response=False, show_details=not reuse_preview
+            )
 
     while True:
         selected = list(choices)
