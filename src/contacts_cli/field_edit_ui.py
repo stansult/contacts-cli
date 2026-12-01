@@ -109,7 +109,7 @@ def proposal_groups(choices, people, bodies, *, remove):
             else "Proposed field changes"
         )
         show_changes(
-            f"{title}: {len(choices)} {plural(len(choices), 'entry', 'entries')} "
+            f"{title}: {len(choices)} {plural(len(choices), 'proposed edit')} "
             f"across {contacts(len({c.contact for c in choices.values()}))}",
             items,
         )
@@ -147,7 +147,7 @@ def proposal_groups(choices, people, bodies, *, remove):
         else "Proposed field changes"
     )
     emit_grouped_list(
-        f"{title}: {len(choices)} {plural(len(choices), 'entry', 'entries')} across {contacts(len(groups))}",
+        f"{title}: {len(choices)} {plural(len(choices), 'proposed edit')} across {contacts(len(groups))}",
         [(describe_contact(people[n]), rows) for n, rows in groups.items()],
     )
     if conflicts:
@@ -188,8 +188,28 @@ def contacts(count):
     return f"{count} {plural(count, 'contact')}"
 
 
-def selected_changes(people, bodies, plans):
+def selected_changes(people, bodies, plans, *, choices=None, selected=None):
     changes = {n: entry_edits(bodies[n], after) for n, after in plans.items()}
+    # Display order follows proposals; the actual plan and its dependency order are untouched.
+    requested = [choices[n] for n in selected] if choices is not None else []
+
+    def display_order(edit):
+        if not requested:
+            return 0
+        value = edit.new if edit.new is not None else edit.old
+        key = entry_key(edit.field, value)
+        matching = [
+            i
+            for i, c in enumerate(requested)
+            if c.field == edit.field and entry_key(c.field, c.entry) == key
+        ]
+        fallback = next(
+            (i for i, c in enumerate(requested) if c.field == edit.field), len(requested)
+        )
+        return min(matching, default=fallback)
+
+    for entries in changes.values():
+        entries.sort(key=display_order)
     counts = Counter(e.kind for entries in changes.values() for e in entries)
     total = sum(counts.values())
     uniform = len(counts) == 1 and "update" not in counts
@@ -212,8 +232,10 @@ def selected_changes(people, bodies, plans):
             f"{title} across {contacts(len(plans))}",
             [
                 edit_item(None, n, people[n], edit)
-                for n, entries in changes.items()
-                for edit in entries
+                for n, edit in sorted(
+                    [(n, edit) for n, entries in changes.items() for edit in entries],
+                    key=lambda pair: display_order(pair[1]),
+                )
             ],
         )
     else:

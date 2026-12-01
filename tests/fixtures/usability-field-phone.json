@@ -321,5 +321,345 @@
         16
       ]
     ]
+  },
+  {
+    "id": "generic-independent-groups-individual",
+    "description": "Email individual review finishes before phone group; mixed keep and replace",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "work"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "home"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "i",
+      "k",
+      "r",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 2,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+12025550142",
+            "type": "home"
+          }
+        ]
+      },
+      "overrides": {
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "group@example.com",
+              "type": "home"
+            }
+          ]
+        }
+      },
+      "contains": [
+        "4 proposed edits across 2 contacts"
+      ]
+    }
+  },
+  {
+    "id": "generic-independent-groups-cancel",
+    "description": "Cancel during immediate individual review before the next group",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "work"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "home"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "i",
+      "r",
+      "q"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 0,
+      "absent": [
+        "Review phone differences",
+        "Selected changes:"
+      ]
+    }
+  },
+  {
+    "id": "generic-independent-groups-subset",
+    "description": "Group subset replacement followed immediately by its one remaining entry",
+    "count": 3,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "work"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "home"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "1,3",
+      "r",
+      "k",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 3,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+12025550142",
+            "type": "home"
+          }
+        ]
+      },
+      "overrides": {
+        "1": {
+          "emailAddresses": [
+            {
+              "value": "group@example.com",
+              "type": "home"
+            }
+          ]
+        },
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "group@example.com",
+              "type": "home"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "generic-mixed-proposal-order",
+    "description": "Selected mixed additions follow proposal field order despite saved custom fields",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Preserve",
+          "value": "Baseline"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "home"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "home"
+        }
+      ],
+      "userDefined": [
+        {
+          "key": "Mixed",
+          "value": "Together"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 0
+    }
+  },
+  {
+    "id": "generic-independent-groups-reselect",
+    "description": "Return from confirmation discards individual and grouped choices",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "work"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "home"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "i",
+      "k",
+      "r",
+      "r",
+      "n",
+      "all",
+      "k",
+      "k"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 0,
+      "contains": [
+        "No field changes selected"
+      ]
+    }
+  },
+  {
+    "id": "generic-dependent-email-with-phone-group",
+    "description": "Overlapping email edits stay sequential after independent phone group",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "work"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "emailAddresses": [
+        {
+          "value": "group@example.com",
+          "type": "home"
+        },
+        {
+          "value": "group@example.com",
+          "type": "other"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "r",
+      "r",
+      "r",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 2,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "group@example.com",
+            "type": "other"
+          }
+        ],
+        "phoneNumbers": [
+          {
+            "value": "+12025550142",
+            "type": "home"
+          }
+        ]
+      }
+    }
   }
 ]

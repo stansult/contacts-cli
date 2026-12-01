@@ -182,7 +182,7 @@ def independent_edit(choice, peers, body=None):
     return key is not None and None not in keys and keys.count(key) == 1
 
 
-def review_field_groups(choices, selected, people, bodies, *, apply=False):
+def review_field_groups(choices, selected, people, bodies, *, apply=False, resolver=None):
     """Group independent unambiguous conflicts; return decisions bound to exact snapshots."""
     from collections import defaultdict
 
@@ -221,6 +221,12 @@ def review_field_groups(choices, selected, people, bodies, *, apply=False):
             and len(group) == len(choices)
             and len(selected) == len(choices),
         )
+        if resolver is not None:
+            # Finish this group's individual choices before showing another group.
+            # These conflicts are independent and still bound to their saved snapshots.
+            for item in group:
+                if item.number not in resolved:
+                    resolved[item.number] = resolver(item.contact, conflicts[item.number])
         decisions.update(
             (number, (conflict_fingerprint(conflicts[number]), action))
             for number, action in resolved.items()

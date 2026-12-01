@@ -164,7 +164,7 @@ def test_case_duplicate_inputs_offered_once(api, server, monkeypatch, tmp_path, 
         tmp_path, {"emailAddresses": [{"value": "new@example.com"}, {"value": "NEW@example.com"}]}
     )
     assert cli.main(["add-field", "--contact", "c123", "--file", path]) == 0
-    assert "Proposed field additions: 1 entry" in capsys.readouterr().out
+    assert "Proposed field additions: 1 proposed edit" in capsys.readouterr().out
 
 
 def test_remove_one_email_duplicate_with_overlapping_selectors(api, server, monkeypatch, tmp_path):

@@ -235,3 +235,12 @@ selection numbers stay stable, and review decisions do not imply an early save.
 individual Keep/Replace, ambiguous saved-entry choice, Keep both, partial clear, mixed cancellation,
 and long additions with subset selection at standard/narrow terminal sizes. Check that extensions
 remain visible, stored phone formatting survives replacement, and only selectable edits have numbers.
+
+### Independent field-group review
+
+The generic phone catalog also covers mixed email/phone groups: immediate individual review,
+cancellation before the next group, subset decisions with one remaining entry, and consistent
+proposal/selected order when existing custom fields precede new fields. Review the combined flow,
+not just each prompt: `i` should finish the current independent group before another appears.
+Overlapping edits still need original-order planning; focused regression tests exercise that
+dependency and changed-snapshot rejection separately.

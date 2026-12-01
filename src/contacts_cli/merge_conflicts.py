@@ -256,6 +256,13 @@ def choose_replacement_target(conflict):
     """Select one stored entry on this contact, never a batch edit or contact number."""
     from .contact_create import FIELD_NAMES, format_entry
 
+    def saved_text(entry):
+        if conflict.field == "phoneNumbers":
+            from .phone_edit import phone_text
+
+            return phone_text(entry)
+        return format_entry(conflict.field, entry)
+
     title = FIELD_NAMES.get(conflict.field, conflict.field).lower()
     differences = [row for saved in conflict.saved for row in conflict.differences(saved)]
     label_only = differences and all(row[0] == "Label" for row in differences)
@@ -269,7 +276,7 @@ def choose_replacement_target(conflict):
         emit("Only the chosen entry changes. Other saved entries stay unchanged.", primary=False)
         emit_list(
             "Saved entries on this contact",
-            [(i, format_entry(conflict.field, entry)) for i, entry in enumerate(conflict.saved, 1)],
+            [(i, saved_text(entry)) for i, entry in enumerate(conflict.saved, 1)],
         )
     emit("", primary=False)
     emit("  q   Cancel command", primary=False, menu=True)

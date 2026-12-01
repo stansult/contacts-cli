@@ -2388,3 +2388,14 @@ were not read or changed. Private evidence remains in the ignored local logs fol
 `usability-field-phone.json` covers grouped replacement, individual Keep/Replace, ambiguous saved
 entry choice, Keep both, partial clearing, mixed cancellation, duplicate no-op, and long subset
 selection at two terminal sizes. These offline scenarios do not substitute for user live acceptance.
+
+### Field review sequence (#13)
+
+- `test_field_review_sequence.py` checks immediate email-group individual review before phone
+  review, mixed decisions, cancellation without writes, subset leftovers, and dependent same-target
+  edits evaluated against earlier decisions.
+- Selected previews retain proposal field/identity order, including subsets and pre-existing custom
+  fields. Saved-phone replacement choices omit canonical forms while retaining extensions and
+  primary markers; the original data remains intact.
+- New sequence and canonical-display assertions failed against the previous implementation.
+  Synthetic mixed-group transcripts complement these behavioral checks; live acceptance is separate.

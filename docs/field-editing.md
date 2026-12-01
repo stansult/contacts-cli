@@ -254,13 +254,15 @@ Previews say **Add** for new entries and show saved/incoming differences for con
 numbers identify individual entry requests, even when several belong to one contact. The final
 preview lists only changes: additions and removals show their entry, while replacements show the
 old and new values, including omitted singleton components that will be removed. Unchanged entries
-are preserved but not repeated. Counts refer to entries, not the number of field categories; two
-new websites count as two additions. Keep both counts as an addition; its decision summary states
-that saved entries are kept and incoming entries will be added.
+are preserved but not repeated. Proposed counts refer to edit requests (including unresolved
+conflicts), while selected counts refer to actual entry additions, updates, or removals, not field
+categories. Two new websites count as two additions. Keep both counts as an addition; its decision
+summary states that saved entries are kept and incoming entries will be added.
 
-Across contacts, previews and selected changes group similar operations by field. Shared details
-appear once above the affected contacts; different values remain alongside each contact. For
-example, ten identical website label changes show the website and saved/incoming labels once.
+Across contacts, previews and selected changes group similar operations by field. Selected groups
+follow proposal field/identity order, omitting unchanged or unselected changes; display ordering
+does not reorder the actual edits. Shared details appear once above the affected contacts; different
+values remain alongside each contact. For example, ten identical website label changes show the website and saved/incoming labels once.
 Different websites can share the label-change heading while each row retains its own URL.
 Different company titles remain visible per contact. Additions and removals use the same grouping;
 identical stored occurrences still have separate selection numbers. A single contact retains its
@@ -274,18 +276,25 @@ options. Selected label updates say `Label: work → home`.
 
 Independent conflicts offer **Keep**, **Replace**, and **Keep both** (where supported) for all
 listed entries, a number/range subset, or individual review. After a subset decision, remaining
-entries stay grouped until you choose individual review or only one remains. Returning from a
-subset discards that pending subset choice; returning from final confirmation starts review again.
+entries stay grouped until you choose individual review or only one remains.
+Individual review then starts immediately for that group, before the next group is shown.
+For example, email group → individual emails → phone group → individual phones → combined
+selected preview. Independent decisions remain bound to the exact saved entries reviewed.
+Returning from a subset discards that pending subset choice; returning from final confirmation
+starts review again.
 Different saved or incoming values are shown explicitly before a shared decision. Independent
 edits within one field can stay grouped: for example, adding a different URL does not force an
 existing website label change into individual review. Independence uses exact URLs and nicknames,
 and normalized company names, matching the normal field rules. Edits targeting the same identity,
 multiple selected singleton edits, unknown identities, missing-property fills combined with
-conflicts, and multiple saved matches remain individual. Singleton fields never offer Keep both.
+conflicts, and multiple saved matches remain individual. These ungrouped edits run after independent
+groups, in original input order, so later edits see earlier decisions. Singleton fields never offer
+Keep both.
 
 Grouped ambiguous-match previews describe the matching labels or saved details without local entry
 numbers. Only batch edit numbers are selectable at that stage. For multiple saved matches,
-Replace then lists the stored entries with their own numbers, labels, and details.
+Replace then lists the stored entries with their own numbers, labels, and details. Phone choices
+show stored formatting, extensions, labels, and primary markers, omitting generated canonical forms.
 Choose one local saved-entry number; these are not batch-edit or contact numbers. Only that entry
 changes, and the other stored entries remain intact. Enter has no default; ranges and out-of-range
 numbers are rejected. `q` or end-of-input cancels the whole command before anything is saved.

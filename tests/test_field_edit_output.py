@@ -27,7 +27,7 @@ def test_additions_are_explicit_grouped_and_count_entries(
     ]
     assert cli.main(args) == 0
     text = capsys.readouterr().out
-    assert "Proposed field additions: 20 entries across 2 contacts" in text
+    assert "Proposed field additions: 20 proposed edits across 2 contacts" in text
     assert "Company: Example Company; Title: Tester" in text
     assert "Review Company" not in text and "may add information" not in text
     assert "Selection: \n\n" not in text

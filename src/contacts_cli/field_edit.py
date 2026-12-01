@@ -390,7 +390,9 @@ def run_field_edit(args, api):
             from .field_change_groups import review_field_groups
 
             decisions = (
-                review_field_groups(choices, selected, people, bodies, apply=args.apply)
+                review_field_groups(
+                    choices, selected, people, bodies, apply=args.apply, resolver=resolve
+                )
                 if interactive and not remove
                 else {}
             )
@@ -403,7 +405,9 @@ def run_field_edit(args, api):
         if not plans:
             emit("No field changes selected; no changes made.")
             return 0
-        question, action = selected_changes(people, bodies, plans)
+        question, action = selected_changes(
+            people, bodies, plans, choices=choices, selected=selected
+        )
         if not args.apply:
             answer = confirm(question, action, can_reselect=can_reselect)
             if answer == "q":

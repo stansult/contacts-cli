@@ -91,7 +91,7 @@ def test_remove_one_duplicate_and_case_context(api, server, monkeypatch, tmp_pat
     assert server.person["userDefined"] == [PAIR, VARIANT]
     out = capsys.readouterr().out
     assert "case differs" in out
-    assert "Proposed field removals: 3 entries" in out
+    assert "Proposed field removals: 3 proposed edits" in out
 
 
 def test_partial_clear_preserves_other_fields(api, server, monkeypatch, capsys):
@@ -215,7 +215,7 @@ def test_overlapping_selectors_exact_match_takes_precedence(
     path = edit_file(tmp_path, {"userDefined": [{"key": "STATUS"}, PAIR]})
     assert cli.main(["remove-field", "--contact", "c123", "--file", path]) == 0
     out = capsys.readouterr().out
-    assert "Proposed field removals: 1 entry" in out
+    assert "Proposed field removals: 1 proposed edit" in out
     assert "case differs" not in out
 
 
