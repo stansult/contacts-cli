@@ -5,7 +5,7 @@
 These commands share multiple-contact input and review rules:
 
 - Remove whole contacts: `remove-contact`.
-- Read fields: `list-email`, `list-phone`, `list-label`.
+- Read contacts and fields: `list-contact`, `list-email`, `list-phone`, `list-label`.
 - Edit emails: `add-email`, `remove-email`.
 - Edit phones: `add-phone`, `remove-phone`, `format-phone`.
 - Edit labels: `add-label`, `remove-label`.
@@ -387,3 +387,11 @@ saved contact source; malformed responses and failed reads are not proof of remo
 Completion reports verified removals, already-absent and unselected contacts, and nonzero failure
 counts. Uncertain writes stop the batch without replay. Recovery is through Google Contacts
 Trash, not a CLI restore endpoint; see [removal and recovery](command-reference.md#remove-contact).
+
+## Generic custom-field JSON
+
+`add-field` and `remove-field` accept `userDefined` alongside other supported JSON fields.
+Addition shares exact pair identity with `add-custom-field`; removal shares case-insensitive
+key/value matching but selects individual stored occurrences, rather than grouping identical
+pairs as `remove-custom-field` does. Case-different removal matches remain visible. Mixed-field
+edits use one guarded update per changed contact. See [custom-field JSON](field-editing.md#custom-field-json).

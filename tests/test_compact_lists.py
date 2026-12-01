@@ -77,7 +77,8 @@ def test_multiline_compact_then_pages(monkeypatch, capsys):
     rows = [(7, "First\n" + "\n".join(f"     line-{i:02}" for i in range(25)))]
     assert run_list(monkeypatch, rows) == 0
     text = capsys.readouterr().out
-    assert "additional details hidden" in text
+    assert text.count("… more details") == 1
+    assert "additional details hidden" not in text
     assert text.count("Page 1 of") == 2 and "Page 2 of" in text
     assert "line-24" not in text
     assert "7. First" in text

@@ -1,0 +1,453 @@
+[
+  {
+    "id": "generic-custom-single-add-rerun",
+    "description": "Generic custom JSON: single-add-rerun",
+    "count": 1,
+    "saved": {
+      "userDefined": []
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Status",
+            "value": "Active"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "generic-custom-case-add-cancel",
+    "description": "Generic custom JSON: case-add-cancel",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "status",
+          "value": "active"
+        }
+      ]
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "n"
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "Similar saved custom fields (case differs; kept)"
+      ]
+    }
+  },
+  {
+    "id": "generic-custom-same-key-and-created",
+    "description": "Generic custom JSON: same-key-and-created",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Created",
+          "value": "Old"
+        }
+      ]
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Inactive"
+        },
+        {
+          "key": "Created",
+          "value": "New"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Status",
+            "value": "Active"
+          },
+          {
+            "key": "Created",
+            "value": "Old"
+          },
+          {
+            "key": "Status",
+            "value": "Inactive"
+          },
+          {
+            "key": "Created",
+            "value": "New"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "generic-custom-batch-add-subset",
+    "description": "Generic custom JSON: batch-add-subset",
+    "count": 2,
+    "saved": {
+      "userDefined": []
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "overrides": {
+        "2": {
+          "userDefined": [
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "generic-custom-long-grouped-add",
+    "description": "Generic custom JSON: long-grouped-add",
+    "count": 12,
+    "saved": {
+      "userDefined": []
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "v",
+      "1-2",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "exit": 0,
+      "overrides": {
+        "1": {
+          "userDefined": [
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        },
+        "2": {
+          "userDefined": [
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        }
+      }
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        45,
+        16
+      ]
+    ]
+  },
+  {
+    "id": "generic-custom-remove-duplicate",
+    "description": "Generic custom JSON: remove-duplicate",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "status",
+          "value": "active"
+        }
+      ]
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Status",
+            "value": "Active"
+          },
+          {
+            "key": "status",
+            "value": "active"
+          }
+        ]
+      },
+      "contains": [
+        "case differs"
+      ]
+    },
+    "command": "remove-field"
+  },
+  {
+    "id": "generic-custom-batch-case-removal",
+    "description": "Generic custom JSON: batch-case-removal",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "status",
+          "value": "active"
+        }
+      ]
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "exit": 0,
+      "fields": {
+        "userDefined": []
+      }
+    },
+    "command": "remove-field",
+    "rerun": true
+  },
+  {
+    "id": "generic-custom-partial-clear",
+    "description": "Generic custom JSON: partial-clear",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "status",
+          "value": "active"
+        }
+      ]
+    },
+    "edits": {},
+    "answers": [
+      "1",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "status",
+            "value": "active"
+          }
+        ]
+      }
+    },
+    "command": "remove-field",
+    "clear": "userDefined"
+  },
+  {
+    "id": "generic-custom-mixed-add",
+    "description": "Generic custom JSON: mixed-add",
+    "count": 2,
+    "saved": {
+      "userDefined": []
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/custom"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "exit": 0,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Status",
+            "value": "Active"
+          }
+        ],
+        "urls": [
+          {
+            "value": "https://example.com/custom"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "generic-custom-mixed-conflict-cancel",
+    "description": "Generic custom JSON: mixed-conflict-cancel",
+    "count": 1,
+    "saved": {
+      "userDefined": [],
+      "urls": [
+        {
+          "value": "https://example.com/custom",
+          "type": "old"
+        }
+      ]
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/custom",
+          "type": "new"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0
+    }
+  },
+  {
+    "id": "generic-custom-return-selection",
+    "description": "Generic custom JSON: return-selection",
+    "count": 2,
+    "saved": {
+      "userDefined": []
+    },
+    "edits": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "n",
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "overrides": {
+        "2": {
+          "userDefined": [
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -9,10 +9,12 @@ from .contact_matches import normalized
 from .contact_merge import comparable, guard_size
 from .contact_resolution import describe_contact, read_resolved_contact, resolve_batch_contacts
 from .core import _stable, contact_source, validate_contact
+from .custom_fields import selector_matches as custom_selector_matches
 from .duplicate import COPY_FIELDS, READ_FIELDS, copy_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .field_edit_ui import confirm, proposal_groups, selected_changes
-from .merge_conflicts import MergeCancelled, choose_conflict, merge_values
+from .field_values import merge_values
+from .merge_conflicts import MergeCancelled, choose_conflict
 from .output import emit, preview_block
 from .progress import StageProgress
 from .selection import select_numbers
@@ -24,10 +26,13 @@ class FieldChange:
     field: str
     entry: dict
     index: int | None = None
+    case_differs: bool = False
 
 
 def selector_matches(field, selector, entry):
     """AND supplied properties, recursively; no globbing or implicit missing-field match."""
+    if field == "userDefined":
+        return custom_selector_matches(entry, selector)
     for key, value in selector.items():
         actual = entry.get(key)
         if isinstance(value, dict):
@@ -61,7 +66,17 @@ def candidates(people, bodies, edits, clear, *, remove):
                     if field in clear or any(
                         selector_matches(field, selector, source_entry) for selector in edits[field]
                     ):
-                        choices[len(choices) + 1] = FieldChange(number, field, entry, index)
+                        differs = (
+                            field == "userDefined"
+                            and field not in clear
+                            and not any(
+                                custom_selector_matches(source_entry, selector, exact=True)
+                                for selector in edits[field]
+                            )
+                        )
+                        choices[len(choices) + 1] = FieldChange(
+                            number, field, entry, index, case_differs=differs
+                        )
             else:
                 # Keep supplied order, but suppress identical repeated requests.
                 seen = []
@@ -292,7 +307,12 @@ def run_field_edit(args, api):
 
     def preview():
         emit("", primary=False)
-        proposal_groups(choices, people, bodies, remove=remove)
+        from .field_edit_ui import custom_addition_context
+
+        with preview_block():
+            proposal_groups(choices, people, bodies, remove=remove)
+            if not remove:
+                custom_addition_context(choices, people, bodies)
 
     preview()
     interactive = all(stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr))

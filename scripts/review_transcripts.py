@@ -14,6 +14,8 @@ CATALOGS = (
     "usability-email-phone.json",
     "usability-label-custom.json",
     "usability-contact-removal.json",
+    "usability-field-custom.json",
+    "usability-contact-all.json",
 )
 
 

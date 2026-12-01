@@ -211,11 +211,28 @@ counter updates, without animation or control codes. These thresholds require no
 ./contacts-cli list-contact --search '2025550142'
 ./contacts-cli list-contact --search '+1 202 555 0142' --exact
 ./contacts-cli list-contact --search c123456789
+./contacts-cli list-contact --contact c123456789 --all-fields
+./contacts-cli list-contact --contact 'Jane Doe' --contact jane@example.com
+./contacts-cli list-contact --contact-file contacts.txt --all-fields
 ```
+
+### Contact identifiers and files
+
+Use repeatable `--contact` and/or one `--contact-file` as an alternative to search filters.
+Identifiers accept IDs, contact URLs, complete names/company-only identities, emails, or complete
+phone numbers. Files contain one identifier per line; blank lines and `#` comment lines are ignored.
+Inline identifiers come first, followed by file entries. Overlapping matches are listed once,
+with stable numbers retained after an ambiguity choice or a missing contact.
+
+Ambiguous identifiers offer all, numbers/ranges, skip, or cancel; redirected runs require
+unambiguous identifiers. Unmatched identifiers and missing IDs are reported and skipped.
+ID-only input avoids scanning the account. Inputs and files are validated before authorization.
+Do not combine identifier inputs with search filters, including `--exact`. Both input modes
+support `--all-fields`; neither changes contacts. See the [shared batch rules](batch-contacts.md).
 
 ### Search options
 
-Supply `--search` or at least one explicit filter. `list-contacts` is also accepted;
+In search mode, supply `--search` or at least one explicit filter. `list-contacts` is also accepted;
 help uses the singular form. Each filter accepts one value.
 
 | Option | Default matching | With `--exact` |
@@ -249,7 +266,7 @@ rather than interpreting the digits as a phone suffix. `--exact` affects every s
 phone, and company criterion.
 
 `list-contact` also accepts `--label` as a compatibility alias for `--filter-label`.
-The eleven batch commands use `--filter-label`; `add-label --label` names the label to add, while
+The other batch commands use `--filter-label`; `add-label --label` names the label to add, while
 `remove-label --label` names labels to remove.
 
 ### Label filtering
@@ -277,10 +294,39 @@ must match exactly in both modes. Extensions are never treated as part of the ba
 
 ### Results and account reads
 
-All matching saved contacts appear in a numbered list with name, ID, first company, emails,
+Add `--all-fields` to inspect all supported saved fields, including websites, custom fields,
+addresses, Notes, dates, nicknames, name components, and other editable People fields. Contact
+labels are shown by name, and a saved photo is indicated without printing its image URL.
+Empty fields and generated API metadata are omitted. Duplicate stored entries remain visible;
+phone formatting stays as saved, without a second canonical form. This is a read-only view.
+Name components appear in first/middle/last order, followed by any additional saved name details.
+A full-name value that repeats the contact heading is omitted; distinct full-name text is retained.
+Addresses show saved formatted text once, with any structured components absent from that text
+retained below it. Other field labels include Gender, IM account, and Relationship.
+IM accounts show username, protocol, and label (for example, `example — skype — work`);
+relationships show the person followed by the relationship (for example, `Alex Example — friend`).
+Missing components are omitted.
+
+```sh
+./contacts-cli list-contact --search 'Jane' --all-fields
+./contacts-cli list-contact --search c123456789 --all-fields
+```
+
+Full details are fetched only for matched contacts. The full view loads label names once when
+needed; label filters retain their own lookup.
+Large results use the normal compact/full/page viewer, including continued context for a long
+contact. Pagination keeps each field entry together when it fits; an oversized field repeats
+its contact and field label with “continued” where screen space allows. The first page includes
+contact content rather than a heading alone. Compact previews use one hidden-details notice per
+truncated contact. Extremely small screens prioritize preserving content over repeated headings.
+More matching contacts mean more reads and may require quota pacing. A failed or missing
+detail read produces an explicitly incomplete listing and a nonzero exit status; earlier results
+remain available. It never silently substitutes the compact data for missing full details.
+
+By default, matching saved contacts appear in a numbered list with name, ID, first company, emails,
 and phones. Phone rows show the stored number, extension, and label without a second canonical
 form. Canonical numbers remain available internally for matching and duplicate detection.
-Multiple matches need no selection, including in redirected output. Zero matches
+Search matches need no selection, including in redirected output. Zero search matches
 (including a missing ID) produce a zero count and successful exit; read failures remain errors.
 The command does not modify contacts. Name, email, phone, company, and label filters read the
 account's saved contact matching fields. Label filtering also reads label definitions and adds
@@ -1698,10 +1744,16 @@ API contract: [updateContact field masks and source etags](https://developers.go
 ./contacts-cli remove-field --contact c123 --clear biographies
 ```
 
-Edit names, organizations, addresses, URLs, Notes, birthdays, events, and nicknames using one
-partial Person JSON object. Target inputs and search filters follow the shared batch rules.
+Edit names, organizations, addresses, URLs, Notes, birthdays, events, nicknames, and custom
+fields using one partial Person JSON object. Target inputs and search filters follow the shared batch rules.
 `add-field` fills missing information and reviews conflicts; `remove-field` selects complete
 stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
+
+Custom JSON uses `userDefined` with nonblank `key`/`value` pairs. Additions skip exact existing
+pairs; different values or case variants are separate additions, preserving saved duplicates.
+Removal selectors accept key, value, or both, ignore case, and mark case-different matches.
+Each stored occurrence remains separately selectable; `--clear userDefined` offers all of them.
+See [custom-field JSON](field-editing.md#custom-field-json) for examples and specialized-command differences.
 
 Select entry edits, resolve selected conflicts, and confirm once. Action-based previews distinguish
 additions from conflicts. Across contacts, similar changes share common details once; differing
@@ -1720,7 +1772,8 @@ contacts. Noninteractive unresolved conflicts stop before any writes. No-op runs
 
 See the [generic field guide](field-editing.md) for supported fields, JSON examples, matching,
 clearing, preservation, and failure rules. Use the existing specialized commands for emails,
-phones, custom fields, and contact labels. Plural aliases `add-fields` and `remove-fields` work.
+phones and contact labels. Custom fields also support the specialized commands. Plural aliases
+`add-fields` and `remove-fields` work.
 
 ## Validate-contact
 

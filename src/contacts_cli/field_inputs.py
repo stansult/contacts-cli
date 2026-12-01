@@ -18,6 +18,7 @@ EDIT_FIELDS = (
     "birthdays",
     "events",
     "nicknames",
+    "userDefined",
 )
 
 
@@ -46,7 +47,7 @@ def load_field_edits(path, *, remove=False, clear=()):
         if field not in EDIT_FIELDS:
             invalid(
                 field,
-                "unsupported edit field; use the existing email, phone, or custom-field commands for those fields",
+                "unsupported edit field; use the existing email or phone commands for those fields",
             )
         if field in clear:
             invalid(field, "cannot combine --clear with selectors for the same field")

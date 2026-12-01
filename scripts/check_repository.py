@@ -76,6 +76,7 @@ def check_archive(path):
         "contact_inputs.py",
         "contact_create.py",
         "contact_removal.py",
+        "field_values.py",
         "sender_criteria.py",
     ):
         if not any(PurePosixPath(name).parts[-2:] == ("contacts_cli", module) for name in names):

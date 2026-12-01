@@ -49,6 +49,9 @@ uv provides locked dependencies, and Hatchling builds the package.
 
 These are starting points, not an exhaustive list of test files.
 
+`test_contact_all_fields.py` covers opt-in full contact inspection, duplicate preservation,
+field projection, label caching, metadata omission, and incomplete-read behavior.
+
 | Area | Tests | Contract |
 | --- | --- | --- |
 | Fixtures and core | `test_fixture_contract.py`, `test_core.py` | Transport semantics, parsing, preservation, limits, and verification |
@@ -64,7 +67,7 @@ These are starting points, not an exhaustive list of test files.
 | Explicit exclusions | `test_exclude.py`, `test_exclude_files.py`, `test_exclude_patterns.py`, `test_exclude_other.py` | Exact and wildcard inputs, group exclusion, local matching, and query integration |
 | Email editing | `test_email_edit.py`, `test_email_selection.py`, `test_email_update_output.py`, `test_primary_normalization.py` | Listing, addition, removal, conflicts, duplicates, and preservation |
 | Batch edits | `test_batch_add_email.py`, `test_batch_remove_email.py`, `test_batch_remove_phone.py`, `test_batch_add_custom_field.py` | Cross-contact selection, guarded saves, partial failures, and no-op behavior |
-| Generic fields | `test_field_edit.py`, `test_field_edit_output.py`, `test_field_edit_probe.py` | Partial JSON, selectors, conflict review, clearing, batch outcomes, and isolated probe safety |
+| Generic fields | `test_field_edit.py`, `test_field_edit_output.py`, `test_field_custom.py`, `test_field_edit_probe.py` | Partial JSON, selectors, conflict review, clearing, batch outcomes, and isolated probe safety |
 | Phones | `test_phone_edit.py`, `test_phone_format.py`, `test_phone_add_remove.py`, `test_phone_adversarial.py` | Duplicate identity, primary retention, international formatting, and extensions |
 | Contact labels | `test_label_edit.py`, `test_remove_label.py`, `test_label_output.py`, `test_label_selection.py` | Membership edits, case choices, wildcard removal, selection, and partial failures |
 | Account labels | `test_account_labels.py`, `test_list_label.py`, `test_label_counts.py`, `test_label_data.py` | Shared catalog reads, listing, counts, and label creation |

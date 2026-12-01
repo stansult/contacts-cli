@@ -99,3 +99,48 @@ def test_unknown_creation_outcome_is_not_retried_or_deleted(probe_api):
     with pytest.raises(TimeoutError):
         field_edit.run_probe(probe_api, perform, "test-marker")
     assert stages == ["create"]
+
+
+def test_custom_field_probe_preview_never_connects(monkeypatch, capsys):
+    monkeypatch.setattr(field_edit, "connect", lambda *_: pytest.fail("preview connected"))
+    assert field_edit.main(["--custom-fields"]) == 0
+    assert "nine fields, including custom fields" in capsys.readouterr().out
+
+
+def test_custom_field_probe_mixed_mask_and_preservation(probe_api, server):
+    original = deepcopy(server.person)
+    calls = []
+
+    def perform(stage, request):
+        calls.append((stage, request))
+        return request.execute(num_retries=0)
+
+    field_edit.run_probe(probe_api, perform, "custom-test", custom_fields=True)
+    assert server.person == original
+    assert not server.created
+    replacement = json.loads(calls[2][1].body)
+    assert replacement["userDefined"] == [
+        {"key": "Status", "value": "Active"},
+        {"key": "status", "value": "active"},
+        {"key": "Created", "value": "Ordinary user data"},
+    ]
+    from urllib.parse import parse_qs
+
+    for _, request in (calls[2], calls[4]):
+        mask = parse_qs(urlsplit(request.uri).query)["updatePersonFields"][0]
+        assert set(mask.split(",")) == {*field_edit.FIELDS, "userDefined"}
+    assert json.loads(calls[4][1].body)["userDefined"] == []
+    assert "emailAddresses" not in replacement
+
+
+def test_custom_probe_detects_retained_custom_field(probe_api, server):
+    def perform(stage, request):
+        if stage == "clear-fields":
+            body = json.loads(request.body)
+            body["userDefined"] = [{"key": "Unexpected", "value": "Retained"}]
+            request.body = json.dumps(body)
+        return request.execute(num_retries=0)
+
+    with pytest.raises(AssertionError, match="Fields not cleared.*userDefined"):
+        field_edit.run_probe(probe_api, perform, "custom-test", custom_fields=True)
+    assert not server.created

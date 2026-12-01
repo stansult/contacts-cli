@@ -68,15 +68,19 @@ def removal_rows(groups):
     ]
 
 
+def selector_matches(entry, selector, *, exact=False):
+    """Match supplied custom key/value properties without wildcard or whitespace guessing."""
+    return all(
+        isinstance(entry.get(key), str)
+        and (entry[key] == value if exact else entry[key].casefold() == value.casefold())
+        for key, value in selector.items()
+    )
+
+
 def removal_matches(current, key, value=None):
-    matches = [e for e in current if e["key"] == key and (value is None or e["value"] == value)]
-    similar = [
-        e
-        for e in current
-        if e not in matches
-        and e["key"].casefold() == key.casefold()
-        and (value is None or e["value"].casefold() == value.casefold())
-    ]
+    selector = {"key": key, **({"value": value} if value is not None else {})}
+    matches = [e for e in current if selector_matches(e, selector, exact=True)]
+    similar = [e for e in current if e not in matches and selector_matches(e, selector)]
     return matches, similar
 
 

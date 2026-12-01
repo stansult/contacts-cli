@@ -1,0 +1,353 @@
+[
+  {
+    "id": "contact-all-single",
+    "description": "Read-only all-fields single",
+    "command": "list-contact",
+    "account": true,
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ],
+      "biographies": [
+        {
+          "value": "First line\nSecond line",
+          "contentType": "TEXT_PLAIN"
+        }
+      ],
+      "birthdays": [
+        {
+          "date": {
+            "month": 2,
+            "day": 3
+          }
+        }
+      ]
+    },
+    "args": [
+      "--name",
+      "Review Person",
+      "--all-fields"
+    ],
+    "answers": [],
+    "geometries": [
+      [
+        100,
+        40
+      ]
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "Custom field: Status: Active",
+        "Website: https://example.com/profile \u2014 home",
+        "Birthday: February 3"
+      ],
+      "absent": [
+        "Canonical form",
+        "Choose contacts"
+      ]
+    }
+  },
+  {
+    "id": "contact-all-long",
+    "description": "Read-only all-fields long",
+    "command": "list-contact",
+    "account": true,
+    "count": 12,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ],
+      "biographies": [
+        {
+          "value": "First line\nSecond line",
+          "contentType": "TEXT_PLAIN"
+        }
+      ],
+      "birthdays": [
+        {
+          "date": {
+            "month": 2,
+            "day": 3
+          }
+        }
+      ]
+    },
+    "args": [
+      "--name",
+      "Review Person",
+      "--all-fields"
+    ],
+    "answers": [
+      "p",
+      "q",
+      "v"
+    ],
+    "geometries": [
+      [
+        80,
+        20
+      ]
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "Custom field: Status: Active",
+        "Website: https://example.com/profile \u2014 home",
+        "Birthday: February 3"
+      ],
+      "absent": [
+        "Canonical form",
+        "Choose contacts"
+      ]
+    }
+  },
+  {
+    "id": "contact-file-full",
+    "description": "Full details from an identifier file",
+    "command": "list-contact",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "args": [
+      "--all-fields"
+    ],
+    "answers": [],
+    "geometries": [
+      [
+        100,
+        40
+      ]
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "Contacts: 2 contacts",
+        "Custom field: Status: Active"
+      ],
+      "absent": [
+        "Selection:"
+      ]
+    }
+  },
+  {
+    "id": "contact-file-compact",
+    "description": "Compact listing from a file and overlapping ID",
+    "command": "list-contact",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "args": [
+      "--contact",
+      "c1001"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "1. Review Person 02",
+        "2. Review Person 01"
+      ],
+      "absent": [
+        "Custom field:"
+      ]
+    }
+  },
+  {
+    "id": "contact-identifier-ambiguous",
+    "description": "Ambiguous identifier selects one original number",
+    "command": "list-contact",
+    "account": true,
+    "count": 2,
+    "saved": {
+      "names": [
+        {
+          "givenName": "Shared",
+          "familyName": "Example"
+        }
+      ]
+    },
+    "args": [
+      "--contact",
+      "Shared Example"
+    ],
+    "answers": [
+      "2"
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "Multiple contacts match",
+        "Contacts: 1 contact",
+        "2. Shared Example"
+      ]
+    }
+  },
+  {
+    "id": "contact-all-field-pages",
+    "description": "One long contact with complete addresses and continued notes",
+    "command": "list-contact",
+    "account": true,
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "example0@example.com"
+        },
+        {
+          "value": "example1@example.com"
+        },
+        {
+          "value": "example2@example.com"
+        },
+        {
+          "value": "example3@example.com"
+        },
+        {
+          "value": "example4@example.com"
+        },
+        {
+          "value": "example5@example.com"
+        },
+        {
+          "value": "example6@example.com"
+        },
+        {
+          "value": "example7@example.com"
+        }
+      ],
+      "addresses": [
+        {
+          "formattedValue": "123 Example St\nExample City, CA 90210\nUS",
+          "streetAddress": "123 Example St",
+          "city": "Example City",
+          "region": "CA",
+          "postalCode": "90210",
+          "country": "US",
+          "extendedAddress": "Building B",
+          "type": "home"
+        }
+      ],
+      "biographies": [
+        {
+          "value": "Synthetic note line 00\nSynthetic note line 01\nSynthetic note line 02\nSynthetic note line 03\nSynthetic note line 04\nSynthetic note line 05\nSynthetic note line 06\nSynthetic note line 07\nSynthetic note line 08\nSynthetic note line 09\nSynthetic note line 10\nSynthetic note line 11\nSynthetic note line 12\nSynthetic note line 13\nSynthetic note line 14\nSynthetic note line 15\nSynthetic note line 16\nSynthetic note line 17\nSynthetic note line 18\nSynthetic note line 19\nSynthetic note line 20\nSynthetic note line 21",
+          "contentType": "TEXT_PLAIN"
+        }
+      ],
+      "genders": [
+        {
+          "value": "unspecified"
+        }
+      ],
+      "imClients": [
+        {
+          "username": "example",
+          "protocol": "skype"
+        }
+      ],
+      "relations": [
+        {
+          "person": "Another Example",
+          "type": "friend"
+        }
+      ]
+    },
+    "args": [
+      "--name",
+      "Review Person",
+      "--all-fields"
+    ],
+    "answers": [
+      "p",
+      "n",
+      "n",
+      "q",
+      "v"
+    ],
+    "geometries": [
+      [
+        80,
+        18
+      ]
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "contains": [
+        "Notes (continued):",
+        "Building B",
+        "Gender:",
+        "IM account:",
+        "Relationship:"
+      ],
+      "absent": [
+        "additional details hidden",
+        "Canonical form:"
+      ]
+    }
+  }
+]

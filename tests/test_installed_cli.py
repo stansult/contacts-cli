@@ -144,7 +144,10 @@ def test_installed_generic_field_modules_are_available_without_network(guarded_c
         "from contacts_cli.field_change_groups import conflict_fingerprint; "
         "from contacts_cli.shared_changes import SharedChange, group_view; "
         "assert group_view([SharedChange(1, 1, 'Example', ('urls',), 'Websites', {})])[1] == [(1, 'Example')]; "
-        "assert len(EDIT_FIELDS) == 8; "
+        "assert len(EDIT_FIELDS) == 9 and 'userDefined' in EDIT_FIELDS; "
+        "from contacts_cli.field_values import merge_values; "
+        "assert merge_values({}, {'userDefined': [{'key': 'Status', 'value': 'Active'}]})[0] "
+        "== {'userDefined': [{'key': 'Status', 'value': 'Active'}]}; "
         "assert selector_matches('organizations', {'name': 'example'}, {'name': 'Example'})"
     )
     result, log = guarded_cli(["-c", code], python=True)

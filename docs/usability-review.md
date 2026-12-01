@@ -197,3 +197,26 @@ subset and return-to-selection paths, long full/page previews, explicit apply, a
 contact followed by successful continuation. Review that numbers identify whole contacts,
 confirmation names Trash, and recovery guidance does not claim an API restore capability.
 The runner records and checks exact deleted-resource sets, preserving unrelated account data.
+
+### Generic custom-field JSON
+
+`tests/fixtures/usability-field-custom.json` covers exact-pair no-op reruns, case-variant context,
+same-key/different-value and ordinary `Created` additions, batch subsets, long grouped previews,
+individual duplicate removal, case-insensitive removal, partial clearing, reselection, and mixed
+custom/website edits including cancellation after a conflict decision. Inspect that informational
+saved pairs are unnumbered and removal case markers stay with the relevant choices.
+
+### Full contact inspection
+
+`tests/fixtures/usability-contact-all.json` covers `list-contact --all-fields` for one contact
+and a long batch with page/full browsing. Review multiline Notes, duplicate custom entries,
+alignment, continued contact context, and read-only viewer exit behavior. The original compact
+listing remains covered separately by `test_list_contact.py`.
+The same catalog also exercises identifier-file compact/full listings, overlap ordering, and
+ambiguous identifier selection. Check that resolver numbers survive into the final listing and
+that unambiguous inputs do not produce a duplicate preliminary list.
+
+Long full-contact reviews also cover field-aware pagination: the first page contains contact
+data, complete addresses stay together when space allows, and oversized notes repeat their field
+context. Check formatted addresses for duplicate text and preserved extra components. Tiny-screen
+checks prioritize no lost content; a context larger than the screen cannot repeat usefully.

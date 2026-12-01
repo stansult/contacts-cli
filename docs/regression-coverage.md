@@ -1204,6 +1204,38 @@ tests exercise the same write path.
 
 ## Generic field editing
 
+### Read-only inspection of saved fields
+
+`test_list_contact_targets.py` covers repeatable `--contact` and `--contact-file` input in
+compact and full views. It checks inline-before-file order, BOM/comments, input and resolved-ID
+deduplication, ID-only reads without a scan, unmatched/missing targets, ambiguity selection,
+skip/cancel, redirected ambiguity rejection, and validation before authorization. Search filters
+remain a separate mode; identifiers retain complete matching. Thirteen new tests failed before
+identifier support. Shared resolver and transcript tests retain stable numbers and verify no writes.
+
+`test_contact_all_fields.py` covers `list-contact --all-fields`: full details only for matches,
+unchanged compact defaults, no reads after zero matches, IDs without account scans, one label
+catalog read, and exact duplicate occurrence display. It exercises multiline Notes, dates,
+custom fields, websites, photo presence, and the additional supported editable People fields.
+Generated metadata and canonical phone forms stay hidden. Missing or failed detail reads return
+an explicitly incomplete result; previously read contacts remain visible.
+Freeform address text is retained: editable `formattedValue` must not be mistaken for generated
+formatting metadata. Its regression failed before the display correction, as did the singular
+"Read details for 1 contact" assertion before the wording correction.
+
+The direct HTTP fixture check independently verifies full versus narrow field projection and
+preservation of duplicate custom entries. Five initial new-feature tests failed before the
+option and detail path existed. The full-list transcript catalog covers one contact and a long
+batch with page/full browsing; all writes are prohibited by the scenario assertions.
+This feature reuses existing contact-detail and label requests; no new live account operation
+was performed for its implementation.
+
+Subsequent user-run full and compact listings confirmed the expected custom-field test states:
+the changed contact retained its email, home website, and four expected custom entries; the other
+retained its work website and six entries, including both duplicates. Name-display regressions
+then fixed first/middle/last ordering regardless of API property order and suppressed full-name
+text only when it repeats the heading. All three failed before that presentation correction.
+
 The [offline usability review](usability-review.md) runs representative field-edit interactions
 with expected data outcomes and optional transcript export. Independent capture tests cover echoed
 answers, unexpected/unused input, EOF, page traversal, redraw resolution, and artifact status.
@@ -1257,7 +1289,7 @@ preview, response/readback verification, preservation, and partial-failure cover
 
 **Coverage**
 
-- `test_field_edit.py` uses `fixtures/field-edits.json` to cover all eight supported fields,
+- `test_field_edit.py` uses `fixtures/field-edits.json` to cover all nine supported fields,
   multi-contact selection, one write per contact, idempotence, and exact changed-field masks.
 - Validation tests reject invalid files, empty selectors, generated/unsupported fields, invalid
   dates, and excessive size before authorization. Partial date selectors do not relax creation
@@ -1291,7 +1323,7 @@ preview, response/readback verification, preservation, and partial-failure cover
 
 **Fixture and regression evidence**
 
-- The synthetic input fixture independently passes creation validation and has all eight fields.
+- The synthetic input fixture independently passes creation validation and has all nine fields.
   A direct HTTP-fixture check establishes multi-field clearing, stale-etag rejection, and unrelated
   field preservation. Product tests additionally inspect exact request masks and bodies.
 - Initial addition/individual-removal tests failed against the CLI without the new commands.
@@ -1316,9 +1348,48 @@ On 2026-11-30, user-run acceptance testing added seven field types (14 entries) 
 synthetic contacts. Full-list viewing returned to selection and confirmation with the correct
 menus, both saves verified, and a repeated command reported no changes needed.
 
+Subsequent user-run testing on November 30 exercised website-label replacement on two contacts,
+then grouped review across ten contacts, including selection, full/page viewing, verified updates,
+and an unchanged rerun. Cancellation at the initial selection was also observed. This supersedes
+the earlier blanket statement that live conflict review had not been tested.
+
 These checks validate the observed paths, not every field combination or future Google behavior.
-Interactive removal and conflict paths still need user-run live acceptance checks.
-Issue #6 remains broader than this first-stage field set.
+Remaining live acceptance evidence to record explicitly: generic removal of one stored duplicate,
+partial field clearing, cancellation after conflict decisions, and before/after confirmation that
+unselected entries and unrelated fields survive. Offline tests cover these paths, but they are not
+substitutes for live acceptance. Issue #6 remains broader than this first-stage field set.
+
+### Custom-field JSON adapter
+
+`test_field_custom.py` covers exact pair additions, repeated input suppression, preserved saved
+occurrences, same-key/different-value additions, case variants, and ordinary `Created` data.
+Removal covers key/value AND and selector OR matching, case markers, overlapping selectors,
+individual duplicate occurrences, and partial clearing. Invalid inputs fail before authorization.
+Mixed-field tests check masks, one write per contact, cancellation, reruns, stale previews, and
+verification of unrelated data and exact occurrence counts. Legacy import marker rules stay intact.
+
+The direct HTTP fixture contract independently checks stale etags, duplicate/case preservation,
+custom-field clearing, and an untouched email. Twelve initial custom-field regressions failed
+before the adapter; three probe regressions failed before the probe extension. An in-memory
+fault disabling saved-data verification makes all four corruption cases fail; no faulty source
+is retained. The normal implementation passes those cases.
+
+The synthetic transcript catalog `usability-field-custom.json` adds 11 scenarios (12 captures
+including two terminal sizes). Review covers additions, case-only context, mixed fields,
+individual duplicate removal, partial clearing, cancellation, reselection, and unchanged reruns.
+Existing specialized custom-field transcripts provide comparison for the shared matching helper.
+
+On 2026-12-01, an explicitly authorized isolated probe created one synthetic contact, replaced
+and cleared nine fields including `userDefined`, independently read both results, and preserved
+an untouched email. Custom pairs included case variants and an ordinary `Created` key. Cleanup
+deleted the synthetic contact. Seven requests took approximately 4.3 seconds total, each bounded
+by a 15-second deadline with no automatic retries. This verifies the API operation; user-run
+acceptance was subsequently exercised through the guided custom-field script on December 1:
+add/rerun, same-key and case-variant additions, removing one duplicate occurrence, case-insensitive
+removal, partial clearing, and cancelling then approving mixed custom/website edits all produced
+the expected CLI results. The cancellation inspection confirmed the work website and absence of
+the proposed custom entry. Final independent inspection of unrelated fields and the untouched
+second contact remains to be confirmed.
 
 ## Phone editing
 
@@ -2235,3 +2306,17 @@ contact-removal candidate heading while subset confirmation retains its selected
 waits with virtual time: the live instruction remains available, but the final visible message
 reports the remaining time without telling the user to cancel again. All four cases failed
 against the preceding implementation before the fixes and pass with the corrected behavior.
+
+### Long contact display boundaries
+
+`tests/test_contact_display_pages.py` checks first-page content, intact multiline addresses,
+continued contact/field context, line preservation on tiny screens, nonduplicated formatted
+addresses with unique structured components retained, and singular field labels. The heading-only,
+missing-context, duplicate-address, and field-label regressions failed before the display fix.
+The compact-list tests require a single hidden-details notice. The synthetic
+`contact-all-field-pages` scenario exercises the actual CLI viewer with long notes and addresses;
+its local transcript is reviewed alongside shared list and field-edit examples.
+
+IM-account and relationship display tests cover readable value order and missing components,
+with input data preserved. Five new wording assertions failed against the previous formatter
+before the correction; label-only relationships already had the intended presentation.

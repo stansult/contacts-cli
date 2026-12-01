@@ -15,6 +15,55 @@ class RepeatedNote(str):
     """Shared change context that must accompany each page of its entries."""
 
 
+class DetailRow(str):
+    """A contact heading and indivisible field entries, retaining plain-text rendering."""
+
+    def __new__(cls, heading, sections):
+        obj = super().__new__(cls, "\n".join([heading, *sections]))
+        obj.sections = tuple(sections)
+        return obj
+
+
+def detail_pages(number, row, number_width, width, height, prefix):
+    """Keep fields whole where possible, repeating context only when it leaves room."""
+    heading = numbered_lines([(number, row.split("\n", 1)[0])], width=number_width)[0]
+    identity = wrap_lines([heading], width)
+    continued = wrap_lines([heading + " (continued)"], width)
+    if len(continued) + 1 >= height:
+        # Tiny screens cannot fit useful repeated context; never lose original content.
+        lines = prefix + wrap_lines(numbered_lines([(number, row)], width=number_width), width)
+        return [lines[i : i + height] for i in range(0, len(lines), height)]
+    pages = []
+    current = prefix + identity
+    for section in row.sections:
+        raw = numbered_lines([(number, "heading\n" + section)], width=number_width)[1:]
+        block = wrap_lines(raw, width)
+        if len(current) + len(block) > height and len(block) <= height - len(continued):
+            if len(current) > len(prefix) + len(identity) or pages:
+                pages.append(current)
+                current = continued.copy()
+        while block:
+            room = height - len(current)
+            if room <= 0:
+                pages.append(current)
+                current = continued.copy()
+                room = height - len(current)
+            current.extend(block[:room])
+            block = block[room:]
+            if block:
+                pages.append(current)
+                label = section.lstrip().split(":", 1)[0]
+                field_context = wrap_lines(
+                    [" " * (number_width + 4) + label + " (continued):"], width
+                )
+                current = continued.copy()
+                if len(current) + len(field_context) < height:
+                    current.extend(field_context)
+    if current:
+        pages.append(current)
+    return pages
+
+
 def numbered_lines(rows, *, width=None):
     if width is None:
         width = max((len(str(number)) for number, _ in rows), default=1)
@@ -108,6 +157,14 @@ def list_pages(views, width, height, *, context=None, separate_context=False):
         for number, text in rows:
             raw = numbered_lines([(number, text)], width=number_width)
             block = wrap_lines(raw, width)
+            if isinstance(text, DetailRow) and len(current) + len(block) > height:
+                if current != header:
+                    flush()
+                prefix, current = current, []
+                rendered = detail_pages(number, text, number_width, width, height, prefix)
+                pages.extend(rendered[:-1])
+                current = rendered[-1]
+                continue
             if len(block) <= height:
                 if len(current) + len(block) > height:
                     flush()
@@ -223,8 +280,6 @@ class ListViews:
         remaining = max(0, len(rows) - PREVIEW_ITEMS)
         if remaining:
             emit(f"  … {remaining} more {unit[remaining != 1]}", primary=False)
-        elif any(len(text.splitlines()) > 8 for _, text in rows):
-            emit("  … additional details hidden", primary=False)
 
     def restore_selection(self, heading, rows, unit):
         """Restore the complete choices after a subset confirmation returns to selection."""

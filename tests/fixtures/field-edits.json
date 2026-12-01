@@ -1,12 +1,64 @@
 {
   "add": {
-    "names": [{"givenName": "Synthetic", "familyName": "Example"}],
-    "organizations": [{"name": "Example Company", "title": "Tester"}],
-    "addresses": [{"city": "Example City", "countryCode": "US", "type": "work"}],
-    "urls": [{"value": "https://example.com/profile", "type": "work"}],
-    "biographies": [{"value": "Synthetic notes\nSecond line", "contentType": "TEXT_PLAIN"}],
-    "birthdays": [{"date": {"month": 2, "day": 3}}],
-    "events": [{"date": {"year": 2020, "month": 4, "day": 5}, "type": "anniversary"}],
-    "nicknames": [{"value": "Synthetic nickname"}]
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "Example"
+      }
+    ],
+    "organizations": [
+      {
+        "name": "Example Company",
+        "title": "Tester"
+      }
+    ],
+    "addresses": [
+      {
+        "city": "Example City",
+        "countryCode": "US",
+        "type": "work"
+      }
+    ],
+    "urls": [
+      {
+        "value": "https://example.com/profile",
+        "type": "work"
+      }
+    ],
+    "biographies": [
+      {
+        "value": "Synthetic notes\nSecond line",
+        "contentType": "TEXT_PLAIN"
+      }
+    ],
+    "birthdays": [
+      {
+        "date": {
+          "month": 2,
+          "day": 3
+        }
+      }
+    ],
+    "events": [
+      {
+        "date": {
+          "year": 2020,
+          "month": 4,
+          "day": 5
+        },
+        "type": "anniversary"
+      }
+    ],
+    "nicknames": [
+      {
+        "value": "Synthetic nickname"
+      }
+    ],
+    "userDefined": [
+      {
+        "key": "Source",
+        "value": "Synthetic fixture"
+      }
+    ]
   }
 }

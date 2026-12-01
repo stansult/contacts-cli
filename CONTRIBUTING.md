@@ -52,7 +52,9 @@ synchronized with the implementation.
   Share complete labeled blocks, retain per-entry differences and original selection numbers,
   and bind decisions to the exact reviewed conflict. Use the merge identity rules to establish
   independence within one field; unknown, overlapping, or ambiguous targets remain individual.
-  Generic edit JSON is distinct from creation input and CSV imports.
+  `field_values.py` keeps generic custom-pair addition separate from import-only marker rules,
+  while reusing the specialized custom-field matching helpers. Generic edit JSON is distinct
+  from creation input and CSV imports.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
@@ -211,6 +213,19 @@ publication. Obtain explicit authorization for those actions when working as an 
 browser assistance, use only the user-designated browser instance.
 
 ## Bugs and delivery
+
+### GitHub issue access
+
+For authorized issue creation and edits in this repository, use the authenticated GitHub CLI
+(`gh`) directly. The connected GitHub integration can read issues but has rejected issue edits
+with HTTP 403, `Resource not accessible by integration`; CLI edits have succeeded. Do not retry
+the connector or repeat that explanation on each task. Reassess only if permissions change or
+the CLI fails. Read-only connector access remains usable.
+
+Use `--body-file` for multiline issue text and read the saved issue back to verify it. This access
+convention does not authorize external changes by itself; obtain the user's authorization as usual.
+
+### Tracking and verification
 
 Use [GitHub Issues](https://github.com/stansult/contacts-cli/issues) as the bug tracker. Record expected versus observed behavior, synthetic
 reproduction steps, affected version or commit, user-impact severity, and relevant test evidence.

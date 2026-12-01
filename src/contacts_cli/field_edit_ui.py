@@ -8,7 +8,7 @@ from .contact_inputs import SINGLETONS
 from .contact_merge import entry_key
 from .contact_resolution import describe_contact
 from .core import _stable
-from .merge_conflicts import merge_values
+from .field_values import merge_values
 from .output import emit, emit_grouped_list
 from .timing import read_input
 
@@ -120,6 +120,8 @@ def proposal_groups(choices, people, bodies, *, remove):
     for number, choice in choices.items():
         if remove:
             text = edit_text(EntryEdit("removal", choice.field, old=choice.entry))
+            if choice.case_differs:
+                text += " (case differs)"
             kinds.add("removal")
         else:
             details = []
@@ -148,6 +150,32 @@ def proposal_groups(choices, people, bodies, *, remove):
     )
     if conflicts:
         emit("You’ll resolve differences for selected entries before saving.", primary=False)
+
+
+def custom_addition_context(choices, people, bodies):
+    """Show saved case variants as unnumbered context, never as removal requests."""
+    from .custom_fields import addition_changes
+
+    grouped = {}
+    for choice in choices.values():
+        if choice.field == "userDefined":
+            grouped.setdefault(choice.contact, []).append(
+                (choice.entry["key"], choice.entry["value"])
+            )
+    groups = []
+    for number, pairs in grouped.items():
+        _, similar = addition_changes(bodies[number].get("userDefined", []), pairs)
+        unique = list(dict.fromkeys((entry["key"], entry["value"]) for entry in similar))
+        if unique:
+            groups.append(
+                (
+                    describe_contact(people[number]),
+                    [(None, f"{key} — {value}") for key, value in unique],
+                )
+            )
+    if groups:
+        emit("", primary=False)
+        emit_grouped_list("Similar saved custom fields (case differs; kept)", groups)
 
 
 def plural(count, one, many=None):

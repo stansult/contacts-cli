@@ -39,8 +39,9 @@ def fixture(marker):
     }
 
 
-def run_probe(api, perform, marker):
+def run_probe(api, perform, marker, *, custom_fields=False):
     """Use only the resource returned by creation; cleanup even after a known-ID failure."""
+    fields = (*FIELDS, "userDefined") if custom_fields else FIELDS
     people = api.people.people()
     resource = None
 
@@ -64,6 +65,12 @@ def run_probe(api, perform, marker):
         saved = read("read-created")
         replacement = fixture(marker)
         replacement.pop("emailAddresses")
+        if custom_fields:
+            replacement["userDefined"] = [
+                {"key": "Status", "value": "Active"},
+                {"key": "status", "value": "active"},
+                {"key": "Created", "value": "Ordinary user data"},
+            ]
         replacement["names"] = [{"unstructuredName": f"Field Probe Updated {marker}"}]
         replacement["biographies"][0]["value"] = "Updated synthetic notes"
         replacement["urls"].append({"value": "https://example.com/second"})
@@ -76,7 +83,7 @@ def run_probe(api, perform, marker):
             "replace-fields",
             people.updateContact(
                 resourceName=resource,
-                updatePersonFields=",".join(FIELDS),
+                updatePersonFields=",".join(fields),
                 personFields=READ_FIELDS,
                 sources=["READ_SOURCE_TYPE_CONTACT"],
                 body=body,
@@ -92,20 +99,20 @@ def run_probe(api, perform, marker):
         body = {
             "resourceName": resource,
             "metadata": {"sources": [deepcopy(contact_source(saved))]},
-            **dict.fromkeys(FIELDS, []),
+            **dict.fromkeys(fields, []),
         }
         perform(
             "clear-fields",
             people.updateContact(
                 resourceName=resource,
-                updatePersonFields=",".join(FIELDS),
+                updatePersonFields=",".join(fields),
                 personFields=READ_FIELDS,
                 sources=["READ_SOURCE_TYPE_CONTACT"],
                 body=body,
             ),
         )
         saved = read("read-cleared")
-        remaining = [field for field in FIELDS if saved.get(field)]
+        remaining = [field for field in fields if saved.get(field)]
         if remaining:
             raise AssertionError(f"Fields not cleared: {remaining}")
         if [v.get("value") for v in saved.get("emailAddresses", [])] != [
@@ -124,14 +131,20 @@ def main(argv=None):
         action="store_true",
         help="Authorize creation, edits, and cleanup of one synthetic contact",
     )
+    parser.add_argument(
+        "--custom-fields",
+        action="store_true",
+        help="Also validate custom fields in the mixed update and clear requests",
+    )
     parser.add_argument("--token", type=Path, default=default_token_path())
     parser.add_argument(
         "--log", type=Path, default=Path(".contacts-cli/logs/field-edit-probe.jsonl")
     )
     args = parser.parse_args(argv)
     if not args.apply:
+        fields = "nine fields, including custom fields" if args.custom_fields else "eight fields"
         print(
-            "Preview only: create one synthetic contact; replace and clear eight fields; read back; delete it."
+            f"Preview only: create one synthetic contact; replace and clear {fields}; read back; delete it."
         )
         print(
             "No existing contacts are read or changed. Each request has a 15-second deadline and no retries."
@@ -177,7 +190,7 @@ def main(argv=None):
                         flush=True,
                     )
 
-            run_probe(api, perform, marker)
+            run_probe(api, perform, marker, custom_fields=args.custom_fields)
         print(f"Probe passed; synthetic contact deleted. Evidence: {args.log}")
         return 0
     finally:

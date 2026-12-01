@@ -5,7 +5,7 @@ from copy import deepcopy
 from .contact_create import FIELD_NAMES
 from .contact_inputs import SINGLETONS
 from .contact_resolution import describe_contact
-from .merge_conflicts import merge_values
+from .field_values import merge_values
 from .shared_changes import SharedChange
 
 
@@ -126,7 +126,11 @@ def proposal_items(choices, people, bodies, *, remove):
             items.append(conflict_item(number, choice.contact, person, details[0], extra=extra))
             kinds.add("conflict")
         elif len(edits) == 1:
-            items.append(edit_item(number, choice.contact, person, edits[0]))
+            item = edit_item(number, choice.contact, person, edits[0])
+            if choice.case_differs:
+                item.category += ("case differs",)
+                item.heading += " (case differs)"
+            items.append(item)
             kinds.add(edits[0].kind)
         else:
             items.append(

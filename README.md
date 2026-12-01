@@ -49,12 +49,21 @@ Later commands reuse the saved authorization. Local file validation needs no Goo
 ./contacts-cli list-contact --search 'Jane'
 ./contacts-cli list-contact --name Jane --company Example --filter-label Recruiter
 ./contacts-cli list-contact --phone '2025550142'
+./contacts-cli list-contact --search 'Jane' --all-fields
+./contacts-cli list-contact --contact c123456789 --all-fields
+./contacts-cli list-contact --contact-file contacts.txt --all-fields
 ```
 
 Names and companies match partially; phones match a suffix. Add `--exact` for complete matching.
 Emails match completely, ignoring case. Filters combine with AND. Generic `--search` uses company
 names for company-only contacts; `--company` also finds named people by employer.
 See [matching rules](docs/command-reference.md#list-contact).
+
+Use `--all-fields` to inspect websites, custom fields, addresses, Notes, dates, contact labels,
+and other supported saved details. Empty fields and technical metadata are omitted; duplicate
+entries stay visible. The default remains a compact identity, email, and phone listing.
+Use repeatable `--contact` and/or `--contact-file` for complete identifiers instead of search
+filters. Ambiguous identifiers offer a choice; overlapping inputs are listed once.
 
 For commands acting on contacts, choose one of these input styles:
 
@@ -163,8 +172,9 @@ use `format-phone` separately to standardize it. Exact removal includes the exte
 ./contacts-cli remove-field --contact 'Jane Doe' --clear biographies
 ```
 
-Use partial Person JSON for names, companies, addresses, websites, Notes, birthdays, events, and
-nicknames. Review additions or conflicts, select individual removals, and confirm once.
+Use partial Person JSON for names, companies, addresses, websites, Notes, birthdays, events,
+nicknames, and custom key/value fields. Review additions or conflicts, select individual removals,
+and confirm once.
 See [generic field editing](docs/field-editing.md) for file examples and clearing rules.
 
 ## Review and saving

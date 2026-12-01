@@ -19,14 +19,19 @@ contact. They do not create contacts. Silent plural aliases `add-fields` and `re
 | `birthdays` | Birthday | One entry; fill missing date components when valid, or review replacement |
 | `events` | Event | Skip information already present; append other distinct entries |
 | `nicknames` | Nickname | Match the exact value; review differing type if supplied |
+| `userDefined` | Custom field | Exact key/value pairs; skip existing pairs, append different pairs |
 
-Email, phone, and custom-field JSON adapters are not supported in this first stage. Continue using
-`add-email`/`remove-email`, `add-phone`/`remove-phone`, and
-`add-custom-field`/`remove-custom-field` for those fields. Contact labels remain separate label
-commands; photos are outside this feature's scope. Do not infer that every field the API exposes
+Email and phone JSON adapters are not supported yet. Continue using
+`add-email`/`remove-email` and `add-phone`/`remove-phone` for those fields.
+Custom fields support JSON edits as well as the specialized custom-field commands. Contact labels
+remain separate label commands; photos are outside this feature's scope. Do not infer that every field the API exposes
 is editable through these commands.
 
 ## Choose contacts
+
+To inspect saved fields without an edit preview, use
+`list-contact --search 'Jane Example' --all-fields`. It includes custom fields, websites, and
+contact labels; identical stored entries are shown separately.
 
 ```sh
 ./contacts-cli add-field --contact 'Jane Example' --file additions.json
@@ -69,6 +74,7 @@ BOM is accepted. A top-level array of different contact edits is not supported.
 - Address and event similarity is not guessed: entries that do not already contain the supplied
   information are appended. Adding a changed street address is not an implicit replacement.
 - Company name matching ignores case and extra whitespace. Other supplied text remains significant.
+  Custom-field key/value addition identity is exact and case-sensitive.
   URL standard type aliases and the generic nickname type follow existing import normalization.
   The [organization type limitation](contact-input.md#companies) still applies.
 
@@ -96,14 +102,50 @@ not only the year supplied in its selector. Selectable previews show the stored 
 - Nested selectors may be partial: a date containing only a year selects events with that year.
   Supplied dates still require valid component types and ranges; impossible month/day combinations
   are rejected. Creation-only required properties need not be present in a removal selector.
-- A company `name` uses normalized comparison. Other properties use exact matching. A full-name
-  selector can match Google's full-name representation or equivalent parsed components.
+- A company `name` uses normalized comparison. Except for custom fields, other properties use
+  exact matching. A full-name selector can match Google's full-name representation or equivalent
+  parsed components.
+  Custom-field key/value selectors ignore case; case-different matches are marked in the preview.
 - No wildcard or substring interpretation applies to field selectors. Contact lookup filters keep
   their normal search behavior.
 - Overlapping selectors offer a stored occurrence only once. Identical stored duplicates remain
   separate selectable entries, so one can be removed while another is kept.
 - No matches means no write. Removal does not require the remaining contact to meet new-contact
   identity requirements.
+
+## Custom-field JSON
+
+Addition requires both a nonblank string `key` and `value`:
+
+```json
+{"userDefined": [{"key": "Status", "value": "Active"}]}
+```
+
+Exact existing pairs are skipped, and identical incoming pairs are offered once. A different
+value under the same key is a separate addition, not a replacement conflict. Case variants are
+also separate additions. Similar saved pairs appear as unnumbered context and remain unchanged.
+Existing duplicate occurrences are preserved; addition never consolidates them. All keys,
+including `Created`, are ordinary user data in these edits. Text is preserved as supplied.
+
+Removal selectors can contain `key`, `value`, or both:
+
+```json
+{"userDefined": [{"key": "Status", "value": "Active"}]}
+```
+
+Omit `value` to offer all values for that key, or omit `key` to offer that value under any key.
+Supplied properties use case-insensitive AND matching; separate selectors use OR. There are no
+wildcards. A stored entry appears once even if several selectors match it. Matches that differ
+only by case are marked `(case differs)`; an exact match to any selector takes precedence.
+
+Every stored occurrence has its own selection number, even when pairs are identical. This is the
+generic removal contract; `remove-custom-field` continues to group identical pairs together.
+`--clear userDefined` offers all custom fields and still allows partial selection. Do not combine
+it with `userDefined` selectors in the same request. Blank text and empty arrays never mean clear.
+
+Custom fields can be combined with other supported fields in the same file. Review and saving
+still use one final confirmation and one guarded update per changed contact. Custom pair additions
+do not introduce replacement prompts; conflicts in other fields retain their normal review.
 
 ## Clear a field explicitly
 
@@ -204,6 +246,6 @@ completed changes are not rolled back. Exit codes and concise summaries follow t
 ## Scope and related work
 
 This implements the first field group in [issue #6](https://github.com/stansult/contacts-cli/issues/6).
-Email, phone, and custom-field adapters remain a later stage. Google Contacts CSV import is tracked
-separately in [issue #11](https://github.com/stansult/contacts-cli/issues/11). These edit files are
+Custom-field JSON support is implemented; email and phone adapters remain a later stage.
+Google Contacts CSV import is tracked separately in [issue #11](https://github.com/stansult/contacts-cli/issues/11). These edit files are
 People JSON instructions, not Google Contacts CSV or vCard import/export files.

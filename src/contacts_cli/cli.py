@@ -132,12 +132,29 @@ def parser() -> argparse.ArgumentParser:
     contact_listing = commands.add_parser(
         "list-contact",
         help="Find saved contacts by identity, company, or label",
-        description="List every matching contact without selection or changes.\n"
+        description="List saved contacts without changes.\n"
+        "Use repeatable --contact and/or --contact-file, or search filters; do not mix modes.\n"
+        "Ambiguous identifiers offer selection; search filters list every match.\n"
         "Names contain the search text; phones end with the supplied digits.\n"
         "Use --exact for a complete name or phone number, and complete company.\n"
         "Filters combine with AND. --search combines only with --company and --filter-label.",
     )
     add_contact_filters(contact_listing, label_alias=True)
+    contact_listing.add_argument(
+        "--contact",
+        action="append",
+        help="Contact ID, URL, complete name/company identity, email, or phone (repeatable)",
+    )
+    contact_listing.add_argument(
+        "--contact-file",
+        type=Path,
+        help="UTF-8 identifiers, one per line; combines with --contact",
+    )
+    contact_listing.add_argument(
+        "--all-fields",
+        action="store_true",
+        help="Read all supported saved fields and labels for matches; omit technical metadata",
+    )
     creation = commands.add_parser(
         "add-contact",
         help="Preview or create new contacts",
@@ -603,13 +620,14 @@ def parser() -> argparse.ArgumentParser:
             f"{action}-field",
             help=f"{action.title()} supported contact fields using JSON",
             description=(
-                "Edit names, companies, addresses, websites, Notes, birthdays, events, and nicknames.\n"
+                "Edit names, companies, addresses, websites, Notes, dates, nicknames, and custom fields.\n"
                 "Use one partial Person JSON object for all selected contacts.\n"
                 "Select entries, review independent changes in groups, then confirm.\n"
                 "Ambiguous matches require choosing one saved entry; other entries stay unchanged."
                 if action == "add"
                 else "Remove complete stored entries matching supplied JSON properties.\n"
                 "Selectors may omit properties; --clear offers every entry in a field.\n"
+                "Custom key/value selectors ignore case; each stored occurrence stays selectable.\n"
                 "Select removals across contacts, then confirm once."
             ),
         )
@@ -1177,20 +1195,19 @@ def run_command(args):
             )
             return 0
         if args.command == "list-contact":
-            from .contact_resolution import contact_filters
+            from .contact_resolution import prepare_batch_targets
 
-            filters = contact_filters(
-                label=args.filter_label,
-                **{
-                    key: getattr(args, key)
-                    for key in ("search", "name", "email", "phone", "company", "exact")
-                },
-            )
+            prepare_batch_targets(args)
             api = connect_with_authorization(args.token, args.auth_timeout)
             if api is None:
                 return 1
             api.write_started = False
-            return run_list_contacts(api, filters)
+            return run_list_contacts(
+                api,
+                getattr(args, "contact_filters", None),
+                all_fields=args.all_fields,
+                identifiers=args.contact_identifiers,
+            )
         if args.command == "add-contact":
             contacts = load_contact_inputs(
                 name=args.name,
