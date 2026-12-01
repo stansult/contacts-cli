@@ -96,7 +96,7 @@ def run_remove_contacts(args, api, single):
             ("Not found by contact", absent, ("contact", "contacts")),
             (
                 "No duplicate email entries" if args.duplicates else "No matching email entries",
-                [text for _, text in unchanged],
+                [text for number, text in unchanged if not plans[number].absent],
                 ("contact", "contacts"),
             ),
         ):

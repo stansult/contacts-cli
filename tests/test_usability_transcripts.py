@@ -11,10 +11,15 @@ from pathlib import Path
 import pytest
 
 from contacts_cli import cli, output, progress
+from scripts.review_transcripts import CATALOGS
 
-from .transcript_capture import Answers, TranscriptStream, save_capture
+from .transcript_capture import Answers, TranscriptStream, save_capture, screen_text
 
-SCENARIOS = json.loads((Path(__file__).parent / "fixtures/usability-scenarios.json").read_text())
+SCENARIOS = [
+    case
+    for catalog in CATALOGS
+    for case in json.loads((Path(__file__).parent / "fixtures" / catalog).read_text())
+]
 CASES = [
     pytest.param(case, geometry, id=f"{case['id']}-{geometry[0]}x{geometry[1]}")
     for case in SCENARIOS
@@ -42,18 +47,31 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
             "nicknames",
         ):
             person.pop(field, None)
-        person["names"] = [{"givenName": "Review", "familyName": f"Person {i + 1:02}"}]
+        person["names"] = [
+            {
+                "givenName": "Review",
+                "familyName": f"Person {i + 1:02}",
+                "displayName": f"Review Person {i + 1:02}",
+            }
+        ]
         person.update(deepcopy(case["saved"]))
+        person.update(deepcopy(case.get("saved_overrides", {}).get(str(i + 1), {})))
         server.created[person["resourceName"]] = person
         people.append(person)
     original = deepcopy(people)
     server.reject_write = case.get("reject_write", False)
+    server.reject_write_resources = {
+        people[number - 1]["resourceName"] for number in case.get("reject_contacts", [])
+    }
     targets = tmp_path / "targets.txt"
     targets.write_text("\n".join(p["resourceName"] for p in people))
     input_file = tmp_path / "input.json"
-    input_file.write_text(json.dumps(case["edits"], indent=2))
+    input_file.write_text(json.dumps(case.get("edits", {}), indent=2))
     args = [case.get("command", "add-field"), "--contact-file", str(targets)]
-    args += ["--clear", case["clear"]] if "clear" in case else ["--file", str(input_file)]
+    if "args" in case:
+        args += case["args"]
+    else:
+        args += ["--clear", case["clear"]] if "clear" in case else ["--file", str(input_file)]
     stream = TranscriptStream()
     answers = Answers(stream, case["answers"])
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
@@ -81,7 +99,7 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
         "description": case["description"],
         "geometry": geometry,
         "command": command,
-        "input": case["edits"],
+        "input": case.get("edits", case.get("args")),
         "before": original,
         "expected": case["expected"],
         "status": "failed",
@@ -92,6 +110,13 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
         answers.assert_finished()
         assert result == case["expected"].get("exit", 0)
         assert server.writes == case["expected"]["writes"]
+        text = screen_text(stream.getvalue())
+        for phrase in case["expected"].get("contains", []):
+            assert phrase in text
+        for phrase, count in case["expected"].get("occurrences", {}).items():
+            assert text.count(phrase) == count, (phrase, text.count(phrase), count)
+        for phrase in case["expected"].get("absent", []):
+            assert phrase not in text
         for number, (before, after) in enumerate(zip(original, people, strict=True), 1):
             expected = deepcopy(before)
             expected.update(deepcopy(case["expected"].get("fields", {})))
@@ -102,6 +127,15 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
                 return {k: v for k, v in p.items() if k not in {"etag", "metadata"}}
 
             assert clean(after) == clean(expected)
+        if case.get("rerun"):
+            before_rerun = deepcopy(people)
+            writes = server.writes
+            stream.write("\n# Repeat the successful command\n" + command + "\n")
+            assert cli.main(args) == 0
+            answers.assert_finished()
+            assert server.writes == writes
+            assert people == before_rerun
+            metadata["rerun"] = "unchanged; no writes or prompts"
         metadata["status"] = "passed"
     finally:
         metadata.update(after=deepcopy(people), writes=server.writes, answers=answers.used)

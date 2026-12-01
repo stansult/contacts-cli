@@ -160,6 +160,8 @@ def run_add_phones(args, api):
                 choices[n].conflict and len(choices[n].indexes) > 1 for n in selected
             ),
         )
+        if not can_reselect and any(choices[n].conflict for n in selected):
+            emit("", primary=False)
         approved = []
         kept_conflicts = 0
         try:

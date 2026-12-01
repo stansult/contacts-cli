@@ -237,23 +237,37 @@ def run_format_contacts(args, api, confirm):
         else:
             verified += 1
             entries_verified += len(set(chosen) & plan["changes"].keys())
-    if verified:
-        emit(
-            f"Formatted and verified {entries_verified} phone "
-            f"{'entry' if entries_verified == 1 else 'entries'}."
-        )
-    emit(
-        f"Contacts: verified: {verified}; failed: {failed}; unverified: {unverified}; "
-        f"unattempted: {len(targets) - attempted}."
-    )
-    emit(
-        f"No changes needed: {len(unchanged)}; "
-        f"not selected: {len(selectable_contacts) - len(targets)}; not found: {len(missing)}.",
-        primary=False,
-    )
-    if status:
-        emit(
-            "Completed changes remain saved. Review failed or unverified contacts before retrying.",
-            primary=False,
-        )
+    with preview_block():
+        if verified:
+            emit(
+                f"Formatted and verified {entries_verified} phone "
+                f"{'entry' if entries_verified == 1 else 'entries'} on "
+                f"{verified} {'contact' if verified == 1 else 'contacts'}."
+            )
+        issues = [
+            f"{n} {label}"
+            for n, label in (
+                (failed, "failed"),
+                (unverified, "unverified"),
+                (len(targets) - attempted, "not attempted"),
+            )
+            if n
+        ]
+        if issues:
+            emit("Contacts needing attention: " + "; ".join(issues) + ".")
+        if unchanged:
+            emit(
+                f"Left {len(unchanged)} {'contact' if len(unchanged) == 1 else 'contacts'} unchanged."
+            )
+        unselected = len(selectable_contacts) - len(targets)
+        if unselected:
+            emit(f"Skipped {unselected} unselected {'contact' if unselected == 1 else 'contacts'}.")
+        if missing:
+            emit(
+                f"Skipped {len(missing)} missing {'contact' if len(missing) == 1 else 'contacts'}."
+            )
+        if status:
+            emit(
+                "Completed changes remain saved. Review failed or unverified contacts before retrying."
+            )
     return status

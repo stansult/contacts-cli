@@ -15,11 +15,15 @@ Each run creates a new folder under `.contacts-cli/transcripts/` and prints its 
 Folder timestamps are UTC. Existing collections are preserved. The whole directory is ignored by
 Git and excluded from distribution archives; never force-add it.
 
-The first collection covers generic field editing: single and batch additions, unchanged inputs,
-label replacements, Keep both, subset decisions, reselection, ambiguous saved entries, invalid
-input, cancellation, EOF, removals, write rejection, singleton replacement, mixed fields, and long
-lists at explicitly selected wide and narrow terminal sizes. It is not yet a catalog of every CLI
-command. Add representative cases as other command families receive usability work.
+The collection covers generic field editing and email/phone commands. It is not yet a catalog of
+every CLI command. Add representative cases as other command families receive usability work.
+
+| Command family | Representative interactions |
+| --- | --- |
+| Generic fields | Add/remove, unchanged inputs, label replacements, Keep both, subset decisions, reselection, ambiguous saved entries, invalid input, cancellation/EOF, write rejection, singleton replacement, mixed fields, long lists |
+| Email and phone edits | Single/batch additions and removals, mixed existing/missing entries, equivalent inputs, successful-command reruns, Keep/Replace, accept/keep remaining conflicts, reselection, cancellation, primary-preserving duplicate consolidation, duplicate removal, partial rejection |
+| Email and phone listings | Duplicate references, empty contacts, compact/full/page views, explicit wide and narrow terminal sizes |
+| Phone-specific cases | Distinct extensions, equivalent extension spellings, wildcard extension removal, international formatting with unsupported local numbers, formatting partial failure |
 
 | Artifact | Purpose |
 | --- | --- |
@@ -45,14 +49,18 @@ sockets. No live account, credentials, browser, or contact changes are involved.
 Answers are explicit. Unexpected prompts, unused answers, and an unexpected end to paging fail the
 scenario. A page-navigation instruction traverses the actual generated pages and records the real
 `p`, `n`, and Enter answers. It does not choose mutation decisions. Field inputs and intentional
-scenario combinations live in `tests/fixtures/usability-scenarios.json`; the runner lives in
+scenario combinations live in `tests/fixtures/usability-scenarios.json` and
+`tests/fixtures/usability-email-phone.json`; the runner lives in
 `tests/test_usability_transcripts.py`. Normal `make check` runs their assertions without exporting
 permanent artifacts. `tests/transcript_capture.py` is reusable capture infrastructure.
 
 Capture contracts are tested independently in `tests/test_transcript_capture.py`: answer echo,
 missing/extra responses, EOF, pager boundaries, carriage-return handling, artifact contents, and
 failure status. Existing fixture-contract tests establish fake transport replacement and etag
-semantics independently of the CLI scenarios.
+semantics independently of the CLI scenarios. Contact-specific write rejection is checked directly
+against the fake transport before relying on it for partial-success scenarios. Per-contact starting
+overrides model mixed states; optional reruns assert no extra prompts, writes, or data changes.
+Synthetic saved names include display names so single-contact output reflects normal API responses.
 
 ### Limits
 

@@ -49,7 +49,7 @@ def test_batch_selection(apply, answers, changed, api, server, monkeypatch, caps
     out = capsys.readouterr().out
     assert "Jane Example" in out and "Other Example" in out
     if changed:
-        assert f"verified: {len(changed)}" in out
+        assert f"on {len(changed)} {'contact' if len(changed) == 1 else 'contacts'}." in out
 
 
 def test_combined_file_deduplicates_and_scans_once(api, server, monkeypatch, tmp_path):
@@ -135,7 +135,7 @@ def test_saving_failure_policy(failure, status, attempts, api, server, monkeypat
     assert cli.main(["format-phone", "--contact", "c123", "--contact", "c456", "--apply"]) == status
     assert len(calls) == attempts
     out = capsys.readouterr().out
-    assert f"unattempted: {2 - attempts}" in out
+    assert ("1 not attempted" in out) == (attempts == 1)
 
 
 def test_invalid_file_before_auth(monkeypatch, tmp_path):
@@ -206,7 +206,8 @@ def test_stale_contact_continues_via_real_guard(api, server, monkeypatch, capsys
     assert cli.main(["format-phone", "--contact", "c123", "--contact", "c456", "--apply"]) == 1
     assert server.writes == baseline + 1
     assert server.person["phoneNumbers"][0]["value"] == "+12025550142"
-    assert "verified: 1; failed: 1" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "on 1 contact." in out and "Contacts needing attention: 1 failed." in out
 
 
 @pytest.mark.parametrize("stage", ["response", "readback", "connection"])
@@ -237,8 +238,8 @@ def test_actual_verification_paths(stage, api, server, monkeypatch, capsys):
     assert cli.main(["format-phone", "--contact", "c123", "--contact", "c456", "--apply"]) == 3
     assert server.writes == baseline + (1 if stage == "connection" else 2)
     out = capsys.readouterr().out
-    assert "unverified: 1" in out
-    assert f"unattempted: {1 if stage == 'connection' else 0}" in out
+    assert "1 unverified" in out
+    assert ("1 not attempted" in out) == (stage == "connection")
 
 
 def test_interrupt_after_write_is_unverified(api, server, monkeypatch, capsys):
@@ -252,7 +253,7 @@ def test_interrupt_after_write_is_unverified(api, server, monkeypatch, capsys):
     monkeypatch.setattr(api, "write", write)
     assert cli.main(["format-phone", "--contact", "c123", "--contact", "c456", "--apply"]) == 130
     assert server.writes == baseline + 1
-    assert "unverified: 1; unattempted: 1" in capsys.readouterr().out
+    assert "1 unverified; 1 not attempted" in capsys.readouterr().out
 
 
 def test_later_failure_preserves_completed_changes(api, server, monkeypatch, capsys):
@@ -268,7 +269,8 @@ def test_later_failure_preserves_completed_changes(api, server, monkeypatch, cap
     assert cli.main(["format-phone", "--contact", "c123", "--contact", "c456", "--apply"]) == 1
     assert server.writes == baseline + 1
     assert server.person["phoneNumbers"][0]["value"] == "+1 202-555-0142"
-    assert "verified: 1; failed: 1" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "on 1 contact." in out and "Contacts needing attention: 1 failed." in out
 
 
 def test_skip_identifier_does_not_exclude_later_id(api, server, monkeypatch):

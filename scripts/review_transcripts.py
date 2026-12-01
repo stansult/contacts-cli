@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CATALOGS = ("usability-scenarios.json", "usability-email-phone.json")
 
 
 def revision():
@@ -85,7 +86,11 @@ def main():
         text=True,
     )
     (folder / "pytest.log").write_text(result.stdout + result.stderr)
-    scenarios = json.loads((ROOT / "tests/fixtures/usability-scenarios.json").read_text())
+    scenarios = [
+        case
+        for catalog in CATALOGS
+        for case in json.loads((ROOT / "tests/fixtures" / catalog).read_text())
+    ]
     expected = sum(len(case.get("geometries", [[100, 25]])) for case in scenarios)
     captured = [json.loads(path.read_text()) for path in folder.glob("*.json")]
     complete = len(captured) == expected and all(row.get("status") == "passed" for row in captured)

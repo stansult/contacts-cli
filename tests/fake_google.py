@@ -41,6 +41,7 @@ class FakeGoogle:
         self.repeat_token = False
         self.concurrent_edit = False
         self.reject_write = False
+        self.reject_write_resources = set()
         self.lose_additions = False
         self.fail_verification = False
 
@@ -286,7 +287,7 @@ class FakeGoogle:
                 return reply({"error": {"message": "Missing contact"}}, 404)
             incoming = data.get("metadata", {}).get("sources", [{}])[0].get("etag")
             current = person["metadata"]["sources"][0]["etag"]
-            if self.reject_write or incoming != current:
+            if self.reject_write or resource in self.reject_write_resources or incoming != current:
                 return reply({"error": {"message": "Synthetic failedPrecondition"}}, 400)
             self.writes += 1
             # Replacement, not append: the fixture exposes destructive request bodies.

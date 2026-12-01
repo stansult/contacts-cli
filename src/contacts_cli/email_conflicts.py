@@ -126,7 +126,7 @@ class EmailConflictReview:
                 self.all_choice = choice == "a"
                 count = self.pending + 1
                 noun = self.kind if count == 1 else self.kind + "s"
-                if not (self.batch and self.all_choice):
+                if not self.batch:
                     emit(
                         f"Selected requested changes for {count} conflicting {noun}."
                         if self.all_choice

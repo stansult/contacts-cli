@@ -95,6 +95,7 @@ def run_remove_phones(args, api, confirm, heading):
             ("Not found", not_found, ("input", "inputs")),
         ):
             if values:
+                emit("", primary=False)
                 emit_list(
                     title,
                     enumerate(values, next_number),

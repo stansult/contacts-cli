@@ -331,7 +331,9 @@ def test_not_found_grouped_and_noop(api, server, monkeypatch, capsys):
     )
     output = capsys.readouterr().out
     assert "Not found by contact: 2 contacts" in output
-    assert "No matching email entries: 2 contacts" in output
+    assert "No matching email entries:" not in output
+    assert "Jane Example" in output and "Other Example" in output
+    assert output.count("*@missing.org") == 2
     assert "Informational only" not in output
     assert server.writes == baseline
 

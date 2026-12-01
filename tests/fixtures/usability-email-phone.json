@@ -1,0 +1,1870 @@
+[
+  {
+    "id": "email-single-add",
+    "description": "email single add.",
+    "command": "add-email",
+    "count": 1,
+    "saved": {
+      "emailAddresses": []
+    },
+    "args": [
+      "--add",
+      "new@example.com - test"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "new@example.com",
+            "type": "test"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "rerun": true
+  },
+  {
+    "id": "email-batch-subset",
+    "description": "email batch subset.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": []
+    },
+    "args": [
+      "--add",
+      "new@example.com - test"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "new@example.com",
+              "type": "test"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-mixed-existing",
+    "description": "email mixed existing.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - work"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "work"
+          }
+        ]
+      },
+      "overrides": {
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "SHARED@example.com",
+              "type": "work"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "saved_overrides": {
+      "2": {
+        "emailAddresses": []
+      }
+    }
+  },
+  {
+    "id": "email-equivalent-noop",
+    "description": "email equivalent noop.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - WORK"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "No email changes needed"
+      ],
+      "absent": [
+        "Choose an option",
+        "Selection:",
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-keep-replace",
+    "description": "email keep replace.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile"
+    ],
+    "answers": [
+      "all",
+      "k",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "shared@example.com",
+              "type": "mobile"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-accept-remaining",
+    "description": "email accept remaining.",
+    "command": "add-email",
+    "count": 3,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "y"
+    ],
+    "expected": {
+      "writes": 3,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "mobile"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-keep-remaining-with-additions",
+    "description": "email keep remaining with additions.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile",
+      "--add",
+      "new@example.com - test"
+    ],
+    "answers": [
+      "all",
+      "s",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "work"
+          },
+          {
+            "value": "new@example.com",
+            "type": "test"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ],
+      "occurrences": {
+        "Kept existing entries for 2 conflicting emails.": 1
+      }
+    }
+  },
+  {
+    "id": "email-cancel-final",
+    "description": "email cancel final.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "Cancelled; no changes made."
+      ],
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-cancel-conflict",
+    "description": "email cancel conflict.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-return-selection",
+    "description": "email return selection.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "n",
+      "2",
+      "k"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ],
+      "occurrences": {
+        "Proposed email changes: 2 changes across 2 contacts": 2
+      }
+    }
+  },
+  {
+    "id": "email-partial-rejection",
+    "description": "email partial rejection.",
+    "command": "add-email",
+    "count": 3,
+    "saved": {
+      "emailAddresses": []
+    },
+    "args": [
+      "--add",
+      "new@example.com - test"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "exit": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "new@example.com",
+            "type": "test"
+          }
+        ]
+      },
+      "overrides": {
+        "2": {
+          "emailAddresses": []
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "reject_contacts": [
+      2
+    ]
+  },
+  {
+    "id": "email-single-duplicates",
+    "description": "email single duplicates.",
+    "command": "remove-email",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        },
+        {
+          "value": "SHARED@example.com",
+          "type": "other"
+        }
+      ]
+    },
+    "args": [
+      "--duplicates"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "work"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-batch-duplicates",
+    "description": "email batch duplicates.",
+    "command": "remove-email",
+    "count": 3,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        },
+        {
+          "value": "SHARED@example.com",
+          "type": "other"
+        }
+      ]
+    },
+    "args": [
+      "--duplicates"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "emailAddresses": [
+            {
+              "value": "shared@example.com",
+              "type": "work"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "saved_overrides": {
+      "3": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "work"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "email-duplicates-noop",
+    "description": "email duplicates noop.",
+    "command": "remove-email",
+    "count": 12,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--duplicates"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "No duplicate email entries found across 12 contacts"
+      ],
+      "absent": [
+        "View full",
+        "Selection:",
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-single-remove",
+    "description": "email single remove.",
+    "command": "remove-email",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "SHARED@example.com"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "emailAddresses": []
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-batch-remove",
+    "description": "email batch remove.",
+    "command": "remove-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "*"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "emailAddresses": []
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-missing-remove",
+    "description": "email missing remove.",
+    "command": "remove-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "new@example.com"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'",
+        "No matching email entries:"
+      ],
+      "contains": [
+        "Not found by contact: 2 contacts",
+        "new@example.com"
+      ]
+    }
+  },
+  {
+    "id": "email-single-conflict",
+    "description": "email single conflict.",
+    "command": "add-email",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "SHARED@example.com - mobile"
+    ],
+    "answers": [
+      "r",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "mobile"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-list-duplicates",
+    "description": "email list duplicates.",
+    "command": "list-email",
+    "count": 1,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        },
+        {
+          "value": "SHARED@example.com",
+          "type": "other"
+        }
+      ]
+    },
+    "args": [],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "duplicate of #1"
+      ],
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "email-list-long",
+    "description": "email list long.",
+    "command": "list-email",
+    "count": 12,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [],
+    "answers": [
+      {
+        "pages": "all"
+      },
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "saved_overrides": {
+      "2": {
+        "emailAddresses": []
+      }
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        48,
+        18
+      ]
+    ]
+  },
+  {
+    "id": "email-add-long",
+    "description": "email add long.",
+    "command": "add-email",
+    "count": 12,
+    "saved": {
+      "emailAddresses": []
+    },
+    "args": [
+      "--add",
+      "new@example.com - test"
+    ],
+    "answers": [
+      "v",
+      "1-3",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ]
+    ]
+  },
+  {
+    "id": "phone-single-add",
+    "description": "phone single add.",
+    "command": "add-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": []
+    },
+    "args": [
+      "--add",
+      "+44 20 7946 0958 - test"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+44 20 7946 0958",
+            "type": "test"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "rerun": true
+  },
+  {
+    "id": "phone-batch-subset",
+    "description": "phone batch subset.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": []
+    },
+    "args": [
+      "--add",
+      "+44 20 7946 0958 - test"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+44 20 7946 0958",
+              "type": "test"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-mixed-existing",
+    "description": "phone mixed existing.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - work"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "work"
+          }
+        ]
+      },
+      "overrides": {
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+12025550142",
+              "type": "work"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "saved_overrides": {
+      "2": {
+        "phoneNumbers": []
+      }
+    }
+  },
+  {
+    "id": "phone-equivalent-noop",
+    "description": "phone equivalent noop.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - WORK"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "No phone changes needed"
+      ],
+      "absent": [
+        "Choose an option",
+        "Selection:",
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-keep-replace",
+    "description": "phone keep replace.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile"
+    ],
+    "answers": [
+      "all",
+      "k",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+1 202-555-0142",
+              "type": "mobile"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-accept-remaining",
+    "description": "phone accept remaining.",
+    "command": "add-phone",
+    "count": 3,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "y"
+    ],
+    "expected": {
+      "writes": 3,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "mobile"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-keep-remaining-with-additions",
+    "description": "phone keep remaining with additions.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile",
+      "--add",
+      "+44 20 7946 0958 - test"
+    ],
+    "answers": [
+      "all",
+      "s",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "work"
+          },
+          {
+            "value": "+44 20 7946 0958",
+            "type": "test"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ],
+      "occurrences": {
+        "Kept existing entries for 2 conflicting phones.": 1
+      }
+    }
+  },
+  {
+    "id": "phone-cancel-final",
+    "description": "phone cancel final.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "Cancelled; no changes made."
+      ],
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-cancel-conflict",
+    "description": "phone cancel conflict.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-return-selection",
+    "description": "phone return selection.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "n",
+      "2",
+      "k"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-partial-rejection",
+    "description": "phone partial rejection.",
+    "command": "add-phone",
+    "count": 3,
+    "saved": {
+      "phoneNumbers": []
+    },
+    "args": [
+      "--add",
+      "+44 20 7946 0958 - test"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "exit": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+44 20 7946 0958",
+            "type": "test"
+          }
+        ]
+      },
+      "overrides": {
+        "2": {
+          "phoneNumbers": []
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "reject_contacts": [
+      2
+    ]
+  },
+  {
+    "id": "phone-single-duplicates",
+    "description": "phone single duplicates.",
+    "command": "remove-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        },
+        {
+          "value": "+12025550142",
+          "type": "other"
+        }
+      ]
+    },
+    "args": [
+      "--duplicates"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "work"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-batch-duplicates",
+    "description": "phone batch duplicates.",
+    "command": "remove-phone",
+    "count": 3,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        },
+        {
+          "value": "+12025550142",
+          "type": "other"
+        }
+      ]
+    },
+    "args": [
+      "--duplicates"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+1 202-555-0142",
+              "type": "work"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ],
+      "contains": [
+        "(c1001)\n\nKept entries:",
+        "(c1001)\n\nNo duplicate phone entries:"
+      ]
+    },
+    "saved_overrides": {
+      "3": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "work"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "phone-duplicates-noop",
+    "description": "phone duplicates noop.",
+    "command": "remove-phone",
+    "count": 12,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--duplicates"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "No duplicate phone entries found across 12 contacts"
+      ],
+      "absent": [
+        "View full",
+        "Selection:",
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-single-remove",
+    "description": "phone single remove.",
+    "command": "remove-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "+12025550142"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": []
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-batch-remove",
+    "description": "phone batch remove.",
+    "command": "remove-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "*"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "phoneNumbers": []
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-missing-remove",
+    "description": "phone missing remove.",
+    "command": "remove-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "+44 20 7946 0958"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-single-conflict",
+    "description": "phone single conflict.",
+    "command": "add-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - mobile"
+    ],
+    "answers": [
+      "r",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "mobile"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ],
+      "contains": [
+        "selected conflicts.\n\n[12:00:00] Contact:"
+      ]
+    }
+  },
+  {
+    "id": "phone-list-duplicates",
+    "description": "phone list duplicates.",
+    "command": "list-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        },
+        {
+          "value": "+12025550142",
+          "type": "other"
+        }
+      ]
+    },
+    "args": [],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "duplicate of #1"
+      ],
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-list-long",
+    "description": "phone list long.",
+    "command": "list-phone",
+    "count": 12,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [],
+    "answers": [
+      {
+        "pages": "all"
+      },
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "saved_overrides": {
+      "2": {
+        "phoneNumbers": []
+      }
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        48,
+        18
+      ]
+    ]
+  },
+  {
+    "id": "phone-add-long",
+    "description": "phone add long.",
+    "command": "add-phone",
+    "count": 12,
+    "saved": {
+      "phoneNumbers": []
+    },
+    "args": [
+      "--add",
+      "+44 20 7946 0958 - test"
+    ],
+    "answers": [
+      "v",
+      "1-3",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ]
+    ]
+  },
+  {
+    "id": "phone-add-extensions",
+    "description": "phone add extensions.",
+    "command": "add-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+1 202-555-0142 ext. 42 - office",
+      "--add",
+      "+1 202-555-0142 ext. 43 - support"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "work"
+          },
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "office"
+          },
+          {
+            "value": "+1 202-555-0142 ext. 43",
+            "type": "support"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-extension-noop",
+    "description": "phone extension noop.",
+    "command": "add-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "office"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 43",
+          "type": "support"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 x42 - office"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-extension-pattern",
+    "description": "phone extension pattern.",
+    "command": "remove-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142",
+          "type": "work"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "office"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 43",
+          "type": "support"
+        }
+      ]
+    },
+    "args": [
+      "--remove",
+      "+12025550142 ext. 4*"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142",
+            "type": "work"
+          },
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "office"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'"
+      ]
+    }
+  },
+  {
+    "id": "phone-format-mixed",
+    "description": "phone format mixed.",
+    "command": "format-phone",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142"
+        },
+        {
+          "value": "+442079460958 x07"
+        },
+        {
+          "value": "202-555-0142"
+        }
+      ]
+    },
+    "args": [],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142"
+          },
+          {
+            "value": "+44 20 7946 0958 ext. 07"
+          },
+          {
+            "value": "202-555-0142"
+          }
+        ]
+      },
+      "absent": [
+        "Contact: 'Unnamed'",
+        "failed: 0",
+        "No changes needed: 0",
+        "Contacts: verified:"
+      ],
+      "contains": [
+        "Formatted and verified 2 phone entries on 1 contact."
+      ]
+    }
+  },
+  {
+    "id": "email-consolidate-primary",
+    "description": "Consolidate duplicates into the primary entry, with the requested label.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "old"
+        },
+        {
+          "value": "shared@example.com",
+          "type": "work",
+          "metadata": {
+            "sourcePrimary": true
+          }
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "shared@example.com - revised"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "emailAddresses": [
+          {
+            "value": "shared@example.com",
+            "type": "revised",
+            "metadata": {
+              "sourcePrimary": true
+            }
+          }
+        ]
+      },
+      "contains": [
+        "combine duplicates"
+      ]
+    }
+  },
+  {
+    "id": "email-keep-all-only",
+    "description": "Keep all conflicts without additions; finish without final approval.",
+    "command": "add-email",
+    "count": 2,
+    "saved": {
+      "emailAddresses": [
+        {
+          "value": "shared@example.com",
+          "type": "old"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "shared@example.com - revised"
+    ],
+    "answers": [
+      "all",
+      "s"
+    ],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "No email changes selected; no changes made."
+      ]
+    }
+  },
+  {
+    "id": "phone-consolidate-primary",
+    "description": "Consolidate duplicates into the primary entry, with the requested label.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "old"
+        },
+        {
+          "value": "+12025550142",
+          "type": "work",
+          "metadata": {
+            "sourcePrimary": true
+          }
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - revised"
+    ],
+    "answers": [
+      "all",
+      "a",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+12025550142",
+            "type": "revised",
+            "metadata": {
+              "sourcePrimary": true
+            }
+          }
+        ]
+      },
+      "contains": [
+        "combine duplicates"
+      ]
+    }
+  },
+  {
+    "id": "phone-keep-all-only",
+    "description": "Keep all conflicts without additions; finish without final approval.",
+    "command": "add-phone",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142",
+          "type": "old"
+        }
+      ]
+    },
+    "args": [
+      "--add",
+      "+12025550142 - revised"
+    ],
+    "answers": [
+      "all",
+      "s"
+    ],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "No phone changes selected; no changes made."
+      ]
+    }
+  },
+  {
+    "id": "phone-format-partial-rejection",
+    "description": "Format contacts before and after a rejected contact, with a concise failure summary.",
+    "command": "format-phone",
+    "count": 3,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142"
+        }
+      ]
+    },
+    "args": [],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "reject_contacts": [
+      2
+    ],
+    "expected": {
+      "writes": 2,
+      "exit": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142"
+          }
+        ]
+      },
+      "overrides": {
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+12025550142"
+            }
+          ]
+        }
+      },
+      "contains": [
+        "Formatted and verified 2 phone entries on 2 contacts.",
+        "Contacts needing attention: 1 failed."
+      ],
+      "absent": [
+        "unverified: 0",
+        "not selected: 0"
+      ]
+    }
+  }
+]

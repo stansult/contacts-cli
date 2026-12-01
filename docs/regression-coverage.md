@@ -897,6 +897,15 @@ use the shared renderer’s name-alignment marker.
 
 ## Email and custom-field editing
 
+The [offline usability catalog](usability-review.md) now covers email and phone edits and listings,
+including actual no-op reruns, mixed contact states, remaining-conflict choices, partial rejection,
+duplicate consolidation/removal, and long output. Focused transcript assertions failed before fixes
+for repeated Keep acknowledgements, lost contact counts after reselection, missing phone-preview
+separators, zero-filled formatting summaries, and duplicate no-match contact lists. These are small
+output contracts, not whole-transcript snapshots. A transport contract independently verifies
+per-contact rejection; disabling that rejection made its test fail. Temporarily corrupting an
+unrelated saved field also made both single-add transcript scenarios fail; the faults were restored.
+
 ### Direct email editing
 
 **Coverage**

@@ -224,7 +224,12 @@ def run_add_contacts(args, api, single):
                 return 0
             if answer == "n":
                 emit("", primary=False)
-                emit_list("Proposed email changes", rows, unit=("change", "changes"))
+                emit_list(
+                    "Proposed email changes",
+                    rows,
+                    unit=("change", "changes"),
+                    suffix=f" across {contact_count} {'contact' if contact_count == 1 else 'contacts'}",
+                )
                 continue
         break
 

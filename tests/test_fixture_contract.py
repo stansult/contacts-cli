@@ -127,3 +127,21 @@ def test_fixture_preserves_remaining_duplicate_occurrences(server):
         "&sources=READ_SOURCE_TYPE_CONTACT",
     )
     assert fetched["responses"][0]["person"]["emailAddresses"] == retained
+
+
+def test_fixture_rejects_only_selected_contact_without_mutating_it(server):
+    original = deepcopy(server.person)
+    other = deepcopy(original)
+    other["resourceName"] = "people/c456"
+    other["metadata"]["sources"][0]["id"] = "456"
+    server.created["people/c456"] = other
+    server.reject_write_resources = {"people/c123"}
+    body = {"metadata": {"sources": [{"etag": "source-v1"}]}, "phoneNumbers": []}
+    path = "/v1/{resource}:updateContact?updatePersonFields=phoneNumbers"
+    assert fetch(server, path.format(resource="people/c123"), "PATCH", body)[0] == 400
+    assert server.person == original
+    assert server.writes == 0
+    assert fetch(server, path.format(resource="people/c456"), "PATCH", body)[0] == 200
+    assert other["phoneNumbers"] == []
+    assert other["emailAddresses"] == original["emailAddresses"]
+    assert server.writes == 1

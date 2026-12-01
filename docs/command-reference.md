@@ -773,7 +773,8 @@ Conflict review shows one existing email inline, or several as unnumbered dash r
 rows are informational; the choice applies to the whole matching group. The `a` option mentions
 combining duplicates only when the current or remaining selected conflicts include duplicates.
 Batch `a` is acknowledged in the selected-change summary with “all remaining conflicts accepted,”
-without a separate acknowledgement line. `s` reports the conflicts kept. Neither choice saves.
+without a separate acknowledgement line. `s` reports conflicts kept once with the selected-change
+summary when changes remain; keeping everything finishes without a save prompt. Neither choice saves.
 A bare address requests no label, including removal of a saved label if replacement is approved.
 Replacement combines matching duplicates into one, retaining the primary or first stored entry.
 
@@ -828,6 +829,8 @@ Resolve ambiguity before review; unmatched contacts are skipped. Each candidate 
 email occurrence on one contact. Numbers are unique across the batch, retained for subsets,
 and accompanied by contact identity. Kept entries and not-found requests cannot be selected.
 Long lists offer full/page viewing. A single resolved contact keeps its existing preview layout.
+Contacts already explained under **Not found by contact** are not repeated in a separate
+no-matching-entries list.
 
 Choose all or individual numbers/ranges and confirm the email-entry and contact counts once.
 `--apply` selects all candidates; redirected runs otherwise only preview. Duplicate detection is
@@ -1172,7 +1175,8 @@ reports verified removals and contact outcomes; earlier saved changes remain. Se
 
 For each duplicate group, keep its first primary entry, or its first stored entry when none
 is primary. Show extra occurrences as numbered removal choices and kept entries separately as
-informational rows. Each selectable number represents one stored occurrence, including identical
+informational rows. Blank lines separate removal choices, kept entries, and unchanged contacts
+in batch previews. Each selectable number represents one stored occurrence, including identical
 copies. Choosing a subset leaves all unselected occurrences unchanged; kept entries cannot be selected.
 
 Multiple choices use the shared all/number/range selection and final confirmation. A single extra
@@ -1237,8 +1241,10 @@ Saving updates each selected contact once and reports progress out of the select
 Explicit contact rejection, stale previews, or contact-specific verification mismatches are reported
 and other contacts continue. Connection, authorization, unrecovered quota, uncertain write outcomes,
 and interruption stop the batch. A failed verification read is an uncertain result, not a safe retry.
-The completion summary separates verified, failed, unverified, and unattempted contacts, plus unchanged,
-unselected, and missing contacts. Any failure returns nonzero; completed changes remain saved.
+The completion summary names the verified entry and contact counts. It shows failed, unverified,
+and unattempted counts only when nonzero, and reports unchanged, unselected, or missing contacts
+separately when present. The summary uses one timestamp. Any failure returns nonzero; completed
+changes remain saved.
 See [shared outcomes](batch-contacts.md#saving-and-outcomes).
 
 Formatting preserves labels, primary choices, duplicate occurrences, and unrelated fields; it
