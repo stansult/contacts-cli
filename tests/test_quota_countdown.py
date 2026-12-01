@@ -28,7 +28,7 @@ def test_countdown_updates_and_preserves_duration(monkeypatch):
     assert "1.5s remaining" in text
     assert "0.5s remaining" in text
     assert "Quota wait finished" not in text
-    assert text.endswith("\r")
+    assert text.endswith("Pacing Google Contacts requests: waited 2.5s.\n")
 
 
 def test_redirected_wait_is_single_clean_message(monkeypatch, capsys):
@@ -68,6 +68,7 @@ def test_retry_interruption_cleans_line_without_second_write(monkeypatch):
         execute(req(http), write=True)
     assert http.calls == 1
     assert "interrupted" in stream.getvalue()
+    assert "before retry" not in stream.getvalue()
     assert stream.getvalue().endswith("\n")
 
 
@@ -106,7 +107,7 @@ def test_countdown_wait_boundaries(monkeypatch, seconds):
     assert clock.now == seconds
     assert all(0 < delay <= 1 for delay in clock.waits)
     assert "Quota wait finished" not in stream.getvalue()
-    assert stream.getvalue().endswith("\r")
+    assert stream.getvalue().endswith("\n" if seconds >= 1 else "\r")
 
 
 def test_countdown_sleep_failure_restores_progress(monkeypatch):
@@ -123,10 +124,11 @@ def test_countdown_sleep_failure_restores_progress(monkeypatch):
         PeopleQuota(clock=clock, sleep=fail).wait(3, "Wait.")
     assert ACTIVE_PROGRESS.get() is None
     assert "failed" in stream.getvalue()
+    assert "waited" not in stream.getvalue()
     assert stream.getvalue().endswith("\n")
 
 
-def test_countdown_has_only_remaining_and_no_completion_lines(monkeypatch):
+def test_countdown_has_only_remaining_and_retains_substantial_wait(monkeypatch):
     stream = Terminal()
     monkeypatch.setattr(sys, "stderr", stream)
     clock = Clock()
@@ -137,6 +139,8 @@ def test_countdown_has_only_remaining_and_no_completion_lines(monkeypatch):
         quota.wait(0.2, "Pacing Google Contacts requests.")
         text = stream.getvalue()
         assert "Quota wait finished" not in text
+        assert text.count("Pacing Google Contacts requests: waited 7.0s.") == 1
+        assert "waited 0.2s" not in text
         wait_lines = [line for line in text.split("\r") if "remaining" in line]
         assert wait_lines and all("elapsed" not in line for line in wait_lines)
         from contacts_cli.progress import SPINNER
@@ -145,3 +149,80 @@ def test_countdown_has_only_remaining_and_no_completion_lines(monkeypatch):
         assert text.rsplit("\r", 1)[-1].startswith("Reading contact details")
         assert outer.started == 0
         assert any(frame in text.rsplit("\r", 1)[-1] for frame in SPINNER)
+
+
+@pytest.mark.parametrize("seconds", [0.25, 0.999, 1, 2.5])
+def test_retained_pacing_summary_threshold(monkeypatch, seconds):
+    from tests.transcript_capture import screen_text
+
+    stream = Terminal()
+    monkeypatch.setattr(sys, "stderr", stream)
+    clock = Clock()
+    PeopleQuota(clock=clock, sleep=clock.sleep).wait(seconds, "Pacing Google Contacts requests.")
+    text = screen_text(stream.getvalue())
+    expected = f"Pacing Google Contacts requests: waited {seconds:.1f}s."
+    assert text.count(expected) == int(seconds >= 1)
+    assert "remaining" not in text
+    assert clock.now == seconds
+
+
+def test_retained_retry_summary_identifies_google_and_retry(monkeypatch):
+    from tests.transcript_capture import screen_text
+
+    stream = Terminal()
+    monkeypatch.setattr(sys, "stderr", stream)
+    clock = Clock()
+    http = ScriptedHTTP([rate_error(header="65"), None], clock)
+    assert execute(req(http), write=True) == {"saved": True}
+    text = screen_text(stream.getvalue())
+    assert text.count("Google Contacts rate limit reached: waited 65.0s before retry 1/3.") == 1
+    assert "remaining" not in text
+    assert http.calls == 2
+
+
+def test_retained_summary_uses_actual_elapsed_time(monkeypatch):
+    stream = Terminal()
+    monkeypatch.setattr(sys, "stderr", stream)
+    clock = Clock()
+    PeopleQuota(clock=clock, sleep=lambda seconds: clock.sleep(seconds + 0.4)).wait(
+        2.5, "Pacing Google Contacts requests."
+    )
+    assert "Pacing Google Contacts requests: waited 2.8s." in stream.getvalue()
+
+
+def test_retry_summary_is_retained_even_for_short_wait(monkeypatch):
+    stream = Terminal()
+    monkeypatch.setattr(sys, "stderr", stream)
+    clock = Clock()
+    PeopleQuota(clock=clock, sleep=clock.sleep).wait(
+        0.25, "Google Contacts rate limit reached. Retry 2/3.", retry=2
+    )
+    assert stream.getvalue().endswith(
+        "Google Contacts rate limit reached: waited 0.2s before retry 2/3.\n"
+    )
+
+
+@pytest.mark.parametrize("retry", [None, 1])
+def test_interrupted_countdown_has_no_cancel_instruction(monkeypatch, retry):
+    from tests.transcript_capture import screen_text
+
+    stream = Terminal()
+    monkeypatch.setattr(sys, "stderr", stream)
+    clock = Clock()
+
+    def interrupt(seconds):
+        clock.sleep(0.2)
+        raise KeyboardInterrupt
+
+    message = (
+        "Pacing Google Contacts requests."
+        if retry is None
+        else "Google Contacts rate limit reached. Retry 1/3."
+    )
+    with pytest.raises(KeyboardInterrupt):
+        PeopleQuota(clock=clock, sleep=interrupt).wait(30, message, retry=retry)
+    assert "Ctrl+C cancels" in stream.getvalue()  # Still shown while waiting.
+    visible = screen_text(stream.getvalue())
+    assert f"{message.rstrip('.')}: interrupted with 29.8s remaining." in visible
+    assert "Ctrl+C cancels" not in visible
+    assert "waited" not in visible

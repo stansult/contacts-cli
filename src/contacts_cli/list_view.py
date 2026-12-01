@@ -8,7 +8,7 @@ from contextvars import ContextVar
 ACTIVE_LISTS = ContextVar("list_views", default=None)
 COMPACT_AFTER = 10
 PREVIEW_ITEMS = 2
-PAGE_LINES = 20
+COMPACT_LINES = 20
 
 
 class RepeatedNote(str):
@@ -181,7 +181,8 @@ class ListViews:
         """Use the same current terminal geometry for menu availability and paging."""
         size = shutil.get_terminal_size(fallback=(80, 24))
         width = max(20, size.columns - 1)
-        height = max(1, min(PAGE_LINES, size.lines - 5))
+        # Reserve space for the page heading, blank lines, and navigation prompt.
+        height = max(1, size.lines - 5)
         return list_pages(self.views, width, height, context=self.page_context)
 
     def render(self, title, rows, note, unit=("item", "items"), *, summary_rows=None):
@@ -202,7 +203,7 @@ class ListViews:
             rows = list(summary_rows)
         lines = numbered_lines(rows)
         # Multiline entries can overflow a screen even with ten or fewer items.
-        compact = self.enabled and (len(rows) > COMPACT_AFTER or len(lines) > PAGE_LINES)
+        compact = self.enabled and (len(rows) > COMPACT_AFTER or len(lines) > COMPACT_LINES)
         if not compact:
             for line in lines:
                 emit(line, primary=False)
@@ -231,7 +232,7 @@ class ListViews:
 
         if (
             self.enabled
-            and (len(rows) > COMPACT_AFTER or len(numbered_lines(rows)) > PAGE_LINES)
+            and (len(rows) > COMPACT_AFTER or len(numbered_lines(rows)) > COMPACT_LINES)
             and (self.after_answer or not any(v[1] == rows for v in self.views))
         ):
             emit_list(heading, rows, unit=unit)

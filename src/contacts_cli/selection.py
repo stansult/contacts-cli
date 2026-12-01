@@ -68,7 +68,9 @@ def select_numbers(
             emit(str(exc))
 
 
-def review_selection(rows, *, noun, heading, unit, question, action, preview=None):
+def review_selection(
+    rows, *, noun, heading, unit, question, action, preview=None, selection_heading=None
+):
     """Review displayed choices and confirm; return numbers or None, never write."""
     rows = list(rows)
     numbers = [number for number, _ in rows]
@@ -89,7 +91,7 @@ def review_selection(rows, *, noun, heading, unit, question, action, preview=Non
 
         views = ACTIVE_LISTS.get()
         if returning and views is not None:
-            views.restore_selection(heading, rows, unit)
+            views.restore_selection(selection_heading or heading, rows, unit)
         returning = True
         selected = select_numbers(numbers, noun=noun)
         if selected is None:

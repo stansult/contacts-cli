@@ -12,7 +12,7 @@ or `[Y/n]`, with the capital letter indicating the Enter default.
   [multiple-contact rules](batch-contacts.md),
   [confirmation and conflicts](#previews-confirmation-and-conflicts),
   [numbered selections](#numbered-selections), [output](#output-and-timestamps)
-- [List-contact](#list-contact), [Add-contact](#add-contact), [duplicate](#duplicate-a-contact), [sender-sync](#sender-sync-preview-and-apply)
+- [List-contact](#list-contact), [Add-contact](#add-contact), [remove-contact](#remove-contact), [duplicate](#duplicate-a-contact), [sender-sync](#sender-sync-preview-and-apply)
 - [List-email](#list-email), [add-email and remove-email](#add-email-and-remove-email)
 - [Phone listing, addition, and removal](#list-phone-and-remove-phone)
 - [Format-phone](#format-phone)
@@ -45,7 +45,7 @@ and a direct link to the detailed section below. A subcommand is required.
 Single-contact commands accept a Google Contacts URL, bare ID, full name/company-only name, email, or complete
 phone number through `--contact`. This applies to `duplicate` and `sender-sync`.
 `format-phone`, `add-label`, `remove-label`, `add-email`, `remove-email`, `add-phone`, `remove-phone`, `list-email`,
-`list-phone`, `list-label`, `add-custom-field`, `remove-custom-field`, `add-field`, and `remove-field` support
+`list-phone`, `list-label`, `add-custom-field`, `remove-custom-field`, `add-field`, `remove-field`, and `remove-contact` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
 
 - Names match completely, ignoring case and extra whitespace; a one-word saved name can match.
@@ -144,7 +144,9 @@ the complete decision menu is shown again, including selection, keep/replace, an
 
 - `v` shows the full pending lists, including their notes, then returns to that prompt.
 - `p` is offered only when the full output needs multiple pages at the current terminal size,
-  including wrapped lines and repeated contact context. It opens pages of up to 20 lines. Enter or `n` advances when another page exists;
+  including wrapped lines and repeated contact context. Each page uses the terminal height
+  minus five rows reserved for the page heading, spacing, and navigation (at least one content
+  row). There is no fixed 20-line cap. Enter or `n` advances when another page exists;
   `b` goes back when a previous page exists. Only available directions appear in the prompt.
   `q` returns to the original prompt; on the last or only page, Enter explicitly returns too.
   An unavailable direction explains the boundary and stays on the same page. Invalid input repeats
@@ -1826,9 +1828,15 @@ batch reads request one contact at a time.
 
 Before exceeding this budget, the CLI reports how long it will wait. On interactive stderr,
 quota and retry waits show remaining seconds, refreshed once per second. Ctrl+C stops the wait;
-only remaining time is shown, without a spinner or a second elapsed counter. Successful waits clear silently
-and resume the main progress display with its original start time. Failures and interruptions
-still finish the line with their status. Redirected stderr retains one
+only remaining time is shown, without a spinner or a second elapsed counter. After a successful
+wait, the countdown clears and a single timestamped summary remains for local pacing waits of
+at least one second and every rate-limit retry wait. Summaries use actual elapsed time and
+identify the reason, for example `Pacing Google Contacts requests: waited 45.0s.` or
+`Google Contacts rate limit reached: waited 30.0s before retry 1/3.` Shorter local pauses leave
+no completion line. The main progress display resumes with its original start time. Failures
+and interruptions finish with their status, without claiming that the wait completed. An interrupted
+countdown reports the remaining time without the now-inapplicable `Ctrl+C cancels` instruction.
+Redirected stderr retains one
 plain wait message without animation. Requests still use the existing burst allowance; the
 countdown does not spread requests out or change retry delays.
 
@@ -1844,3 +1852,58 @@ other People API failures stop normally. Gmail's bounded read retry behavior is 
 
 See Google's [contact quota accounting](https://developers.google.com/people/v1/contacts)
 and [quota retry guidance](https://docs.cloud.google.com/service-usage/docs/troubleshooting).
+
+## Remove-contact
+
+Move saved contacts to Google Contacts Trash. `remove-contacts` is an accepted alias.
+Targets are required: repeated `--contact`, a `--contact-file`, or shared search filters.
+There is no implicit “all contacts” mode. Identifier and filter modes cannot be mixed.
+
+```sh
+./contacts-cli remove-contact --contact 'CLI Test A' --contact 'CLI Test B'
+./contacts-cli remove-contact --contact-file test-contacts.txt
+./contacts-cli remove-contact --name 'CLI Test'
+```
+
+### Review and removal
+
+- Preview names, IDs, companies, emails, and phones. Each number selects a **whole contact**,
+  including all its saved fields. Long previews offer full/page viewing.
+- Select all or numbers/ranges, then confirm moving the selected contacts to Trash once.
+  Canceling before confirmation sends no deletions. Returning to selection shows the available
+  candidates under `Contacts to move to Trash`; `Selected contacts to move to Trash` describes
+  only a chosen subset before confirmation.
+- `--apply` removes every proposed contact without selection or final confirmation.
+  Ambiguous identifiers still require review. Redirected runs otherwise only preview.
+- Read every target before review. Immediately before each deletion, recheck the saved contact
+  against its preview. A changed contact is not deleted; run a fresh preview.
+- Google’s deletion endpoint has no etag precondition. The fresh check reduces risk but cannot
+  prevent an edit in the interval between that check and deletion.
+- Send deletions sequentially and verify each with an independent read. Success means the saved
+  contact source is absent; it does not mean the CLI inspected Trash or verified recovery.
+  Profile information can remain after the contact source is removed.
+- An already-missing target is skipped. Explicit contact-specific failures continue; shared
+  failures or uncertain outcomes stop. Completed deletions remain in effect. Never automatically
+  replay a deletion whose outcome is unknown. See [batch outcomes](batch-contacts.md#saving-and-outcomes).
+
+### Recovery
+
+Preview and completion output keep the recovery steps together:
+
+```text
+To restore deleted contacts, open https://contacts.google.com/trash and choose Recover.
+Contacts remain in Trash for 30 days unless permanently deleted sooner.
+```
+
+The preview first explains that selected contacts will be moved to Google Contacts Trash.
+Completion repeats recovery guidance when removals were verified or may have succeeded;
+uncertain outcomes still explicitly ask you to inspect Contacts and Trash before retrying.
+
+This command does not permanently delete contacts or empty Trash.
+
+There is **no CLI restore command**: the public People API does not provide a Trash restore
+endpoint. Recovery requires Google Contacts. If a removal is unverified, inspect both Contacts
+and Trash before retrying. This is not a local backup or a batch rollback.
+
+Contracts: [Google deletion API](https://developers.google.com/people/api/rest/v1/people/deleteContact),
+[Google recovery help](https://support.google.com/contacts/answer/7280886).

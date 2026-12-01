@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .list_view import ACTIVE_LISTS, COMPACT_AFTER, PAGE_LINES, RepeatedNote, numbered_lines
+from .list_view import ACTIVE_LISTS, COMPACT_AFTER, COMPACT_LINES, RepeatedNote, numbered_lines
 from .output import emit, preview_block
 
 
@@ -70,7 +70,7 @@ def show_changes(title, items):
             len(heading.splitlines()) + len(note.splitlines()) + len(numbered_lines(rows)) + 1
             for heading, rows, note in data
         )
-        > PAGE_LINES
+        > COMPACT_LINES
     )
     with preview_block():
         emit(title)

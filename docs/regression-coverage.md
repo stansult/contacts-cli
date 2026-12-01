@@ -2118,7 +2118,7 @@ Compact-view tests check field values in previews, one viewing menu, whole-entry
 continued headings for oversized entries, and preservation of every field on narrow pages.
 Batch listing tests retain single-contact numbering and verify unnumbered multi-contact fields,
 duplicate markers, label membership isolation, and summaries only for incomplete outcomes.
-Countdown tests verify remaining-only text, silent successful cleanup, and resumed outer-stage
+Countdown tests verify remaining-only text, selective completion summaries, and resumed outer-stage
 timing; interruption and retry safety assertions remain in place. Initial output regressions
 failed before the changes; existing assertions for removed completion lines and success summaries
 were updated alongside the approved behavior. All examples are synthetic and offline.
@@ -2171,3 +2171,67 @@ and cannot authorize a write. Both new cases failed before the read-only exit ch
 - The scenario runner checks account group definitions and the unrelated fixture contact as
   well as every target's complete editable state. These are synthetic offline outcomes;
   transcript inspection remains a separate usability review.
+
+## Whole-contact removal
+
+`test_contact_removal.py` covers required targets, silent plural alias, identifier/file overlap,
+filters, ambiguous matching with `--apply`, preview-only runs, subset selection, returning to
+selection, cancellation, stale source/etag/content, missing targets, and independent readback.
+It distinguishes explicit absence from malformed responses, retained contact data, profile-only
+responses, and verification failures. Contact-specific rejection continues; uncertain outcomes,
+shared failures, and interruptions stop. HTTP deletion failures are checked for no replay.
+
+The raw HTTP fixture contract tests independently verify deletion, not-found readback, repeated
+missing deletion, rejection without mutation, profile preservation, and exclusion from matching
+lists while unrelated contacts remain intact. The fixture retains deleted records internally for
+assertion evidence; `deleted` determines their visibility. It does not emulate Trash restoration.
+The transcript runner asserts the exact deleted-resource set, as well as unchanged unrelated
+account data, and records that set in exported evidence.
+
+Regression sensitivity was checked by temporarily bypassing the stale guard, bypassing retained
+contact verification, disabling fixture deletion, and corrupting the transcript's expected deleted
+set. Each fault produced its intended assertion failure; all temporary faults were restored.
+
+An authorized isolated live probe on November 30, 2026 verified `deleteContact`, not-found readback,
+and recovery through Google Contacts Trash with the same resource ID. Tested fields included
+name, email, phone/extension, company/title, notes, custom fields, and default membership; photo and
+custom-label recovery were not tested. This validates the new API operation, not a live test of the
+finished CLI. The public API has no restore endpoint. The offline suite never accesses an account.
+
+## Terminal-sized pages
+
+`test_compact_lists.py` verifies terminal heights of 4, 10, 24, 40, and 60 rows: the content
+budget is height minus five, with a minimum of one row. Tall terminals use their available
+space; complete contact blocks remain together, no rows disappear, and subsequent page views
+recompute geometry after resizing. Tall-page and resizing regressions failed against the old
+20-line cap before the fix. The compact-preview threshold remains 20 lines, independently of
+page size.
+
+## Retained quota wait summaries
+
+Virtual-time tests in `test_quota_countdown.py` check the one-second local-pacing threshold,
+actual elapsed time including sleep overshoot, and retained Google rate-limit retry numbering.
+They check the final visible text after countdown erasure, not only raw redraw output. Every
+retry wait retains a completion line, even below the local-pacing threshold. Nested progress
+resumes without resetting its clock; short pacing pauses add no completion lines. Interruption
+and sleep failure do not claim successful completion, and redirected output retains its existing
+single plain wait message. The substantial-pacing, retry, and elapsed-time regressions failed
+against the previous silent-cleanup implementation before the change.
+
+## Contact-removal recovery wording
+
+Preview, verified completion, explicit rejection, and uncertain deletion tests keep the recovery
+URL, Recover action, and 30-day retention together. Operational output omits the CLI restore
+limitation; help and documentation retain it. The uncertain-outcome warning and distinction
+between verified and unverified removals remain intact. Four wording regressions failed before
+the change; removal transcript scenarios also reject the previous wording and check repetition
+only when completion warrants recovery guidance.
+
+### Contact removal review and interrupted-wait wording
+
+`test_return_to_selection_labels_candidates` checks that both Enter and `n` restore the full
+contact-removal candidate heading while subset confirmation retains its selected heading.
+`test_interrupted_countdown_has_no_cancel_instruction` checks local pacing and Google retry
+waits with virtual time: the live instruction remains available, but the final visible message
+reports the remaining time without telling the user to cancel again. All four cases failed
+against the preceding implementation before the fixes and pass with the corrected behavior.

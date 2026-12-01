@@ -12,6 +12,7 @@ COMMAND_SECTIONS = {
     "remove-field": "Add-field and remove-field",
     "list-contact": "List-contact",
     "add-contact": "Add-contact",
+    "remove-contact": "Remove-contact",
     "duplicate": "Duplicate a contact",
     "sender-sync": "Sender-sync preview and apply",
     "list-email": "List-email",

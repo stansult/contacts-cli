@@ -1,0 +1,302 @@
+[
+  {
+    "id": "contact-remove-single-confirm",
+    "description": "Whole-contact removal: single-confirm",
+    "command": "remove-contact",
+    "count": 1,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "deleted": [
+        1
+      ],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 2
+      }
+    }
+  },
+  {
+    "id": "contact-remove-single-cancel",
+    "description": "Whole-contact removal: single-cancel",
+    "command": "remove-contact",
+    "count": 1,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "deleted": [],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 1
+      }
+    }
+  },
+  {
+    "id": "contact-remove-subset",
+    "description": "Whole-contact removal: subset",
+    "command": "remove-contact",
+    "count": 3,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "1,3",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "deleted": [
+        1,
+        3
+      ],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 2
+      }
+    }
+  },
+  {
+    "id": "contact-remove-cancel-confirm",
+    "description": "Whole-contact removal: cancel-confirm",
+    "command": "remove-contact",
+    "count": 3,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "deleted": [],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 1
+      }
+    }
+  },
+  {
+    "id": "contact-remove-return-selection",
+    "description": "Whole-contact removal: return-selection",
+    "command": "remove-contact",
+    "count": 3,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "all",
+      "n",
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "deleted": [
+        2
+      ],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 2
+      }
+    }
+  },
+  {
+    "id": "contact-remove-long-full",
+    "description": "Whole-contact removal: long-full",
+    "command": "remove-contact",
+    "count": 12,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "v",
+      "1-2",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "deleted": [
+        1,
+        2
+      ],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 2
+      }
+    }
+  },
+  {
+    "id": "contact-remove-long-pages",
+    "description": "Whole-contact removal: long-pages",
+    "command": "remove-contact",
+    "count": 12,
+    "saved": {},
+    "args": [],
+    "answers": [
+      {
+        "pages": "all"
+      },
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "deleted": [],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 1
+      }
+    }
+  },
+  {
+    "id": "contact-remove-rejection-continue",
+    "description": "Whole-contact removal: rejection-continue",
+    "command": "remove-contact",
+    "count": 3,
+    "saved": {},
+    "args": [],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "deleted": [
+        1,
+        3
+      ],
+      "exit": 1,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 2
+      }
+    },
+    "reject_contacts": [
+      2
+    ]
+  },
+  {
+    "id": "contact-remove-apply",
+    "description": "Whole-contact removal: apply",
+    "command": "remove-contact",
+    "count": 2,
+    "saved": {},
+    "args": [
+      "--apply"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 2,
+      "deleted": [
+        1,
+        2
+      ],
+      "exit": 0,
+      "contains": [
+        "Contacts to move to Trash",
+        "To restore deleted contacts, open https://contacts.google.com/trash and choose Recover."
+      ],
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "These whole contacts",
+        "no CLI restore command",
+        "not through this CLI"
+      ],
+      "occurrences": {
+        "Contacts remain in Trash for 30 days unless permanently deleted sooner.": 2
+      }
+    }
+  }
+]

@@ -61,6 +61,7 @@ def test_archive_accepts_valid_runtime_layout(tmp_path, kind):
         "label_edit.py",
         "contact_inputs.py",
         "contact_create.py",
+        "contact_removal.py",
         "sender_criteria.py",
     )
     if kind == "wheel":

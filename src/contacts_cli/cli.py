@@ -183,6 +183,28 @@ def parser() -> argparse.ArgumentParser:
             "duplicate and label choices still prompt"
         ),
     )
+    removal = commands.add_parser(
+        "remove-contact",
+        help="Move selected contacts to Google Contacts Trash",
+        description=(
+            "Preview whole contacts, select all or numbers/ranges, then confirm once.\n"
+            "Recover in Google Contacts Trash within 30 days, unless permanently deleted earlier.\n"
+            "The public Google API does not support restoring contacts; there is no CLI restore."
+        ),
+    )
+    removal.add_argument(
+        "--contact",
+        action="append",
+        help="Contact URL, ID, full name/company-only name, email, or complete phone (repeatable)",
+    )
+    removal.add_argument(
+        "--contact-file", type=Path, help="UTF-8 identifiers, one per line; combines with --contact"
+    )
+    removal.add_argument(
+        "--apply",
+        action="store_true",
+        help="Move all matched contacts to Trash without final confirmation; ambiguity still prompts",
+    )
     duplicate = commands.add_parser("duplicate", help="Preview or create a copy of a contact")
     duplicate.add_argument(
         "--contact",
@@ -641,6 +663,7 @@ def parser() -> argparse.ArgumentParser:
     )
     for batch_parser in (
         listing,
+        removal,
         *phone_commands,
         label_listing,
         label_commands[1],
@@ -653,6 +676,7 @@ def parser() -> argparse.ArgumentParser:
     reference_sections = {
         contact_listing: "list-contact",
         creation: "add-contact",
+        removal: "remove-contact",
         duplicate: "duplicate-a-contact",
         sync: "sender-sync-preview-and-apply",
         listing: "list-email",
@@ -673,6 +697,7 @@ def parser() -> argparse.ArgumentParser:
         duplicate,
         listing,
         creation,
+        removal,
         *phone_commands,
         *label_commands,
         *custom_commands,
@@ -1056,6 +1081,7 @@ def main(argv=None) -> int:
     aliases.update({f"{action}-fields": f"{action}-field" for action in ("add", "remove")})
     aliases["list-contacts"] = "list-contact"
     aliases["add-contacts"] = "add-contact"
+    aliases["remove-contacts"] = "remove-contact"
     aliases["list-labels"] = "list-label"
     aliases["add-labels"] = "add-label"
     aliases["remove-labels"] = "remove-label"
@@ -1195,6 +1221,7 @@ def run_command(args):
             "remove-email",
             "add-email",
             "remove-phone",
+            "remove-contact",
             "add-phone",
             "remove-custom-field",
             "add-custom-field",
@@ -1306,6 +1333,10 @@ def run_command(args):
         api.write_started = False
         if args.command in LIST_COMMANDS and hasattr(args, "contact_identifiers"):
             return run_field_lists(args, api, contact_heading)
+        if args.command == "remove-contact":
+            from .contact_removal import run_remove_contacts
+
+            return run_remove_contacts(args, api)
         if args.command == "add-email":
             from .batch_email_addition import run_add_contacts
 
@@ -1344,6 +1375,7 @@ def run_command(args):
             "remove-email",
             "add-email",
             "remove-phone",
+            "remove-contact",
             "add-phone",
             "remove-custom-field",
             "add-custom-field",

@@ -545,3 +545,62 @@ def test_last_page_return_resumes_selection_without_saving(api, server, monkeypa
     assert "Enter/q: return:" in text
     assert "Cancelled; no changes made." in text
     assert server.writes == baseline
+
+
+@pytest.mark.parametrize("terminal_height", [4, 10, 24, 40, 60])
+def test_pages_use_terminal_height_minus_five(monkeypatch, terminal_height):
+    import os
+
+    from contacts_cli.list_view import ListViews, numbered_lines
+
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size",
+        lambda **_: os.terminal_size((100, terminal_height)),
+    )
+    rows = [(n, f"Contact {n}") for n in range(1, 101)]
+    views = ListViews()
+    views.views = [("Contacts", rows, None)]
+    pages = views.pages()
+    available = max(1, terminal_height - 5)
+    assert len(pages[0]) == available
+    assert all(len(page) <= available for page in pages)
+    assert [line for page in pages for line in page] == ["Contacts", *numbered_lines(rows)]
+
+
+def test_tall_pages_preserve_whole_contact_blocks(monkeypatch):
+    import os
+
+    from contacts_cli.list_view import ListViews
+
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size",
+        lambda **_: os.terminal_size((100, 40)),
+    )
+    views = ListViews()
+    views.views = [
+        ("Contacts", [(n, f"Contact {n}\n\temail-{n}@example.com") for n in range(1, 31)], None)
+    ]
+    pages = views.pages()
+    assert len(pages) == 2
+    assert len(pages[0]) == 35  # heading plus 17 complete contacts
+    assert pages[0][-1].strip() == "email-17@example.com"
+    assert pages[1][0].strip() == "18. Contact 18"
+
+
+def test_page_geometry_recomputed_after_resize(monkeypatch):
+    import os
+
+    from contacts_cli.list_view import ListViews
+
+    height = 24
+    monkeypatch.setattr(
+        "contacts_cli.list_view.shutil.get_terminal_size",
+        lambda **_: os.terminal_size((100, height)),
+    )
+    views = ListViews()
+    views.views = [("Contacts", [(n, f"Contact {n}") for n in range(1, 31)], None)]
+    assert len(views.pages()) == 2
+    height = 40
+    assert len(views.pages()) == 1
+    height = 10
+    assert len(views.pages()) == 7

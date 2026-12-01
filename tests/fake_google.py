@@ -27,6 +27,8 @@ class FakeGoogle:
         self.send_as_status = 200
         self.groups = {}
         self.created = {}
+        self.deleted = set()
+        self.delete_profiles = {}
         self.connections = None
         self.create_status = 200
         self.photo_status = 200
@@ -75,6 +77,7 @@ class FakeGoogle:
                 if self.connections is not None
                 else [self.person, *self.created.values()]
             )
+            people = [p for p in people if p["resourceName"] not in self.deleted]
             fields = set(query["personFields"][0].split(",")) | {"resourceName"}
             offset = int(query.get("pageToken", ["0"])[0])
             result = {
@@ -164,6 +167,8 @@ class FakeGoogle:
                 person = next(
                     (p for p in self.connections if p.get("resourceName") == resource), None
                 )
+            if resource in self.deleted:
+                person = self.delete_profiles.get(resource)
             if person is None:
                 return reply(
                     {"responses": [{"requestedResourceName": resource, "status": {"code": 5}}]}
@@ -180,6 +185,17 @@ class FakeGoogle:
                     ]
                 }
             )
+        if method == "DELETE" and url.path.endswith(":deleteContact"):
+            resource = url.path.removeprefix("/v1/").removesuffix(":deleteContact")
+            assert data is None and set(query) <= {"alt"}
+            known = [self.person, *self.created.values(), *(self.connections or [])]
+            if resource in self.deleted or not any(p["resourceName"] == resource for p in known):
+                return reply({"error": {"message": "Missing contact"}}, 404)
+            if self.reject_write or resource in self.reject_write_resources:
+                return reply({"error": {"message": "Synthetic deletion rejection"}}, 400)
+            self.deleted.add(resource)
+            self.writes += 1
+            return reply({})
         if method == "POST" and url.path.endswith("/members:modify"):
             resource = url.path.removeprefix("/v1/").removesuffix("/members:modify")
             assert set(data) in ({"resourceNamesToAdd"}, {"resourceNamesToRemove"})

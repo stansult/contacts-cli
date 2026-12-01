@@ -117,6 +117,9 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
         assert server.writes == case["expected"]["writes"]
         assert server.groups == case["expected"].get("groups", original_groups)
         assert server.person == original_account_contact
+        assert server.deleted == {
+            people[n - 1]["resourceName"] for n in case["expected"].get("deleted", [])
+        }
         text = screen_text(stream.getvalue())
         for phrase in case["expected"].get("contains", []):
             assert phrase in text
@@ -145,7 +148,12 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
             metadata["rerun"] = "unchanged; no writes or prompts"
         metadata["status"] = "passed"
     finally:
-        metadata.update(after=deepcopy(people), writes=server.writes, answers=answers.used)
+        metadata.update(
+            after=deepcopy(people),
+            deleted=sorted(server.deleted),
+            writes=server.writes,
+            answers=answers.used,
+        )
         save_capture(
             request.config.getoption("--transcript-dir"),
             f"{case['id']}-{geometry[0]}x{geometry[1]}",

@@ -31,7 +31,7 @@ class PeopleQuota:
         self.sleep = sleep or time.sleep
         self.sent = deque()
 
-    def wait(self, seconds, message):
+    def wait(self, seconds, message, *, retry=None):
         if not sys.stderr.isatty():
             emit(f"{message} Waiting {seconds:.1f}s; Ctrl+C cancels.")
             self.sleep(seconds)
@@ -39,16 +39,35 @@ class PeopleQuota:
         outer = ACTIVE_PROGRESS.get()
         if outer is not None:
             outer.clear()
-        deadline = self.clock() + seconds
+        started = self.clock()
+        deadline = started + seconds
         with StageProgress(
             clock=self.clock, background=False, show_elapsed=False, show_spinner=False
         ) as progress:
             progress.start(message.rstrip("."), details=f"{seconds:.1f}s remaining; Ctrl+C cancels")
-            while (remaining := max(0.0, deadline - self.clock())) > 0:
-                self.sleep(min(1.0, remaining))
+            try:
+                while (remaining := max(0.0, deadline - self.clock())) > 0:
+                    self.sleep(min(1.0, remaining))
+                    remaining = max(0.0, deadline - self.clock())
+                    progress.update(f"{remaining:.1f}s remaining; Ctrl+C cancels", force=True)
+            except KeyboardInterrupt:
                 remaining = max(0.0, deadline - self.clock())
-                progress.update(f"{remaining:.1f}s remaining; Ctrl+C cancels", force=True)
+                progress.clear(complete=True)
+                emit(
+                    f"{message.rstrip('.')}: interrupted with {remaining:.1f}s remaining.",
+                    file=sys.stderr,
+                )
+                raise
             progress.clear(complete=True)
+        elapsed = max(0.0, self.clock() - started)
+        if retry is not None or elapsed >= 1:
+            summary = (
+                f"Google Contacts rate limit reached: waited {elapsed:.1f}s "
+                f"before retry {retry}/{MAX_RATE_RETRIES}."
+                if retry is not None
+                else f"{message.rstrip('.')}: waited {elapsed:.1f}s."
+            )
+            emit(summary, file=sys.stderr)
         if outer is not None:
             outer.resume()
 
@@ -110,5 +129,7 @@ def with_quota(request, attempt):
             if delay is None:
                 raise
             quota.wait(
-                delay, f"Google Contacts rate limit reached. Retry {retry + 1}/{MAX_RATE_RETRIES}."
+                delay,
+                f"Google Contacts rate limit reached. Retry {retry + 1}/{MAX_RATE_RETRIES}.",
+                retry=retry + 1,
             )

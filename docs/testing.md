@@ -57,6 +57,7 @@ These are starting points, not an exhaustive list of test files.
 | Creation and validation | `test_contact_inputs.py`, `test_contact_create.py` | Person JSON, local validation, creation, labels, and partial outcomes |
 | Import review and merging | `test_contact_matches.py`, `test_contact_merge.py`, `test_merge_conflicts.py`, `test_grouped_additions.py`, `test_label_only_import.py` | Duplicate decisions, conflict resolution, grouped review, and saved outcomes |
 | Contact lookup | `test_list_contact.py`, `test_contact_resolution.py`, `test_contact_identity.py` | Partial/exact listing, identifier files, ambiguity, and label targets |
+| Contact removal | `test_contact_removal.py` | Whole-contact consent, deletion fixture contract, stale protection, absence verification, and batch failures |
 | Duplication | `test_duplicate.py` | Copyable fields, photo handling, identities, and independent verification |
 | Sender sync | `test_search.py`, `test_search_input.py`, `test_sender_criteria.py`, `test_label_sync.py`, `test_sync.py` | Search requests, completeness, conflicts, writes, and reruns |
 | Sender identities | `test_own_addresses.py`, `test_sender_labels.py` | Own-address exclusions and saved display labels |

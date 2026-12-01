@@ -150,3 +150,15 @@ def test_installed_generic_field_modules_are_available_without_network(guarded_c
     result, log = guarded_cli(["-c", code], python=True)
     assert result.returncode == 0, result.stderr
     assert log == "guard ready\n"
+
+
+def test_installed_removal_module_without_network(guarded_cli):
+    result, log = guarded_cli(
+        [
+            "-c",
+            "from contacts_cli.contact_removal import TRASH_URL; assert TRASH_URL == 'https://contacts.google.com/trash'",
+        ],
+        python=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert log == "guard ready\n"

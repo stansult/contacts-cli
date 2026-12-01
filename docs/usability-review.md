@@ -165,3 +165,11 @@ does not preserve uncommitted code. Durations and other run-specific values may 
 The reusable principle is to review recorded synthetic interactions alongside correctness tests.
 Other projects should use their own product entry points and fixture contracts; this command,
 terminal capture, and contact data are specific to contacts-cli, not a required cross-project format.
+
+### Whole-contact removal
+
+`tests/fixtures/usability-contact-removal.json` adds single-contact confirmation/cancellation,
+subset and return-to-selection paths, long full/page previews, explicit apply, and a rejected
+contact followed by successful continuation. Review that numbers identify whole contacts,
+confirmation names Trash, and recovery guidance does not claim an API restore capability.
+The runner records and checks exact deleted-resource sets, preserving unrelated account data.

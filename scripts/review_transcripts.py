@@ -9,7 +9,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOGS = ("usability-scenarios.json", "usability-email-phone.json", "usability-label-custom.json")
+CATALOGS = (
+    "usability-scenarios.json",
+    "usability-email-phone.json",
+    "usability-label-custom.json",
+    "usability-contact-removal.json",
+)
 
 
 def revision():

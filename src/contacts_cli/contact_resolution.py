@@ -340,6 +340,7 @@ def load_batch_identifiers(contacts=None, file=None):
 
 
 BATCH_COMMANDS = {
+    "remove-contact",
     "add-field",
     "remove-field",
     "add-phone",

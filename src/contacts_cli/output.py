@@ -134,7 +134,7 @@ def emit_list(
 
 def emit_grouped_list(title, groups):
     """Keep each contact together while numbering only its selectable entry rows."""
-    from .list_view import ACTIVE_LISTS, COMPACT_AFTER, PAGE_LINES, numbered_lines
+    from .list_view import ACTIVE_LISTS, COMPACT_AFTER, COMPACT_LINES, numbered_lines
 
     groups = [(heading, list(rows)) for heading, rows in groups]
     width = max((len(str(n)) for _, rows in groups for n, _ in rows if n is not None), default=1)
@@ -156,7 +156,7 @@ def emit_grouped_list(title, groups):
     rows = [group_row(heading, items) for heading, items in groups]
     long = (
         sum(len(items) for _, items in groups) > COMPACT_AFTER
-        or len(numbered_lines(rows)) > PAGE_LINES
+        or len(numbered_lines(rows)) > COMPACT_LINES
     )
     summary = [group_row(heading, items, 2) for heading, items in groups] if long else None
     emit(title)

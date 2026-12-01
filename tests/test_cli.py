@@ -244,6 +244,7 @@ def test_help_command_order():
     expected = [
         "list-contact",
         "add-contact",
+        "remove-contact",
         "duplicate",
         "sender-sync",
         "list-email",

@@ -34,6 +34,9 @@ synchronized with the implementation.
 - `label_data.py` shares paginated label reads, membership validation, active-user filtering, and
   identity validation across listing, creation, and removal. Command modules own matching and
   presentation.
+- `contact_removal.py` reviews whole-contact deletion and reports recovery through Google Trash.
+  `GoogleAPI.remove_contact` rechecks the preview and verifies saved-source absence; deletion has
+  no server etag precondition and uncertain mutations must not be replayed.
 - `phone_edit.py` shares phone identity and verification; `phone_inputs.py` validates edit inputs
   and removal patterns. `phone_addition.py` plans additions and reuses email conflict choices;
   `batch_phone_edit.py` shares target reads, removal review, and guarded phone saving.

@@ -78,7 +78,7 @@ def test_wrapping_and_context_determine_pagination(monkeypatch):
         views.views = [("Examples", [(i, "x" * 55) for i in range(11)], None)]
         size(monkeypatch)
         assert len(views.pages()) == 1
-        size(monkeypatch, columns=30)
+        size(monkeypatch, columns=30, lines=25)
         assert len(views.pages()) > 1
         size(monkeypatch, lines=17)
         assert len(views.pages()) == 1

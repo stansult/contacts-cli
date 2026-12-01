@@ -337,7 +337,8 @@ class GoogleAPI:
             labels=tuple(sorted(labels.items())),
         )
 
-    def get_contact(self, resource: str, fields: str = CONTACT_FIELDS) -> dict:
+    def _read_contact(self, resource, fields):
+        """Return a raw Person, or None only for an explicit per-resource not-found."""
         batch = execute(
             self.people.people().getBatchGet(
                 resourceNames=[resource],
@@ -345,29 +346,88 @@ class GoogleAPI:
                 sources=["READ_SOURCE_TYPE_CONTACT"],
             )
         )
-        responses = batch.get("responses", [])
-        if len(responses) != 1:
+        responses = batch.get("responses") if isinstance(batch, dict) else None
+        if not isinstance(responses, list) or len(responses) != 1:
             raise SyncError("Incomplete contact batch response.")
         response = responses[0]
-        if (
-            response.get("requestedResourceName") != resource
-            or response.get("status", {}).get("code", 0) != 0
-            or response.get("httpStatusCode", 200) != 200
-        ):
-            error = (
-                ContactFailure
-                if (
-                    response.get("status", {}).get("code") == 5
-                    or response.get("httpStatusCode") == 404
-                )
-                else SyncError
-            )
-            raise error(
+        if not isinstance(response, dict) or response.get("requestedResourceName") != resource:
+            raise SyncError("Incomplete contact batch response.")
+        status = response.get("status", {})
+        if not isinstance(status, dict):
+            raise SyncError("Incomplete contact batch response.")
+        code, http = status.get("code", 0), response.get("httpStatusCode", 200)
+        if not isinstance(code, int) or not isinstance(http, int):
+            raise SyncError("Incomplete contact batch response.")
+        if code in {0, 5} and http in {200, 404} and (code == 5 or http == 404):
+            return None
+        if code != 0 or http != 200:
+            raise SyncError(
                 "Contact could not be read completely; check its URL and authorized account."
             )
         person = response.get("person")
+        if not isinstance(person, dict) or person.get("resourceName") != resource:
+            raise SyncError("Incomplete contact response.")
+        return person
+
+    def get_contact(self, resource: str, fields: str = CONTACT_FIELDS) -> dict:
+        person = self._read_contact(resource, fields)
+        if person is None:
+            raise ContactFailure(
+                "Contact could not be read completely; check its URL and authorized account."
+            )
         validate_contact(person)
         return person
+
+    def remove_contact(self, person):
+        """Recheck, delete once, and independently verify saved-contact absence.
+
+        deleteContact has no etag precondition: the final read/write race cannot be eliminated.
+        A missing precheck is a no-op; arbitrary read errors never count as deletion evidence.
+        """
+        resource = person["resourceName"]
+        latest = self._read_contact(resource, CONTACT_FIELDS)
+        if latest is None:
+            return False
+        try:
+            validate_contact(latest)
+            if contact_source(latest) != contact_source(person) or latest != person:
+                raise SyncError("Contact changed since preview.")
+        except SyncError as exc:
+            raise ContactFailure(
+                "Contact changed since preview; not removed. Rerun preview."
+            ) from exc
+        result = self.write(
+            self.people.people().deleteContact(resourceName=resource), operation="deletion"
+        )
+        try:
+            if result != {}:
+                raise SyncError("Unexpected deletion response.")
+            saved = self._read_contact(resource, "metadata")
+            if saved is not None:
+                metadata = saved.get("metadata")
+                sources = metadata.get("sources") if isinstance(metadata, dict) else None
+                if (
+                    not isinstance(sources, list)
+                    or not sources
+                    or any(
+                        not isinstance(source, dict)
+                        or source.get("type") not in ("CONTACT", "PROFILE", "DOMAIN_PROFILE")
+                        or not source.get("id")
+                        for source in sources
+                    )
+                ):
+                    raise SyncError("Incomplete deletion verification response.")
+                if any(source["type"] == "CONTACT" for source in sources):
+                    raise ContactVerificationFailure(
+                        "Saved contact is still present after deletion."
+                    )
+        except ContactVerificationFailure:
+            raise
+        except SyncError as exc:
+            raise WriteUnverified(
+                "Deletion was submitted but could not be verified; inspect Google Contacts Trash before retrying."
+            ) from exc
+        return True
 
     def apply(self, plan: Plan) -> bool:
         if not plan.additions:

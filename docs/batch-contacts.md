@@ -4,6 +4,7 @@
 
 These commands share multiple-contact input and review rules:
 
+- Remove whole contacts: `remove-contact`.
 - Read fields: `list-email`, `list-phone`, `list-label`.
 - Edit emails: `add-email`, `remove-email`.
 - Edit phones: `add-phone`, `remove-phone`, `format-phone`.
@@ -38,7 +39,7 @@ fields) prepares a field-specific batch preview. Commands reading a whole contac
 
 ## Search instead of identifiers
 
-The eleven commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
+The batch commands above also accept `--search`, `--name`, `--email`, `--phone`, `--company`,
 `--filter-label`, and `--exact`. Use filters **instead of** `--contact`/`--contact-file`; mixing
 these modes is an error before account access. `--exact` alone is not a search.
 
@@ -370,3 +371,19 @@ contact-specific failure, uncertain-write, interruption, and verification rules 
 
 Phone completion summaries use one timestamp, lead with verified changes, and omit zero-count
 failure bookkeeping. Unchanged and unselected contacts are reported separately when nonzero.
+
+## Whole-contact removal
+
+`remove-contact` (alias `remove-contacts`) follows the same identifier/file/filter, ambiguity,
+selection, and batch-outcome rules. Inputs are mandatory. Each number represents one whole
+contact, not one field. Final confirmation explicitly names Google Contacts Trash.
+
+Previews show identifying details, then each selected contact is read afresh before deletion.
+A changed source, etag, or returned contact state refuses that deletion. Unlike field updates,
+Google's delete endpoint has no etag precondition, so a final read/write race remains possible.
+Explicit absence before deletion is a no-op. After deletion, independently verify absence of the
+saved contact source; malformed responses and failed reads are not proof of removal.
+
+Completion reports verified removals, already-absent and unselected contacts, and nonzero failure
+counts. Uncertain writes stop the batch without replay. Recovery is through Google Contacts
+Trash, not a CLI restore endpoint; see [removal and recovery](command-reference.md#remove-contact).

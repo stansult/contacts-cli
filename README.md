@@ -134,6 +134,7 @@ More commands and details:
 
 | Task | Commands / guide |
 | --- | --- |
+| Move whole contacts to Trash, with browser recovery | [remove-contact](docs/command-reference.md#remove-contact) |
 | Inspect fields | [list-email](docs/command-reference.md#list-email), [list-phone](docs/command-reference.md#list-phone-and-remove-phone), [list-label](docs/command-reference.md#list-label) |
 | Add/remove emails, including quoted `*` removal patterns | [add-email / remove-email](docs/command-reference.md#add-email-and-remove-email) |
 | Add/remove phone entries, clean up duplicates, or format numbers | [add-phone](docs/command-reference.md#adding-phones), [format-phone](docs/command-reference.md#format-phone), [remove-phone](docs/command-reference.md#list-phone-and-remove-phone) |
