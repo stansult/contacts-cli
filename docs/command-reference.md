@@ -1404,6 +1404,12 @@ error logs. See the [shared batch rules](batch-contacts.md). No Created or Dupli
 
 API contract: [modify contact group members](https://developers.google.com/people/api/rest/v1/contactGroups.members/modify).
 
+When every resolved contact already has the requested labels, batch addition ends with a
+checked-contact count and no viewing menu. Batch removal does the same when no labels match.
+Membership-save summaries use one timestamp, distinguish saved changes from changes already
+applied since preview, and show only nonzero exception counts. Partial failures retain details
+about the affected contact and label.
+
 ## Remove-label
 
 ```sh
@@ -1625,8 +1631,12 @@ with the checked-contact count and finish without a viewing menu.
 
 All previews are read before any writes. Update each selected contact once. Stale previews and
 contact-specific failures can continue with other contacts; uncertain writes and failed readbacks
-stop the batch. The summary distinguishes verified, failed, unverified, and unattempted contacts.
+stop the batch. The summary reports verified changes and shows only nonzero failed, unverified, or unattempted counts.
 See the [shared batch rules](batch-contacts.md#batch-custom-field-removal).
+
+Batch custom-field completion uses one timestamp for the summary block, includes the number of
+verified contacts, and omits zero-valued exception counts. Unchanged and unselected contacts are
+reported separately when present.
 
 ### Custom-field matching rules
 

@@ -145,3 +145,33 @@ def test_fixture_rejects_only_selected_contact_without_mutating_it(server):
     assert other["phoneNumbers"] == []
     assert other["emailAddresses"] == original["emailAddresses"]
     assert server.writes == 1
+
+
+def test_membership_fixture_blocks_last_group_without_changing_other_fields(server):
+    resource = "contactGroups/only"
+    server.groups[resource] = {
+        "resourceName": resource,
+        "name": "Only",
+        "groupType": "USER_CONTACT_GROUP",
+    }
+    server.person["memberships"] = [
+        {"contactGroupMembership": {"contactGroupResourceName": resource}}
+    ]
+    original = deepcopy(server.person)
+    assert fetch(
+        server, f"/v1/{resource}/members:modify", "POST", {"resourceNamesToRemove": ["people/c123"]}
+    ) == (200, {"canNotRemoveLastContactGroupResourceNames": ["people/c123"]})
+    assert server.person == original
+    server.person["memberships"].append(
+        {"contactGroupMembership": {"contactGroupResourceName": "contactGroups/myContacts"}}
+    )
+    assert fetch(
+        server, f"/v1/{resource}/members:modify", "POST", {"resourceNamesToRemove": ["people/c123"]}
+    ) == (200, {})
+    assert server.person["memberships"] == [
+        {"contactGroupMembership": {"contactGroupResourceName": "contactGroups/myContacts"}}
+    ]
+    assert {k: v for k, v in server.person.items() if k != "memberships"} == {
+        k: v for k, v in original.items() if k != "memberships"
+    }
+    assert server.groups[resource]["name"] == "Only"

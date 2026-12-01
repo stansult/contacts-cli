@@ -68,7 +68,8 @@ def test_failure_policy(api, server, monkeypatch, tmp_path, capsys, failure, cod
     )
     assert (label in memberships(other)) == continues
     output = capsys.readouterr().out
-    assert f"{0 if continues else 1} not attempted" in output
+    assert ("1 not attempted" in output) is (not continues)
+    assert "0 not attempted" not in output
 
 
 def test_all_shared_labels_created_before_memberships(api, server, monkeypatch, tmp_path):
@@ -189,7 +190,7 @@ def test_partial_contact_failure_continues_with_label_evidence(
     output = capsys.readouterr().out
     assert "Labels verified on this contact: Test" in output
     assert "Label not applied: Second" in output
-    assert "1 verified; 1 failed; 0 unverified; 0 not attempted" in output
+    assert "Contacts needing attention: 1 failed." in output
 
 
 def test_concurrent_membership_is_verified_without_write(
@@ -214,7 +215,7 @@ def test_concurrent_membership_is_verified_without_write(
     path.write_text("c123\nc456\n")
     assert cli.main(["add-label", "--contact-file", str(path), "--label", "Test", "--apply"]) == 0
     assert server.writes == baseline
-    assert "0 saved; 2 already applied since preview" in capsys.readouterr().out
+    assert "Already applied since preview: 2." in capsys.readouterr().out
 
 
 def test_shared_creation_failure_prevents_all_contact_writes(
@@ -268,7 +269,7 @@ def test_interrupted_write_is_unverified(api, server, monkeypatch, tmp_path, cap
     path = tmp_path / "contacts.txt"
     path.write_text("c123\nc456\n")
     assert cli.main(["add-label", "--contact-file", str(path), "--label", "Test", "--apply"]) == 130
-    assert "0 verified; 0 failed; 1 unverified; 1 not attempted" in capsys.readouterr().out
+    assert "Contacts needing attention: 1 unverified; 1 not attempted." in capsys.readouterr().out
 
 
 def test_invalid_combined_input_stops_before_authorization(monkeypatch, tmp_path):

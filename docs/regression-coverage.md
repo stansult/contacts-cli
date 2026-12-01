@@ -2154,3 +2154,20 @@ and cannot authorize a write. Both new cases failed before the read-only exit ch
 - Two routing cases and both broken-link cases failed before the implementation change.
   Temporary fixture directories contain only synthetic Markdown; no application or Google calls
   are needed to establish these contracts.
+
+
+### Label and custom-field transcript review
+
+- `usability-label-custom.json` exercises account and contact label operations, case choices,
+  wildcard and subset removals, custom-field exact pairs and case variants, duplicate counts,
+  mixed unchanged contacts, cancellation, reselection, partial success, reruns, and long views.
+- Eight transcript regressions failed before correcting all-unchanged label viewing prompts
+  and zero-heavy label/custom-field completion summaries. The corrected flows finish no-ops
+  directly and retain nonzero failure information in one summary block.
+- Existing failure-policy assertions now require absent zero counts while still asserting
+  continuation, interruption, unverified writes, and remaining unattempted contacts.
+- The independent last-membership fixture contract failed when its guard was temporarily
+  disabled, then passed after restoration. No temporary fault is retained.
+- The scenario runner checks account group definitions and the unrelated fixture contact as
+  well as every target's complete editable state. These are synthetic offline outcomes;
+  transcript inspection remains a separate usability review.

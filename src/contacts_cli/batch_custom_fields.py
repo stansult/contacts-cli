@@ -13,7 +13,7 @@ from .custom_fields import (
     verify_custom_fields,
 )
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
-from .output import emit, emit_list
+from .output import emit, emit_list, preview_block
 from .progress import StageProgress
 from .selection import review_selection
 
@@ -198,17 +198,32 @@ def save_changes(api, plans, *, unchanged, unselected, remove=True):
         else:
             verified += 1
             changed += count
-    emit(
-        f"{completed} and verified {changed} custom field {'entry' if changed == 1 else 'entries'}."
-    )
-    emit(
-        f"Contacts: {verified} verified; {failed} failed; {unverified} unverified; "
-        f"{len(plans) - attempted} not attempted."
-    )
-    if unchanged or unselected:
-        emit(f"Contacts unchanged: {unchanged}; not selected: {unselected}.")
-    if status and (verified or unverified):
-        emit(
-            "Completed changes remain saved. Review failed or unverified contacts before retrying."
-        )
+    with preview_block():
+        if verified:
+            emit(
+                f"{completed} and verified {changed} custom field "
+                f"{'entry' if changed == 1 else 'entries'} on "
+                f"{verified} {'contact' if verified == 1 else 'contacts'}."
+            )
+        else:
+            emit("No custom field changes verified.")
+        issues = [
+            f"{count} {label}"
+            for count, label in (
+                (failed, "failed"),
+                (unverified, "unverified"),
+                (len(plans) - attempted, "not attempted"),
+            )
+            if count
+        ]
+        if issues:
+            emit("Contacts needing attention: " + "; ".join(issues) + ".")
+        if unchanged:
+            emit(f"Left {unchanged} {'contact' if unchanged == 1 else 'contacts'} unchanged.")
+        if unselected:
+            emit(f"Skipped {unselected} unselected {'contact' if unselected == 1 else 'contacts'}.")
+        if status and (verified or unverified):
+            emit(
+                "Completed changes remain saved. Review failed or unverified contacts before retrying."
+            )
     return status

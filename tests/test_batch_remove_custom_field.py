@@ -144,7 +144,8 @@ def test_failure_policy_real_save(api, server, monkeypatch, capsys, kind, code, 
     )
     assert len(other["userDefined"]) == (1 if continues else 6)
     output = capsys.readouterr().out
-    assert f"{0 if continues else 1} not attempted" in output
+    assert ("1 not attempted" in output) is (not continues)
+    assert "0 not attempted" not in output
     if kind == "stale":
         assert server.person["userDefined"][-1]["value"] == "New"
         assert server.writes == baseline + 1
@@ -191,7 +192,7 @@ def test_empty_values_duplicates_and_final_field(api, server, monkeypatch, capsy
     assert server.person["userDefined"] == [kept]
     assert other["userDefined"] == []
     assert server.writes == baseline + 2
-    assert "Removed and verified 3 custom field entries." in capsys.readouterr().out
+    assert "Removed and verified 3 custom field entries on 2 contacts." in capsys.readouterr().out
 
 
 def test_redirected_preview(api, server, monkeypatch, capsys):

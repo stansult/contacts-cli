@@ -102,8 +102,8 @@ def test_success_summary_is_not_repeated(remove, count, api, server, monkeypatch
         assert output.count(f"{verb} and verified label:") == (count if count > 1 else 0)
         assert f"{verb} and verified {count} label" in output
     else:
-        assert output.count("Contacts: 1 verified;") == 1
-        assert f"Label additions: {count} saved" in output
+        assert output.count("Completed all selected label changes on 1 contact.") == 1
+        assert f"Saved and verified {count} label addition" in output
 
 
 @pytest.mark.parametrize("answer", ["2", "3"])

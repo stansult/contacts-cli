@@ -50,7 +50,8 @@ Answers are explicit. Unexpected prompts, unused answers, and an unexpected end 
 scenario. A page-navigation instruction traverses the actual generated pages and records the real
 `p`, `n`, and Enter answers. It does not choose mutation decisions. Field inputs and intentional
 scenario combinations live in `tests/fixtures/usability-scenarios.json` and
-`tests/fixtures/usability-email-phone.json`; the runner lives in
+`tests/fixtures/usability-email-phone.json`, plus labels and custom fields in
+`tests/fixtures/usability-label-custom.json`; the runner lives in
 `tests/test_usability_transcripts.py`. Normal `make check` runs their assertions without exporting
 permanent artifacts. `tests/transcript_capture.py` is reusable capture infrastructure.
 
@@ -61,6 +62,15 @@ semantics independently of the CLI scenarios. Contact-specific write rejection i
 against the fake transport before relying on it for partial-success scenarios. Per-contact starting
 overrides model mixed states; optional reruns assert no extra prompts, writes, or data changes.
 Synthetic saved names include display names so single-contact output reflects normal API responses.
+Label scenarios seed account groups separately from contact memberships. Assertions preserve group
+names/definitions and unrelated account contacts, including cancellation and membership removal.
+Account-only scenarios omit contact targets entirely. The last-membership rejection contract is
+checked directly against the fake transport, including preservation and a subsequent allowed removal.
+
+The label/custom-field collection covers account creation/listing, case choices, wildcard removal,
+subset selection, exact-pair duplicates, case-variant pairs, mixed unchanged contacts, cancellation,
+return to selection, partial failures, repeat no-ops, full views, and paging. It complements existing
+focused error-policy tests; it does not enumerate every possible service failure.
 
 ### Limits
 

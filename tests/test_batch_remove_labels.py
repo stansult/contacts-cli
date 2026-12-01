@@ -111,7 +111,9 @@ def test_saving_failure_policy(api, server, monkeypatch, failure, code, continue
         == code
     )
     assert (label not in memberships(other)) == continues
-    assert f"{0 if continues else 1} not attempted" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert ("1 not attempted" in output) is (not continues)
+    assert "0 not attempted" not in output
 
 
 def test_partial_contact_success_and_last_group_refusal(api, server, monkeypatch, capsys):
@@ -144,7 +146,7 @@ def test_partial_contact_success_and_last_group_refusal(api, server, monkeypatch
     assert memberships(server.person) == {extra}
     assert label not in memberships(other)
     output = capsys.readouterr().out
-    assert "1 verified; 1 failed" in output
+    assert "Contacts needing attention: 1 failed." in output
     assert "Labels verified on this contact: Test" in output
     assert "Label not removed: Second" in output
 
@@ -221,7 +223,7 @@ def test_missing_and_noop_contacts(api, server, monkeypatch, capsys):
         == 0
     )
     assert server.writes == baseline + 1
-    assert "Contacts unchanged: 1" in capsys.readouterr().out
+    assert "Left 1 contact unchanged." in capsys.readouterr().out
 
 
 def test_already_removed_since_preview(api, server, monkeypatch, capsys):
@@ -246,7 +248,7 @@ def test_already_removed_since_preview(api, server, monkeypatch, capsys):
         == 0
     )
     assert server.writes == baseline + 1
-    assert "1 already removed since preview" in capsys.readouterr().out
+    assert "Already removed since preview: 1." in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("answers", [["v", "12", "y"], ["p", "q", "12", "y"]])

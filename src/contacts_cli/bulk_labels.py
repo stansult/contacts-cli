@@ -36,6 +36,11 @@ def run_bulk_labels(args, api, resources, confirm):
             plans[number] = (person, additions)
         else:
             unchanged.append((number, describe_contact(person)))
+    if not plans:
+        emit(
+            f"All requested labels already exist on {len(people)} {'contact' if len(people) == 1 else 'contacts'}; no changes made."
+        )
+        return 0
     with preview_block():
         if unchanged:
             emit("", primary=False)
@@ -45,9 +50,6 @@ def run_bulk_labels(args, api, resources, confirm):
                 unit=("contact", "contacts"),
                 numbered=False,
             )
-        if not plans:
-            emit("All requested labels are already on these contacts; no changes made.")
-            return 0
         common = next(iter(plans.values()))[1]
         if any(additions != common for _, additions in plans.values()):
             common = None
@@ -203,17 +205,30 @@ def save_label_plans(api, plans, selected, labels, *, unchanged=0, unselected=0,
                 emit("Labels not attempted on this contact: " + ", ".join(remaining), primary=False)
             if not isinstance(exc, (ContactFailure, ContactVerificationFailure)):
                 break
-    emit(
-        f"Contacts: {verified} verified; {failed} failed; {unverified} unverified; "
-        f"{len(selected) - completed} not attempted."
-    )
-    emit(
-        f"Label {operation}: {added} saved; "
-        f"{additions_verified - added} already "
-        f"{'removed' if remove else 'applied'} since preview."
-    )
-    if unchanged or unselected:
-        emit(f"Contacts unchanged: {unchanged}; not selected: {unselected}.")
-    if status and (added or unverified or created):
-        emit("Completed changes remain saved. Inspect unverified results before retrying.")
+    with preview_block():
+        emit(f"Saved and verified {added} label {operation[:-1] if added == 1 else operation}.")
+        if verified:
+            emit(
+                f"Completed all selected label changes on {verified} {'contact' if verified == 1 else 'contacts'}."
+            )
+        already = additions_verified - added
+        if already:
+            emit(f"Already {'removed' if remove else 'applied'} since preview: {already}.")
+        issues = [
+            f"{count} {label}"
+            for count, label in (
+                (failed, "failed"),
+                (unverified, "unverified"),
+                (len(selected) - completed, "not attempted"),
+            )
+            if count
+        ]
+        if issues:
+            emit("Contacts needing attention: " + "; ".join(issues) + ".")
+        if unchanged:
+            emit(f"Left {unchanged} {'contact' if unchanged == 1 else 'contacts'} unchanged.")
+        if unselected:
+            emit(f"Skipped {unselected} unselected {'contact' if unselected == 1 else 'contacts'}.")
+        if status and (added or unverified or created):
+            emit("Completed changes remain saved. Inspect unverified results before retrying.")
     return status

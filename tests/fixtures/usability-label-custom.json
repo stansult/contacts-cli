@@ -1,0 +1,1598 @@
+[
+  {
+    "id": "custom-add-1",
+    "description": "custom add 1.",
+    "command": "add-custom-field",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Keep",
+            "value": "Original"
+          },
+          {
+            "key": "Status",
+            "value": "Active"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "custom-add-2",
+    "description": "custom add 2.",
+    "command": "add-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Keep",
+            "value": "Original"
+          },
+          {
+            "key": "Status",
+            "value": "Active"
+          }
+        ]
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "rerun": true
+  },
+  {
+    "id": "custom-add-subset",
+    "description": "custom add subset.",
+    "command": "add-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "userDefined": [
+            {
+              "key": "Keep",
+              "value": "Original"
+            },
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        }
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    }
+  },
+  {
+    "id": "custom-add-case-variants",
+    "description": "custom add case variants.",
+    "command": "add-custom-field",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "status",
+      "active",
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Status",
+            "value": "Active"
+          },
+          {
+            "key": "status",
+            "value": "active"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "custom-add-noop",
+    "description": "custom add noop.",
+    "command": "add-custom-field",
+    "count": 12,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "custom-add-cancel",
+    "description": "custom add cancel.",
+    "command": "add-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": []
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "custom-add-reselect",
+    "description": "custom add reselect.",
+    "command": "add-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": []
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "all",
+      "n",
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "userDefined": [
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-add-partial-failure",
+    "description": "custom add partial failure.",
+    "command": "add-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": []
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 1,
+      "overrides": {
+        "2": {
+          "userDefined": [
+            {
+              "key": "Status",
+              "value": "Active"
+            }
+          ]
+        }
+      }
+    },
+    "reject_contacts": [
+      1
+    ]
+  },
+  {
+    "id": "custom-add-long",
+    "description": "custom add long.",
+    "command": "add-custom-field",
+    "count": 12,
+    "saved": {
+      "userDefined": []
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "v",
+      "1-2",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        60,
+        18
+      ]
+    ]
+  },
+  {
+    "id": "custom-remove-duplicates",
+    "description": "custom remove duplicates.",
+    "command": "remove-custom-field",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--key",
+      "Status"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Keep",
+            "value": "Original"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "custom-remove-case-subset",
+    "description": "custom remove case subset.",
+    "command": "remove-custom-field",
+    "count": 1,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "status",
+          "value": "active"
+        },
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--key",
+      "Status",
+      "--value",
+      "Active"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Status",
+            "value": "Active"
+          },
+          {
+            "key": "Keep",
+            "value": "Original"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "custom-remove-batch",
+    "description": "custom remove batch.",
+    "command": "remove-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--key",
+      "status"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Keep",
+            "value": "Original"
+          }
+        ]
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "rerun": true
+  },
+  {
+    "id": "custom-remove-cancel",
+    "description": "custom remove cancel.",
+    "command": "remove-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "args": [
+      "--key",
+      "Status"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "custom-remove-noop",
+    "description": "custom remove noop.",
+    "command": "remove-custom-field",
+    "count": 12,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--key",
+      "Missing"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "custom-remove-partial-failure",
+    "description": "custom remove partial failure.",
+    "command": "remove-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--key",
+      "Status"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 1,
+      "overrides": {
+        "2": {
+          "userDefined": [
+            {
+              "key": "Keep",
+              "value": "Original"
+            }
+          ]
+        }
+      }
+    },
+    "reject_contacts": [
+      1
+    ]
+  },
+  {
+    "id": "label-add-1",
+    "description": "label add 1.",
+    "command": "add-label",
+    "count": 1,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          },
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/recruiter"
+            }
+          }
+        ]
+      }
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "label-add-2",
+    "description": "label add 2.",
+    "command": "add-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          },
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/recruiter"
+            }
+          }
+        ]
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "label-add-subset",
+    "description": "label add subset.",
+    "command": "add-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "memberships": [
+            {
+              "contactGroupMembership": {
+                "contactGroupResourceName": "contactGroups/myContacts"
+              }
+            },
+            {
+              "contactGroupMembership": {
+                "contactGroupResourceName": "contactGroups/recruiter"
+              }
+            }
+          ]
+        }
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-add-cancel-new",
+    "description": "label add cancel new.",
+    "command": "add-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "New"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-add-existing-noop",
+    "description": "label add existing noop.",
+    "command": "add-label",
+    "count": 12,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "View full list",
+        "Choose an option"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-add-case-use",
+    "description": "label add case use.",
+    "command": "add-label",
+    "count": 1,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "recruiter"
+    ],
+    "answers": [
+      "1",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          },
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/recruiter"
+            }
+          }
+        ]
+      }
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-add-case-cancel",
+    "description": "label add case cancel.",
+    "command": "add-label",
+    "count": 1,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "recruiter"
+    ],
+    "answers": [
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-remove-1",
+    "description": "label remove 1.",
+    "command": "remove-label",
+    "count": 1,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "rec*"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          }
+        ]
+      }
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "label-remove-2",
+    "description": "label remove 2.",
+    "command": "remove-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "rec*"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          }
+        ]
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "label-remove-subset",
+    "description": "label remove subset.",
+    "command": "remove-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/test"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "*"
+    ],
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "1": {
+          "memberships": [
+            {
+              "contactGroupMembership": {
+                "contactGroupResourceName": "contactGroups/myContacts"
+              }
+            },
+            {
+              "contactGroupMembership": {
+                "contactGroupResourceName": "contactGroups/recruiter"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-remove-noop",
+    "description": "label remove noop.",
+    "command": "remove-label",
+    "count": 12,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "*"
+    ],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "absent": [
+        "View full list",
+        "Choose an option"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-remove-cancel",
+    "description": "label remove cancel.",
+    "command": "remove-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-list-contact",
+    "description": "label list contact.",
+    "command": "list-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        }
+      ]
+    },
+    "args": [],
+    "answers": [],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    }
+  },
+  {
+    "id": "label-list-account",
+    "description": "label list account.",
+    "command": "list-label",
+    "count": 0,
+    "saved": {},
+    "args": [],
+    "answers": [],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "Recruiter",
+        "Test"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "account": true
+  },
+  {
+    "id": "label-account-case-keep",
+    "description": "label account case keep.",
+    "command": "add-label",
+    "count": 0,
+    "saved": {},
+    "args": [
+      "--label",
+      "recruiter"
+    ],
+    "answers": [
+      "1"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "account": true
+  },
+  {
+    "id": "label-account-cancel",
+    "description": "label account cancel.",
+    "command": "add-label",
+    "count": 0,
+    "saved": {},
+    "args": [
+      "--label",
+      "New"
+    ],
+    "answers": [
+      "n"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "account": true
+  },
+  {
+    "id": "label-account-create",
+    "description": "label account create.",
+    "command": "add-label",
+    "count": 0,
+    "saved": {},
+    "args": [
+      "--label",
+      "New"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "groups": {
+        "contactGroups/recruiter": {
+          "resourceName": "contactGroups/recruiter",
+          "name": "Recruiter",
+          "groupType": "USER_CONTACT_GROUP",
+          "memberCount": 2
+        },
+        "contactGroups/test": {
+          "resourceName": "contactGroups/test",
+          "name": "Test",
+          "groupType": "USER_CONTACT_GROUP",
+          "memberCount": 0
+        },
+        "contactGroups/created2": {
+          "resourceName": "contactGroups/created2",
+          "name": "New",
+          "groupType": "USER_CONTACT_GROUP"
+        }
+      }
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "account": true,
+    "rerun": true
+  },
+  {
+    "id": "label-add-long",
+    "description": "label add long.",
+    "command": "add-label",
+    "count": 30,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [
+      {
+        "pages": "all"
+      },
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "geometries": [
+      [
+        60,
+        18
+      ]
+    ]
+  },
+  {
+    "id": "label-add-2-mixed",
+    "description": "One unchanged contact and one addition.",
+    "command": "add-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "Recruiter"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          },
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/recruiter"
+            }
+          }
+        ]
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "saved_overrides": {
+      "1": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/myContacts"
+            }
+          },
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/recruiter"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "custom-add-2-mixed",
+    "description": "One unchanged contact and one addition.",
+    "command": "add-custom-field",
+    "count": 2,
+    "saved": {
+      "userDefined": [
+        {
+          "key": "Keep",
+          "value": "Original"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "Status",
+      "Active"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "userDefined": [
+          {
+            "key": "Keep",
+            "value": "Original"
+          },
+          {
+            "key": "Status",
+            "value": "Active"
+          }
+        ]
+      },
+      "absent": [
+        "0 failed",
+        "0 unverified",
+        "0 not attempted",
+        "Contacts unchanged:"
+      ]
+    },
+    "saved_overrides": {
+      "1": {
+        "userDefined": [
+          {
+            "key": "Keep",
+            "value": "Original"
+          },
+          {
+            "key": "Status",
+            "value": "Active"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "label-remove-blocked-first",
+    "description": "Last membership cannot be removed; other contact continues.",
+    "command": "remove-label",
+    "count": 2,
+    "saved": {
+      "memberships": [
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/myContacts"
+          }
+        },
+        {
+          "contactGroupMembership": {
+            "contactGroupResourceName": "contactGroups/recruiter"
+          }
+        }
+      ]
+    },
+    "args": [
+      "--label",
+      "rec*"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "exit": 1,
+      "writes": 2,
+      "overrides": {
+        "2": {
+          "memberships": [
+            {
+              "contactGroupMembership": {
+                "contactGroupResourceName": "contactGroups/myContacts"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "groups": {
+      "contactGroups/recruiter": {
+        "resourceName": "contactGroups/recruiter",
+        "name": "Recruiter",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 2
+      },
+      "contactGroups/test": {
+        "resourceName": "contactGroups/test",
+        "name": "Test",
+        "groupType": "USER_CONTACT_GROUP",
+        "memberCount": 0
+      }
+    },
+    "saved_overrides": {
+      "1": {
+        "memberships": [
+          {
+            "contactGroupMembership": {
+              "contactGroupResourceName": "contactGroups/recruiter"
+            }
+          }
+        ]
+      }
+    }
+  }
+]

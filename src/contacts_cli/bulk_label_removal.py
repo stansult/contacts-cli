@@ -34,6 +34,11 @@ def run_bulk_removals(args, api, resources, confirm):
         by_contact[number] = person
         for name in names:
             entries[len(entries) + 1] = (number, name)
+    if not entries:
+        emit(
+            f"No matching labels found across {len(people)} {'contact' if len(people) == 1 else 'contacts'}; no changes made."
+        )
+        return 0
     with preview_block():
         if unchanged:
             emit_list(
@@ -42,9 +47,6 @@ def run_bulk_removals(args, api, resources, confirm):
                 unit=("contact", "contacts"),
                 numbered=False,
             )
-        if not entries:
-            emit("No matching labels on these contacts; no changes made.")
-            return 0
 
         # Each row is one selectable membership, including its target contact.
         def rows_for(numbers):

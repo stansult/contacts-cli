@@ -58,6 +58,9 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
         person.update(deepcopy(case.get("saved_overrides", {}).get(str(i + 1), {})))
         server.created[person["resourceName"]] = person
         people.append(person)
+    server.groups.update(deepcopy(case.get("groups", {})))
+    original_groups = deepcopy(server.groups)
+    original_account_contact = deepcopy(server.person)
     original = deepcopy(people)
     server.reject_write = case.get("reject_write", False)
     server.reject_write_resources = {
@@ -67,7 +70,9 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
     targets.write_text("\n".join(p["resourceName"] for p in people))
     input_file = tmp_path / "input.json"
     input_file.write_text(json.dumps(case.get("edits", {}), indent=2))
-    args = [case.get("command", "add-field"), "--contact-file", str(targets)]
+    args = [case.get("command", "add-field")]
+    if not case.get("account"):
+        args += ["--contact-file", str(targets)]
     if "args" in case:
         args += case["args"]
     else:
@@ -110,6 +115,8 @@ def test_usability_scenario(api, server, monkeypatch, tmp_path, request, case, g
         answers.assert_finished()
         assert result == case["expected"].get("exit", 0)
         assert server.writes == case["expected"]["writes"]
+        assert server.groups == case["expected"].get("groups", original_groups)
+        assert server.person == original_account_contact
         text = screen_text(stream.getvalue())
         for phrase in case["expected"].get("contains", []):
             assert phrase in text

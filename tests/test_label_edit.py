@@ -104,7 +104,7 @@ def test_case_choice_updates_applied_label(api, server, monkeypatch, capsys):
     monkeypatch.setattr(contact_create, "choose_label", lambda *a, **k: "Recruiter")
     assert cli.main(ARGS + ["--label", "recruiter", "--apply"]) == 0
     assert resource in str(server.person["memberships"])
-    assert "Label additions: 1 saved" in capsys.readouterr().out
+    assert "Saved and verified 1 label addition." in capsys.readouterr().out
     assert len(server.groups) == 1
 
 

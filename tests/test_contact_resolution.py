@@ -184,7 +184,7 @@ def test_bulk_failure_stops_and_reports(api, server, monkeypatch, tmp_path, caps
     result = cli.main(["add-label", "--contact-file", str(path), "--label", "Test", "--apply"])
     assert result == {"identity": 1, "verify": 3, "interrupt": 130}[failure]
     assert server.writes == baseline + 1
-    assert "Label additions: 1 saved" in capsys.readouterr().out
+    assert "Saved and verified 1 label addition." in capsys.readouterr().out
 
 
 def test_remove_contact_file_missing_before_access(monkeypatch):

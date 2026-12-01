@@ -173,7 +173,8 @@ def test_failure_policy_real_save(api, server, monkeypatch, capsys, kind, code, 
     )
     assert len(other["userDefined"]) == (4 if continues else 3)
     output = capsys.readouterr().out
-    assert f"{0 if continues else 1} not attempted" in output
+    assert ("1 not attempted" in output) is (not continues)
+    assert "0 not attempted" not in output
     if kind == "stale":
         assert server.person["userDefined"][-1]["value"] == "New"
         assert server.writes == baseline + 1
