@@ -143,7 +143,11 @@ def contact_filters(
                 )
             criteria.append((key, parsed))
         elif key == "email":
-            criteria.append((key, address_key(bare_address(value))))
+            try:
+                address = bare_address(value)
+            except SyncError as exc:
+                raise SyncError(f"--email {value!r}: {exc}") from exc
+            criteria.append((key, address_key(address)))
         else:
             criteria.append((key, normalized(value)))
     return ContactFilters(tuple(criteria), values["label"], exact)

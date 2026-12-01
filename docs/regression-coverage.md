@@ -2408,3 +2408,15 @@ Five assertions failed on the duplicated-detail implementation before the fix. T
 transcripts also cover a long single conflict with full viewing and local saved-entry selection.
 Only exact, immediately preceding single-conflict proposals are reused; mutation decisions and
 final approval remain separate.
+
+### Contextual input errors
+
+`test_input_error_messages.py` covers explicit email filters, inline and file-based email edits,
+control characters, JSON filesystem/encoding/syntax errors, duplicate keys, nonstandard constants,
+and malformed contact-list responses. Invalid CLI inputs stop before authorization. Contact-read
+errors are shared across lookup and duplicate checking without referring to contact creation;
+actual Gmail parsing retains its header-specific diagnostics.
+
+Before the fix, 25 new cases failed for the intended missing context or misleading wording.
+The two duplicate-key cases already preserved their path and reason. These tests use local files
+and injected response values; no live Google access is involved.

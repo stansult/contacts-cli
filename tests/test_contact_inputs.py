@@ -122,7 +122,7 @@ def test_bad_files(tmp_path, content):
 
 
 def test_missing_file(tmp_path):
-    with pytest.raises(SyncError, match="could not read"):
+    with pytest.raises(SyncError, match="file not found"):
         load_contact_inputs(file=tmp_path / "missing.json")
 
 

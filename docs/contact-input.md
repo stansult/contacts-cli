@@ -27,6 +27,10 @@ count; errors identify the file or contact and field. Exit codes are 0 for valid
 or validation errors, and 2 for invalid command arguments. It does not check label existence or
 guarantee Google will accept the contacts. `add-contact` validates again before proceeding.
 
+File errors distinguish a missing/unreadable file, invalid UTF-8, and invalid JSON. JSON syntax
+errors include the file path, line, and column; duplicate keys and nonstandard constants report
+what was rejected. These checks run before Google authorization.
+
 ## Inline or file input
 
 ```sh

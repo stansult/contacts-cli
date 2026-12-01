@@ -29,6 +29,10 @@ Custom fields support JSON edits as well as the specialized custom-field command
 remain separate label commands; photos are outside this feature's scope. Do not infer that every field the API exposes
 is editable through these commands.
 
+File errors distinguish missing/unreadable files, invalid UTF-8, and invalid JSON before
+authorization. Syntax errors identify the path, line, and column; duplicate keys and nonstandard
+constants identify the rejected content.
+
 ## Choose contacts
 
 To inspect saved fields without an edit preview, use

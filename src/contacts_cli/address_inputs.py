@@ -26,7 +26,12 @@ def matches_address_pattern(address, pattern):
 
 def bare_address(value):
     address = value.strip()
-    parsed = parse_from_details([address])
+    try:
+        parsed = parse_from_details([address])
+    except SyncError as exc:
+        if any(ord(c) < 32 or ord(c) == 127 for c in address):
+            raise SyncError("invalid control character in email address") from exc
+        raise SyncError("expected a complete email address, such as name@example.com") from exc
     if parsed != ((address, ""),) or "*" in address:
         raise SyncError("expected one supported email address without a name or wildcard")
     if "." not in address.rsplit("@", 1)[1]:

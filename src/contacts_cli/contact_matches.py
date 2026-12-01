@@ -166,21 +166,21 @@ def read_match_contacts(api, *, include_memberships=False):
             )
         )
         if not isinstance(result, dict) or not isinstance(result.get("connections", []), list):
-            raise SyncError("Incomplete contact list; duplicate checking stopped before creation.")
+            raise SyncError("Incomplete contact list returned by Google; contact matching stopped.")
         for person in result.get("connections", []):
             if not isinstance(person, dict):
-                raise SyncError("Invalid contact in duplicate-check response.")
+                raise SyncError("Invalid contact returned by Google; contact matching stopped.")
             resource = person.get("resourceName")
             if (
                 not isinstance(resource, str)
                 or not re.fullmatch(r"people/[A-Za-z0-9_-]+", resource)
                 or resource in ids
             ):
-                raise SyncError("Missing or repeated contact identity; duplicate checking stopped.")
+                raise SyncError("Missing or repeated contact identity; contact matching stopped.")
             ids.add(resource)
             metadata = person.get("metadata", {})
             if not isinstance(metadata, dict):
-                raise SyncError("Invalid contact metadata; duplicate checking stopped.")
+                raise SyncError("Invalid contact metadata; contact matching stopped.")
             if metadata.get("deleted"):
                 continue
             for field, properties in (
@@ -206,7 +206,7 @@ def read_match_contacts(api, *, include_memberships=False):
                     or any(k in e and not isinstance(e[k], str) for k in properties)
                     for e in entries
                 ):
-                    raise SyncError("Invalid matching fields; duplicate checking stopped.")
+                    raise SyncError("Invalid matching fields; contact matching stopped.")
             # connections.list caps emails/phones at 100; reuse the complete contact read.
             if any(len(person.get(f, [])) >= 100 for f in ("emailAddresses", "phoneNumbers")):
                 person = (
@@ -223,7 +223,7 @@ def read_match_contacts(api, *, include_memberships=False):
         if token is None:
             return people
         if not isinstance(token, str) or not token or token in tokens:
-            raise SyncError("Invalid or repeated contact page token; duplicate checking stopped.")
+            raise SyncError("Invalid or repeated contact page token; contact matching stopped.")
         tokens.add(token)
 
 

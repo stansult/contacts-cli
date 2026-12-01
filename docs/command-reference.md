@@ -249,6 +249,14 @@ but not with `--name`, `--email`, or `--phone`. Use explicit filters to combine 
 Empty values, invalid explicit emails/phones, and incompatible combinations fail before authorization.
 Wildcards are not supported; `*` in name/company text is literal.
 
+`--email` requires a complete bare address such as `person@example.com`, not a domain such as
+`example.com` or a display name such as `Person <person@example.com>`. Invalid email filters
+identify the option and value. Email edit errors identify the option's item number or file line;
+Gmail's “From header” wording is reserved for malformed message headers.
+
+If Google returns incomplete or invalid contact-list data, matching stops with a contact-read
+error rather than treating the partial results as a complete list.
+
 ```sh
 ./contacts-cli list-contact --name Jane --company Example
 ./contacts-cli list-contact --email jane@example.com --filter-label Recruiter

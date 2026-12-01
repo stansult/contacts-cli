@@ -256,20 +256,39 @@ def names_match(expected, actual):
     return True
 
 
+def load_json_file(path, *, encoding="utf-8"):
+    """Distinguish filesystem, encoding, syntax, and strict JSON validation failures."""
+    try:
+        content = path.expanduser().read_text(encoding=encoding)
+    except FileNotFoundError as exc:
+        raise SyncError(f"{path}: file not found; check the path.") from exc
+    except UnicodeError as exc:
+        raise SyncError(f"{path}: file must be UTF-8 text.") from exc
+    except OSError as exc:
+        raise SyncError(f"{path}: could not read file: {exc.strerror or exc}") from exc
+    try:
+        return json.loads(
+            content,
+            object_pairs_hook=unique_keys,
+            parse_constant=lambda value: invalid("JSON", f"invalid constant {value}"),
+        )
+    except json.JSONDecodeError as exc:
+        raise SyncError(
+            f"{path}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+        ) from exc
+    except (ValueError, SyncError) as exc:
+        raise SyncError(f"{path}: invalid JSON: {exc}") from exc
+    except RecursionError as exc:
+        raise SyncError(f"{path}: JSON nesting is too deep.") from exc
+
+
 def load_contact_inputs(
     *, name=None, first_name=None, last_name=None, emails=(), file=None, labels=()
 ):
     for i, label in enumerate(labels, 1):
         text_value(label, f"--label #{i}")
     if file is not None:
-        try:
-            data = json.loads(
-                file.expanduser().read_text(encoding="utf-8"),
-                object_pairs_hook=unique_keys,
-                parse_constant=lambda value: invalid("JSON", f"invalid constant {value}"),
-            )
-        except (OSError, UnicodeError, ValueError, RecursionError) as exc:
-            raise SyncError(f"{file}: could not read valid UTF-8 JSON: {exc}") from exc
+        data = load_json_file(file)
     else:
         data = {}
         names = inline_name(name, first_name, last_name)
