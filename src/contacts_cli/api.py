@@ -110,11 +110,11 @@ def execute(request, *, write: bool = False, operation: str = "update"):
 
 
 class GoogleAPI:
-    def __init__(self, gmail, people):
+    def __init__(self, gmail, people, *, quota=None):
         self.gmail = gmail
         self.people = people
         if self.people is not None:
-            self.people._http.contacts_quota = PeopleQuota()
+            self.people._http.contacts_quota = quota if quota is not None else PeopleQuota()
         self.write_started = False
 
     def close(self):

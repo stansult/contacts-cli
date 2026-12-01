@@ -58,6 +58,11 @@ synchronized with the implementation.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
+- `quota.py` owns People API pacing/countdowns and explicit rate retries. `quota_state.py` supplies
+  the persistent SQLite budget for production connections from `auth.connect`; synthetic API
+  fixtures keep an injected command-local budget. Reserve before network calls, commit cooldowns
+  before sleeping, and never hold a state transaction during a prompt, wait, or network call.
+  Keep disk/process coordination tests isolated under temporary directories.
 - `deadline.py`, `persistent_reader.py`, and `read_worker.py` bound reads and reuse a
   command-scoped process/connection; writes stay in the parent transport.
 - `list_view.py` supplies command-scoped compact rendering and full/page browsing for `emit_list`.
@@ -191,10 +196,11 @@ See [GitHub Actions](docs/testing.md#github-actions) for the workflow contract.
   cosmetic correction unless the user explicitly requests that cleanup.
 - A request to “commit and sync” authorizes committing and pushing the reviewed changes. It does
   not authorize subsequent cleanup pushes. A tool finding does not expand that authorization.
-- After pushing, monitor GitHub Actions for that exact commit through completion. Report the
-  result and run link; do not treat a successful push as successful CI. Investigate failed jobs
-  before declaring delivery complete, and report any blocker or fix requiring further approval.
-  Run checks after the final code or help edit so the tested state matches the pushed state.
+- Let GitHub Actions run in parallel after a push; do not wait for or monitor each run by default.
+  Check the exact commit when the user asks, or when subsequent work depends on its CI result.
+  Report a successful push separately from CI status; never imply that pending or unchecked CI
+  passed. Investigate known failures before treating the affected checks as successful.
+  Run local checks after the final code or help edit so the tested state matches the pushed state.
 - For ordinary Markdown-only changes, review the full diff and rendered wording, confirm that
   every changed file is Markdown, verify local links, and inspect whitespace diagnostics. Full
   runtime suites are unnecessary unless the Markdown drives automation or artifact generation.

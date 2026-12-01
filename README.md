@@ -189,6 +189,10 @@ See [generic field editing](docs/field-editing.md) for file examples and clearin
 - Contact updates check for concurrent edits and verify saved results. Batch failures can leave
   earlier changes saved; there is no automatic rollback or undo. Read the outcome before retrying.
 
+People API pacing is shared across consecutive and simultaneous runs on one computer, using a
+small local request-budget file. Google rate-limit retries remain available.
+See [request pacing](docs/command-reference.md#google-contacts-request-pacing).
+
 Use `./contacts-cli COMMAND --help` for concise options, or the
 [command reference](docs/command-reference.md) for matching, selection, conflicts, and exit codes.
 

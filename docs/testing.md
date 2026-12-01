@@ -56,6 +56,7 @@ field projection, label caching, metadata omission, and incomplete-read behavior
 | --- | --- | --- |
 | Fixtures and core | `test_fixture_contract.py`, `test_core.py` | Transport semantics, parsing, preservation, limits, and verification |
 | Routing and options | `test_cli.py`, `test_global_options.py` | Command routing, required options, help order, and global flags |
+| Request pacing | `test_people_quota.py`, `test_persistent_quota.py`, `test_quota_countdown.py` | Shared on-disk budget, real process contention, expiration, cooldowns, and interruptible waits |
 | Authorization | `test_auth.py`, `test_reauthorization.py` | OAuth setup, consent, scope upgrades, token storage, and failures |
 | Creation and validation | `test_contact_inputs.py`, `test_contact_create.py` | Person JSON, local validation, creation, labels, and partial outcomes |
 | Import review and merging | `test_contact_matches.py`, `test_contact_merge.py`, `test_merge_conflicts.py`, `test_grouped_additions.py`, `test_label_only_import.py` | Duplicate decisions, conflict resolution, grouped review, and saved outcomes |
@@ -168,8 +169,12 @@ fallback for ordinary push or PR runs.
 
 The local workflow contract checks the explicit expression for all three title sources; it
 fails if the expression is replaced with the implicit fallback. It does not enforce commit
-message content or simulate GitHub's rendering. Verify the displayed title after pushing.
+message content or simulate GitHub's rendering. Verify the displayed title when changing run-title behavior.
 Existing run titles are not changed.
+
+After pushing, let Actions run in parallel with normal work. Monitoring every run is not required;
+check the exact commit when requested or when another task depends on the result. Report push
+success separately from unverified CI status. Required local checks still run before pushing.
 
 The explicit matrix covers Linux with Python 3.11 (the minimum supported version) and macOS with
 Python 3.13. Each job installs the locked dependencies and runs `make check`, `make check-package`,

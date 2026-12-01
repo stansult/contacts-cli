@@ -19,6 +19,8 @@ from .api import GoogleAPI
 from .deadline import DeadlineHTTP, refresh_credentials
 from .errors import InsufficientScopes, MissingToken, SyncError
 from .output import stamp
+from .quota import PeopleQuota
+from .quota_state import PersistentBudget
 from .timing import waiting_for_input
 
 SCOPES = (
@@ -140,6 +142,7 @@ def connect(token_path: Path) -> GoogleAPI:
         return GoogleAPI(
             build("gmail", "v1", http=http, cache_discovery=False, static_discovery=True),
             build("people", "v1", http=http, cache_discovery=False, static_discovery=True),
+            quota=PeopleQuota(store=PersistentBudget()),
         )
     except BaseException:
         http.close()

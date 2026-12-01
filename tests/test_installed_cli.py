@@ -165,3 +165,18 @@ def test_installed_removal_module_without_network(guarded_cli):
     )
     assert result.returncode == 0, result.stderr
     assert log == "guard ready\n"
+
+
+def test_installed_persistent_budget_uses_shared_local_file(guarded_cli):
+    result, log = guarded_cli(
+        [
+            "-c",
+            "from pathlib import Path; from contacts_cli.quota_state import PersistentBudget; "
+            'p=Path("budget.sqlite3"); a=PersistentBudget(p,clock=lambda:100.0); '
+            "assert all(a.reserve()==0 for _ in range(80)); "
+            "assert PersistentBudget(p,clock=lambda:110.0).reserve()==50",
+        ],
+        python=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert log == "guard ready\n"

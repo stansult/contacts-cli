@@ -2341,3 +2341,27 @@ not acceptance of every interactive adapter path. User-run adapter acceptance re
 The email transcript catalog covers eight scenarios (nine terminal captures), including grouped
 and ambiguous choices. Disabling readback verification in an isolated test process made all four
 corruption checks fail; the normal verifier passes them. No fault was retained in source.
+
+## Persistent request budget across CLI runs
+
+`test_persistent_quota.py` exercises real temporary SQLite files with injected monotonic time:
+
+- Consecutive instances share the rolling 80-request window and prune expired reservations.
+- Four separate processes contend for one file: exactly 80 of 120 reservation attempts succeed.
+- A direct SQLite transaction test independently establishes exclusion and rollback behavior.
+- Production connection setup shares the default file across token paths, creates it lazily with
+  private permissions, and attaches the same budget to People reads and writes. Gmail bypasses it.
+- Retry cooldowns survive interruption and exhausted retries; shorter cooldowns cannot replace
+  longer ones. Waiting releases the lock and rechecks any subsequent cooldown extension.
+- Clock reset preserves remaining waits. Invalid state, unsupported versions, and disk errors
+  stop before another request; transactions roll back incomplete reservations.
+- State stays small, contains timing data only, and leaves no permanent journal/lock file.
+
+The installed-package test reserves a complete window and verifies a second instance's remaining
+wait outside the checkout. No test reads real tokens or contacts, or accesses the user's budget.
+Existing deadline, uncertain-write, quota-retry, and countdown tests retain their contracts.
+
+Regression sensitivity was checked by disabling both shared acquisition and cooldown recording in
+an isolated test process: three wait/interruption tests failed for missing behavior and passed
+with the real implementation. No temporary fault was written into product source. Countdown
+wording remains unchanged; existing terminal/redirected-output tests cover its presentation.

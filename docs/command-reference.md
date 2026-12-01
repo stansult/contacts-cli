@@ -1882,10 +1882,32 @@ An exit code alone does not identify which contacts or labels changed.
 ## Google Contacts request pacing
 
 The CLI shares a conservative budget of 80 People API requests per rolling 60 seconds across
-reads and writes within one command. Creation and updates also consume Google's read quota.
-This is a local guard, not a complete model of Google's quota buckets: other running commands,
-applications, and earlier runs are not counted. Gmail requests are unaffected. Current contact
-batch reads request one contact at a time.
+reads and writes, consecutive runs, and simultaneous CLI commands under the same OS user.
+Creation and updates also consume Google's read quota. This is a local guard, not a complete
+model of Google's quota buckets: other applications, OS users, and computers are not counted.
+Gmail requests are unaffected. Current contact batch reads request one contact at a time.
+
+Recent request reservations and bounded rate-retry cooldowns are kept in one small SQLite file:
+`~/.config/contacts-cli/request-budget.sqlite3`. It is shared across working directories and
+`--token` paths; using multiple Google accounts still shares this conservative local budget.
+The file contains only timing state and a format version, never tokens or contact data. It is
+created privately on the first People API request; help and local validation do not create it.
+SQLite may create a temporary transaction journal, but no permanent extra lock file is needed.
+
+Each request reserves a slot atomically before sending. The file lock is released before
+network calls, prompts, or quota waits. A waiting command rechecks the shared state before
+sending, so another command's reservations or extended cooldown are respected. Cancellation or
+an uncertain network outcome does not refund a reserved slot. Explicit rate-rejection cooldowns
+are recorded before waiting, including the last bounded rejection when retry attempts run out.
+The existing retry eligibility and maximum delay below remain unchanged.
+
+Expired reservations are discarded on access; this is bounded current state, not an accumulating
+request log. Monotonic timing avoids early refills after wall-clock changes. If that clock resets
+(for example, after restarting the computer), remaining waits are conservatively retained rather
+than resetting the budget. Do not delete the file to bypass pacing or while commands are running.
+If it cannot be locked within five seconds, written, or validated, the command stops before the
+next request instead of silently starting with an empty budget. For a damaged file, stop all CLI
+runs, wait at least 121 seconds, then remove the damaged file and retry; the next request recreates it.
 
 Before exceeding this budget, the CLI reports how long it will wait. On interactive stderr,
 quota and retry waits show remaining seconds, refreshed once per second. Ctrl+C stops the wait;

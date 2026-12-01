@@ -1,4 +1,4 @@
-"""Command-local People API pacing and bounded retries of explicit rate rejections."""
+"""Shared People API pacing and bounded retries of explicit rate rejections."""
 
 import json
 import random
@@ -12,24 +12,25 @@ from googleapiclient.errors import HttpError
 
 from .output import ACTIVE_PROGRESS, emit
 from .progress import StageProgress
+from .quota_state import PEOPLE_REQUESTS_PER_MINUTE, WINDOW_SECONDS
 
-PEOPLE_REQUESTS_PER_MINUTE = 80
-WINDOW_SECONDS = 60
 MAX_RATE_RETRIES = 3
 MAX_RETRY_WAIT = 120
 
 
 class PeopleQuota:
-    """Conservative request budget shared by reads and writes in one command.
+    """Conservative request budget shared by reads and writes.
 
     This is not a complete model of Google's multiple quota buckets. In particular,
-    create/update also consume critical reads. Other processes are not counted.
+    create/update also consume critical reads. Production connections use a persistent
+    store; injected test clients can use a command-local budget.
     """
 
-    def __init__(self, *, clock=None, sleep=None):
+    def __init__(self, *, clock=None, sleep=None, store=None):
         self.clock = clock or time.monotonic
         self.sleep = sleep or time.sleep
         self.sent = deque()
+        self.store = store
 
     def wait(self, seconds, message, *, retry=None):
         if not sys.stderr.isatty():
@@ -71,7 +72,15 @@ class PeopleQuota:
         if outer is not None:
             outer.resume()
 
+    def defer(self, seconds):
+        if self.store is not None:
+            self.store.defer(seconds)
+
     def acquire(self):
+        if self.store is not None:
+            while (delay := self.store.reserve()) > 0:
+                self.wait(delay, "Pacing Google Contacts requests.")
+            return
         while True:
             now = self.clock()
             while self.sent and now - self.sent[0] >= WINDOW_SECONDS:
@@ -125,8 +134,10 @@ def with_quota(request, attempt):
         try:
             return attempt()
         except HttpError as error:
-            delay = retry_delay(error, retry) if retry < MAX_RATE_RETRIES else None
-            if delay is None:
+            delay = retry_delay(error, min(retry, MAX_RATE_RETRIES - 1))
+            if delay is not None:
+                quota.defer(delay)
+            if delay is None or retry >= MAX_RATE_RETRIES:
                 raise
             quota.wait(
                 delay,
