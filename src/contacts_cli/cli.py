@@ -620,7 +620,7 @@ def parser() -> argparse.ArgumentParser:
             f"{action}-field",
             help=f"{action.title()} supported contact fields using JSON",
             description=(
-                "Edit names, companies, addresses, websites, Notes, dates, nicknames, custom fields, and emails.\n"
+                "Edit names, companies, addresses, websites, Notes, dates, nicknames, custom fields, emails, and phones.\n"
                 "Use one partial Person JSON object for all selected contacts.\n"
                 "Select entries, review independent changes in groups, then confirm.\n"
                 "Ambiguous matches require choosing one saved entry; other entries stay unchanged."

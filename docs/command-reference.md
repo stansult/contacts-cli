@@ -1745,7 +1745,7 @@ API contract: [updateContact field masks and source etags](https://developers.go
 ```
 
 Edit names, organizations, addresses, URLs, Notes, birthdays, events, nicknames, custom
-fields, and emails using one partial Person JSON object. Target inputs and search filters follow
+fields, emails, and phones using one partial Person JSON object. Target inputs and search filters follow
 the shared batch rules.
 `add-field` fills missing information and reviews conflicts; `remove-field` selects complete
 stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
@@ -1762,6 +1762,12 @@ Existing duplicates remain separate. Conflicts offer Keep/Replace/Keep both, and
 replacement selects one saved occurrence. Removal selectors match address values ignoring case,
 and labels/display names exactly; no wildcards. `--clear emailAddresses` allows partial selection.
 See [email JSON](field-editing.md#email-json); explicit label removal remains in `add-email`.
+
+Phone JSON uses `phoneNumbers` with a required `value` for additions and optional `type`.
+Matching normalizes full numbers and extensions without country guessing. Omitted labels,
+saved formatting, and duplicate occurrences are preserved; conflicts offer Keep/Replace/Keep both.
+Removal selectors use the same identity and exact labels; `--clear phoneNumbers` supports subsets.
+See [phone JSON](field-editing.md#phone-json); formatting remains in `format-phone`.
 
 Select entry edits, resolve selected conflicts, and confirm once. Action-based previews distinguish
 additions from conflicts. Across contacts, similar changes share common details once; differing

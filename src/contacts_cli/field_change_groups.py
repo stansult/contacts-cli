@@ -159,7 +159,7 @@ def conflict_fingerprint(conflict):
     )
 
 
-def independent_edit(choice, peers):
+def independent_edit(choice, peers, body=None):
     """Only distinct known identities can be reviewed independently within one field.
 
     Replacements retain identity and additions append, so another identity cannot alter
@@ -169,6 +169,12 @@ def independent_edit(choice, peers):
 
     if len(peers) == 1:
         return True
+    if choice.field == "phoneNumbers":
+        from .phone_inputs import resolved_phone_key
+
+        saved = (body or {}).get("phoneNumbers", [])
+        keys = [resolved_phone_key(peer.entry["value"], saved) for peer in peers]
+        return keys.count(resolved_phone_key(choice.entry["value"], saved)) == 1
     if choice.field not in {"urls", "nicknames", "organizations", "emailAddresses"}:
         return False
     key = entry_key(choice.field, choice.entry)
@@ -189,7 +195,9 @@ def review_field_groups(choices, selected, people, bodies, *, apply=False):
     items, conflicts = [], {}
     for number in selected:
         choice = choices[number]
-        if not independent_edit(choice, peers[choice.contact, choice.field]):
+        if not independent_edit(
+            choice, peers[choice.contact, choice.field], bodies[choice.contact]
+        ):
             continue  # Earlier edits could change this conflict's target or meaning.
         before = bodies[choice.contact]
         details = []

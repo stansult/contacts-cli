@@ -402,3 +402,11 @@ edits use one guarded update per changed contact. See [custom-field JSON](field-
 omitted labels and existing duplicates; specialized `add-email` retains its explicit requested-label
 and duplicate-combining review. Generic removals select individual occurrences, with case-insensitive
 address values and exact other properties. See [email JSON](field-editing.md#email-json).
+
+## Generic phone JSON
+
+`add-field` and `remove-field` accept `phoneNumbers` alongside other supported fields in one
+masked update per contact. Complete-number identities include extensions and saved canonical
+aliases; no country or suffix is inferred. Preserve omitted labels, saved formatting, primary
+metadata, and duplicate occurrences. Review independent conflicts together; overlapping aliases
+remain individual. See [phone JSON](field-editing.md#phone-json).

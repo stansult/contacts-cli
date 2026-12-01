@@ -4,6 +4,7 @@ import argparse
 import json
 import signal
 import time
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
@@ -39,13 +40,17 @@ def fixture(marker):
     }
 
 
-def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False):
+def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False, phone_fields=False):
     """Use only the resource returned by creation; cleanup even after a known-ID failure."""
     fields = (*FIELDS, "userDefined") if custom_fields else FIELDS
     if email_fields:
         fields = (*fields, "emailAddresses")
+    if phone_fields:
+        fields = (*fields, "phoneNumbers")
     sentinel_field = "phoneNumbers" if email_fields else "emailAddresses"
     sentinel_value = "+12025550142" if email_fields else "cli-field-probe@example.com"
+    if phone_fields:
+        sentinel_field, sentinel_value = "externalIds", "synthetic-field-probe"
     people = api.people.people()
     resource = None
 
@@ -62,7 +67,9 @@ def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False):
 
     try:
         initial = fixture(marker)
-        if email_fields:
+        if phone_fields:
+            initial["externalIds"] = [{"value": sentinel_value, "type": "account"}]
+        elif email_fields:
             initial["phoneNumbers"] = [{"value": sentinel_value, "type": "work"}]
         created = perform("create", people.createContact(body=initial, personFields=READ_FIELDS))
         resource = created["resourceName"]
@@ -79,6 +86,13 @@ def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False):
                     "type": "custom label",
                     "displayName": "Synthetic display name",
                 },
+            ]
+        if phone_fields:
+            replacement["phoneNumbers"] = [
+                {"value": "+1 202-555-0142", "type": "work"},
+                {"value": "+1 202-555-0142 ext. 42", "type": "office"},
+                {"value": "+1 202-555-0142 ext. 42", "type": "office"},
+                {"value": "+1 202-555-0142 ext. 43", "type": "support"},
             ]
         if custom_fields:
             replacement["userDefined"] = [
@@ -110,8 +124,6 @@ def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False):
         verify_created(replacement, saved)
         if email_fields:
             # Creation verification checks containment, not duplicate occurrence counts.
-            from collections import Counter
-
             def email_values(entries):
                 return Counter(
                     (e.get("value"), e.get("type"), e.get("displayName")) for e in entries
@@ -121,6 +133,17 @@ def run_probe(api, perform, marker, *, custom_fields=False, email_fields=False):
                 replacement["emailAddresses"]
             ):
                 raise AssertionError("Email values or duplicate counts were not preserved")
+        if phone_fields:
+
+            def phone_values(entries):
+                return Counter((e.get("value"), e.get("type")) for e in entries)
+
+            if phone_values(saved.get("phoneNumbers", [])) != phone_values(
+                replacement["phoneNumbers"]
+            ):
+                raise AssertionError(
+                    "Phone formatting, extensions, labels, or duplicate counts changed"
+                )
         sentinel = saved.get(sentinel_field, [])
         if len(sentinel) != 1 or sentinel[0].get("value") != sentinel_value:
             raise AssertionError(f"Untouched {sentinel_field} was not preserved")
@@ -167,6 +190,11 @@ def main(argv=None):
         action="store_true",
         help="Also validate email entries and duplicate counts in mixed updates; preserve a phone",
     )
+    parser.add_argument(
+        "--phone-fields",
+        action="store_true",
+        help="Also validate phones, extensions, formatting, and duplicates; preserve an external ID",
+    )
     parser.add_argument("--token", type=Path, default=default_token_path())
     parser.add_argument(
         "--log", type=Path, default=Path(".contacts-cli/logs/field-edit-probe.jsonl")
@@ -176,6 +204,9 @@ def main(argv=None):
         fields = "nine fields, including custom fields" if args.custom_fields else "eight fields"
         if args.email_fields:
             fields += " plus emails (including duplicates and a display name); preserve one phone"
+        if args.phone_fields:
+            fields = fields.replace("; preserve one phone", "")
+            fields += " plus phones (including extensions and duplicates); preserve one external ID"
         print(
             f"Preview only: create one synthetic contact; replace and clear {fields}; read back; delete it."
         )
@@ -229,6 +260,7 @@ def main(argv=None):
                 marker,
                 custom_fields=args.custom_fields,
                 email_fields=args.email_fields,
+                phone_fields=args.phone_fields,
             )
         print(f"Probe passed; synthetic contact deleted. Evidence: {args.log}")
         return 0

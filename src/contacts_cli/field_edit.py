@@ -13,9 +13,12 @@ from .custom_fields import selector_matches as custom_selector_matches
 from .duplicate import COPY_FIELDS, READ_FIELDS, copy_body
 from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
 from .field_edit_ui import confirm, proposal_groups, selected_changes
+from .field_phones import phone_request
 from .field_values import email_request, merge_values
 from .merge_conflicts import MergeCancelled, choose_conflict
 from .output import emit, preview_block
+from .phone_edit import phone_identity
+from .phone_inputs import resolved_phone_key
 from .progress import StageProgress
 from .selection import select_numbers
 
@@ -29,7 +32,7 @@ class FieldChange:
     case_differs: bool = False
 
 
-def selector_matches(field, selector, entry):
+def selector_matches(field, selector, entry, *, phone_entries=None):
     """AND supplied properties, recursively; no globbing or implicit missing-field match."""
     if field == "userDefined":
         return custom_selector_matches(entry, selector)
@@ -53,6 +56,9 @@ def selector_matches(field, selector, entry):
         elif field == "emailAddresses" and key == "value":
             if not isinstance(actual, str) or address_key(actual) != address_key(value):
                 return False
+        elif field == "phoneNumbers" and key == "value":
+            if phone_identity(entry) != resolved_phone_key(value, phone_entries or [entry]):
+                return False
         elif actual != value:
             return False
     return True
@@ -67,7 +73,13 @@ def candidates(people, bodies, edits, clear, *, remove):
                 for index, entry in enumerate(body.get(field, [])):
                     source_entry = people[number].get(field, [])[index]
                     if field in clear or any(
-                        selector_matches(field, selector, source_entry) for selector in edits[field]
+                        selector_matches(
+                            field,
+                            selector,
+                            source_entry,
+                            phone_entries=people[number].get("phoneNumbers", []),
+                        )
+                        for selector in edits[field]
                     ):
                         differs = (
                             field == "userDefined"
@@ -84,7 +96,13 @@ def candidates(people, bodies, edits, clear, *, remove):
                 # Keep supplied order, but suppress identical repeated requests.
                 seen = []
                 for entry in edits[field]:
-                    identity = email_request(entry) if field == "emailAddresses" else entry
+                    identity = (
+                        phone_request(entry, body.get(field, []))
+                        if field == "phoneNumbers"
+                        else email_request(entry)
+                        if field == "emailAddresses"
+                        else entry
+                    )
                     if identity in seen:
                         continue
                     seen.append(identity)
@@ -141,6 +159,10 @@ def changed_fields(before, after):
 
 def equivalent(field, expected, actual):
     """Allow known Google-generated representations, never arbitrary extra writable data."""
+    if field == "phoneNumbers":
+        expected, actual = dict(expected), dict(actual)
+        expected.pop("canonicalForm", None)
+        actual.pop("canonicalForm", None)
     if field == "names":
         return names_match([expected], [actual])
     expected, actual = comparable(field, [expected])[0], comparable(field, [actual])[0]
@@ -152,11 +174,22 @@ def equivalent(field, expected, actual):
     return expected == actual
 
 
+def edit_body(person, schemas):
+    """Retain read-only phone aliases for matching, stripped before update requests."""
+    body = copy_body(person, schemas)
+    # copy_body already rejects entries belonging to another source.
+    phones = person.get("phoneNumbers", [])
+    for entry, original in zip(body.get("phoneNumbers", []), phones, strict=True):
+        if original.get("canonicalForm"):
+            entry["canonicalForm"] = original["canonicalForm"]
+    return body
+
+
 def verify_edit(original, before, expected, saved, schemas):
     validate_contact(saved)
     if contact_source(saved)["id"] != contact_source(original)["id"]:
         raise SyncError("Saved field edit returned a different contact source.")
-    actual = copy_body(saved, schemas)
+    actual = edit_body(saved, schemas)
     changed = set(changed_fields(before, expected))
     for field in COPY_FIELDS.split(","):
         wanted, observed = expected.get(field, []), actual.get(field, [])
@@ -199,6 +232,11 @@ def apply_edit(api, original, before, expected):
         "metadata": {"sources": [deepcopy(contact_source(original))]},
         **{field: expected.get(field, []) for field in fields},
     }
+    if "phoneNumbers" in body:
+        body["phoneNumbers"] = [
+            {k: v for k, v in entry.items() if k != "canonicalForm"}
+            for entry in body["phoneNumbers"]
+        ]
     saved = api.write(
         api.people.people().updateContact(
             resourceName=original["resourceName"],
@@ -299,7 +337,7 @@ def run_field_edit(args, api):
             person = read_resolved_contact(api, resource, READ_FIELDS)
             if person is not None:
                 validate_contact(person)
-                bodies[number] = copy_body(person, schemas)
+                bodies[number] = edit_body(person, schemas)
                 people[number] = person
     edits, clear = args.field_edits
     choices = candidates(people, bodies, edits, clear, remove=remove)

@@ -55,6 +55,8 @@ def entry_edits(before, after):
 
 def display_entry(field, entry):
     value = dict(entry)
+    if field == "phoneNumbers":
+        value.pop("canonicalForm", None)
     if field == "biographies" and value.get("contentType") == "TEXT_PLAIN":
         value.pop("contentType")
     return format_entry(field, value)

@@ -68,7 +68,7 @@ field projection, label caching, metadata omission, and incomplete-read behavior
 | Explicit exclusions | `test_exclude.py`, `test_exclude_files.py`, `test_exclude_patterns.py`, `test_exclude_other.py` | Exact and wildcard inputs, group exclusion, local matching, and query integration |
 | Email editing | `test_email_edit.py`, `test_email_selection.py`, `test_email_update_output.py`, `test_primary_normalization.py` | Listing, addition, removal, conflicts, duplicates, and preservation |
 | Batch edits | `test_batch_add_email.py`, `test_batch_remove_email.py`, `test_batch_remove_phone.py`, `test_batch_add_custom_field.py` | Cross-contact selection, guarded saves, partial failures, and no-op behavior |
-| Generic fields | `test_field_edit.py`, `test_field_edit_output.py`, `test_field_custom.py`, `test_field_email.py`, `test_field_edit_probe.py` | Partial JSON, selectors, conflict review, clearing, batch outcomes, and isolated probe safety |
+| Generic fields | `test_field_edit.py`, `test_field_edit_output.py`, `test_field_custom.py`, `test_field_email.py`, `test_field_phone.py`, `test_field_edit_probe.py` | Partial JSON, selectors, conflict review, clearing, batch outcomes, and isolated probe safety |
 | Phones | `test_phone_edit.py`, `test_phone_format.py`, `test_phone_add_remove.py`, `test_phone_adversarial.py` | Duplicate identity, primary retention, international formatting, and extensions |
 | Contact labels | `test_label_edit.py`, `test_remove_label.py`, `test_label_output.py`, `test_label_selection.py` | Membership edits, case choices, wildcard removal, selection, and partial failures |
 | Account labels | `test_account_labels.py`, `test_list_label.py`, `test_label_counts.py`, `test_label_data.py` | Shared catalog reads, listing, counts, and label creation |
@@ -144,6 +144,25 @@ It checks duplicate email counts, labels, a display name, and an untouched phone
 a 15-second deadline and no automatic retries; logs remain under ignored `.contacts-cli/logs/`.
 Use a fresh `--log` path because evidence files are opened exclusively. This probe is separate
 from enabling email JSON in normal commands; preparation and offline tests are not live evidence.
+
+### Mixed phone-field probe
+
+Add `--phone-fields` to the isolated probe's `--email-fields --custom-fields` options to
+validate all eleven intended generic fields together. It creates one synthetic contact,
+replaces and clears those fields, verifies both readbacks, and deletes only that contact.
+The phone fixture includes a base number, two identical extension-42 entries, and an
+extension-43 entry with a different label. Verification checks exact saved formatting,
+extensions, labels, duplicate occurrence counts, and an unrelated external ID left outside
+the update mask. It retains the same seven-request sequence, 15-second per-request deadline,
+no automatic retries, and exclusive local evidence log.
+
+Without `--apply` the probe is offline. Obtain separate authorization for live writes;
+preparation and passing synthetic tests do not enable phone JSON in normal commands or
+establish Google's behavior. The authorized December 1 probe passed before integration; see
+[regression evidence](regression-coverage.md#generic-phone-json-adapter). `test_field_edit_probe.py` independently checks fixture masks
+and preservation, exercises known-resource cleanup, and injects readback corruption to
+verify that the probe rejects missing duplicates, changed extensions/labels/formatting,
+lost unrelated data, and incomplete clearing.
 
 ## Packaging and live checks
 

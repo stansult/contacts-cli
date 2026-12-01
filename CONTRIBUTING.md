@@ -53,7 +53,9 @@ synchronized with the implementation.
   and bind decisions to the exact reviewed conflict. Use the merge identity rules to establish
   independence within one field; unknown, overlapping, or ambiguous targets remain individual.
   `field_values.py` keeps generic custom-pair addition separate from import-only marker rules,
-  while reusing the specialized custom-field matching helpers. Generic edit JSON is distinct
+  while reusing the specialized custom-field matching helpers. `field_phones.py` adapts shared phone
+  identities to partial JSON, preserving formatting and stored occurrences. Canonical aliases stay
+  in the local plan and are stripped from writes. Generic edit JSON is distinct
   from creation input and CSV imports.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review

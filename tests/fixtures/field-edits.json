@@ -65,6 +65,12 @@
         "value": "field-example@example.com",
         "type": "work"
       }
+    ],
+    "phoneNumbers": [
+      {
+        "value": "+12025550142",
+        "type": "work"
+      }
     ]
   }
 }

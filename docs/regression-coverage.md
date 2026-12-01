@@ -2365,3 +2365,26 @@ Regression sensitivity was checked by disabling both shared acquisition and cool
 an isolated test process: three wait/interruption tests failed for missing behavior and passed
 with the real implementation. No temporary fault was written into product source. Countdown
 wording remains unchanged; existing terminal/redirected-output tests cover its presentation.
+
+### Generic phone JSON adapter
+
+`test_field_phone.py` covers normalized/canonical aliases, extension isolation, omitted labels,
+format and primary preservation, duplicate no-ops, single-occurrence replacement, Keep both,
+partial selectors/clear, invalid input before authorization, mixed updates, reruns, conservative
+conflict grouping, and verification of label/extension/count/primary/unrelated-field corruption.
+Three focused regressions failed before implementation because canonical aliases were added as
+new entries instead of matching existing phones. Probe regressions first failed without the new
+option, then passed; injected readback faults independently verify detection and cleanup.
+The fixture's mixed phone mask and preservation behavior are asserted independently. It does not
+regenerate canonical phone output after writes; the canonical-alias rerun test explicitly restores
+that output-only field and checks that writes omitted it.
+
+On December 1, 2026, an explicitly authorized isolated probe updated and cleared all eleven fields
+including phones, emails, and custom fields. Seven requests took approximately 4.4 seconds.
+Readbacks preserved exact phone formatting, base/extension identities, duplicate counts, labels,
+and an unrelated external ID. The newly created synthetic contact was deleted; existing contacts
+were not read or changed. Private evidence remains in the ignored local logs folder.
+
+`usability-field-phone.json` covers grouped replacement, individual Keep/Replace, ambiguous saved
+entry choice, Keep both, partial clearing, mixed cancellation, duplicate no-op, and long subset
+selection at two terminal sizes. These offline scenarios do not substitute for user live acceptance.

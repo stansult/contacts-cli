@@ -20,6 +20,7 @@ EDIT_FIELDS = (
     "nicknames",
     "userDefined",
     "emailAddresses",
+    "phoneNumbers",
 )
 
 
@@ -67,7 +68,7 @@ def load_field_edits(path, *, remove=False, clear=()):
             )
             if not remove:
                 validate_entry(field, entry, location)
-            elif field == "emailAddresses" and "value" in entry:
+            elif field in {"emailAddresses", "phoneNumbers"} and "value" in entry:
                 validate_entry(field, {"value": entry["value"]}, location)
             elif field == "addresses" and "countryCode" in entry:
                 # Preserve the creation contract for this code, without requiring an address.

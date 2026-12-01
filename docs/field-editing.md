@@ -21,8 +21,9 @@ contact. They do not create contacts. Silent plural aliases `add-fields` and `re
 | `nicknames` | Nickname | Match the exact value; review differing type if supplied |
 | `userDefined` | Custom field | Exact key/value pairs; skip existing pairs, append different pairs |
 | `emailAddresses` | Email | Case-insensitive address identity; preserve omitted details and stored duplicates |
+| `phoneNumbers` | Phone | Normalized complete number and extension; preserve formatting and duplicates |
 
-Phone JSON adapters are not supported yet; continue using `add-phone`/`remove-phone`.
+Phone JSON edits supplement `add-phone`/`remove-phone`; use `format-phone` to standardize formatting.
 Email JSON edits supplement `add-email`/`remove-email`; their partial-update rules differ as described below.
 Custom fields support JSON edits as well as the specialized custom-field commands. Contact labels
 remain separate label commands; photos are outside this feature's scope. Do not infer that every field the API exposes
@@ -147,6 +148,34 @@ it with `userDefined` selectors in the same request. Blank text and empty arrays
 Custom fields can be combined with other supported fields in the same file. Review and saving
 still use one final confirmation and one guarded update per changed contact. Custom pair additions
 do not introduce replacement prompts; conflicts in other fields retain their normal review.
+
+## Phone JSON
+
+```json
+{"phoneNumbers": [{"value": "+1 202-555-0142 ext. 42", "type": "work"}]}
+```
+
+Additions require a phone `value`; `type` is optional. Identity ignores formatting and a leading
+`+`, using Google's saved canonical number when available. Extensions are significant:
+a base number, extension 42, and extension 43 are different entries. No country is guessed and
+no suffix matching is used for edits. Ambiguous saved canonical aliases require a complete number.
+`canonicalForm` and metadata are output-only and cannot be supplied in edit JSON.
+
+An omitted label preserves the saved label. An already-satisfied request changes nothing,
+including when duplicates exist. Missing labels can be filled; conflicting labels offer Keep,
+Replace, or Keep both. Replace preserves the saved number's formatting and primary metadata;
+when multiple entries match, choose one saved occurrence. Keep both adds the incoming entry
+without consolidating saved duplicates. Supplied labels compare exactly, including case.
+Use `add-phone` for explicit label removal and `format-phone` for formatting changes.
+
+Removal selectors may contain `value`, `type`, or both. Supplied properties must all match;
+selectors are alternatives. Values use normalized complete-number/extension identity, labels
+match exactly, and wildcards are not supported here. Each stored occurrence has its own selection
+number. `--clear phoneNumbers` also permits partial selection. Blank values do not mean clear.
+
+Phone edits can share a file with all other supported fields, with one guarded update per contact.
+Independent conflicts can be reviewed together; overlapping aliases remain individual so earlier
+choices cannot silently change the target of a later decision. Cancellation saves nothing.
 
 ## Email JSON
 
@@ -288,6 +317,6 @@ completed changes are not rolled back. Exit codes and concise summaries follow t
 ## Scope and related work
 
 This implements the first field group in [issue #6](https://github.com/stansult/contacts-cli/issues/6).
-Custom-field and email JSON support are implemented; the phone adapter remains a later stage.
+Custom-field, email, and phone JSON adapters are implemented.
 Google Contacts CSV import is tracked separately in [issue #11](https://github.com/stansult/contacts-cli/issues/11). These edit files are
 People JSON instructions, not Google Contacts CSV or vCard import/export files.

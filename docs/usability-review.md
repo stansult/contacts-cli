@@ -228,3 +228,10 @@ replacement, individual Keep/Replace, choosing one saved duplicate, Keep both, p
 mixed-field cancellation, and long addition groups at normal and narrow terminal sizes.
 Review that saved spelling and omitted details remain visible, duplicate targets are explicit,
 selection numbers stay stable, and review decisions do not imply an early save.
+
+### Generic phone JSON
+
+`usability-field-phone.json` exercises normalized duplicate no-ops, grouped label replacement,
+individual Keep/Replace, ambiguous saved-entry choice, Keep both, partial clear, mixed cancellation,
+and long additions with subset selection at standard/narrow terminal sizes. Check that extensions
+remain visible, stored phone formatting survives replacement, and only selectable edits have numbers.

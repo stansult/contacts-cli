@@ -98,7 +98,7 @@ def test_mixed_fields_one_write_per_contact(api, server, monkeypatch, tmp_path):
         {"urls": [{"metadata": {"primary": True}, "value": "https://example.com"}]},
         {"memberships": [{}]},
         {"photos": [{}]},
-        {"phoneNumbers": [{"value": "+12025550142"}]},
+        {"relations": [{"person": "Example", "type": "friend"}]},
         {"birthdays": [{"date": {"month": True, "day": 1}}]},
     ],
 )

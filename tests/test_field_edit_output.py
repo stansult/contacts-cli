@@ -27,19 +27,19 @@ def test_additions_are_explicit_grouped_and_count_entries(
     ]
     assert cli.main(args) == 0
     text = capsys.readouterr().out
-    assert "Proposed field additions: 18 entries across 2 contacts" in text
+    assert "Proposed field additions: 20 entries across 2 contacts" in text
     assert "Company: Example Company; Title: Tester" in text
     assert "Review Company" not in text and "may add information" not in text
     assert "Selection: \n\n" not in text
-    assert "Selected additions: 18 entries across 2 contacts" in text
-    full = text.rsplit("Selected additions: 18 entries across 2 contacts", 1)[1]
-    # The compact preview has two groups; v then shows all nine exactly once.
+    assert "Selected additions: 20 entries across 2 contacts" in text
+    full = text.rsplit("Selected additions: 20 entries across 2 contacts", 1)[1]
+    # The compact preview has two groups; v then shows all ten exactly once.
     full = full[full.index("Company additions:", full.index("Company additions:") + 1) :]
-    assert full.count("Jane Example (c123)") == 9
-    assert full.count("Other Example (c456)") == 9
+    assert full.count("Jane Example (c123)") == 10
+    assert full.count("Other Example (c456)") == 10
     assert full.count("Company: Example Company; Title: Tester") == 1
     assert "after edit" not in text
-    assert "Add these 18 entries to 2 contacts?" in text
+    assert "Add these 20 entries to 2 contacts?" in text
     assert server.writes == baseline
 
 
@@ -199,7 +199,7 @@ def test_viewing_selected_pages_does_not_save_or_lose_selection(
 
 
 def test_hidden_number_still_selects_only_that_entry(api, server, monkeypatch, tmp_path, capsys):
-    other, _, baseline = setup(api, server, monkeypatch, ["v", "16", "y"])
+    other, _, baseline = setup(api, server, monkeypatch, ["v", "17", "y"])
     data = {k: v for k, v in FIXTURE.items() if k != "names"}
     for person in (server.person, other):
         for field in data:
@@ -220,7 +220,7 @@ def test_hidden_number_still_selects_only_that_entry(api, server, monkeypatch, t
         == 0
     )
     text = capsys.readouterr().out
-    assert "16. Other Example (c456)" in text
+    assert "17. Other Example (c456)" in text
     assert f"Nickname: {data['nicknames'][0]['value']}" in text
     assert "Selected additions: 1 entry across 1 contact" in text
     assert server.person == before and other["nicknames"] == data["nicknames"]

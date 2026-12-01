@@ -196,3 +196,98 @@ def test_email_probe_rejects_corruption_and_cleans_up(probe_api, server, fault):
         field_edit.run_probe(probe_api, perform, "email-fault", email_fields=True)
     assert "phone" in str(error.value).lower() or "email" in str(error.value).lower()
     assert not server.created
+
+
+def test_phone_probe_preview_never_connects(monkeypatch, capsys):
+    monkeypatch.setattr(field_edit, "connect", lambda *_: pytest.fail("preview connected"))
+    assert field_edit.main(["--phone-fields", "--email-fields", "--custom-fields"]) == 0
+    text = capsys.readouterr().out
+    assert "phones" in text and "external ID" in text
+
+
+def test_phone_probe_mixed_mask_preserves_unrelated_field(probe_api, server):
+    from urllib.parse import parse_qs
+
+    before = deepcopy(server.person)
+    calls = []
+
+    def perform(stage, request):
+        calls.append((stage, request))
+        return request.execute(num_retries=0)
+
+    field_edit.run_probe(
+        probe_api, perform, "phone-test", custom_fields=True, email_fields=True, phone_fields=True
+    )
+    assert server.person == before and not server.created
+    assert len(calls) == 7
+    created = json.loads(calls[0][1].body)
+    assert created["externalIds"] == [{"value": "synthetic-field-probe", "type": "account"}]
+    replacement = json.loads(calls[2][1].body)
+    phones = replacement["phoneNumbers"]
+    assert len(phones) == 4 and phones[1] == phones[2]
+    assert phones[0]["value"] == "+1 202-555-0142"
+    assert "42" in phones[1]["value"] and "43" in phones[3]["value"]
+    for _, request in (calls[2], calls[4]):
+        mask = parse_qs(urlsplit(request.uri).query)["updatePersonFields"][0]
+        assert set(mask.split(",")) == {
+            *field_edit.FIELDS,
+            "userDefined",
+            "emailAddresses",
+            "phoneNumbers",
+        }
+        assert "externalIds" not in json.loads(request.body)
+    assert json.loads(calls[4][1].body)["phoneNumbers"] == []
+
+
+@pytest.mark.parametrize(
+    "fault", ["duplicate", "extension", "label", "format", "sentinel", "clear"]
+)
+def test_phone_probe_detects_corruption_and_cleans_up(probe_api, server, fault):
+    def perform(stage, request):
+        response = request.execute(num_retries=0)
+        if stage == "read-replaced":
+            person = response["responses"][0]["person"]
+            if fault == "duplicate":
+                person["phoneNumbers"].pop(2)
+            elif fault == "extension":
+                person["phoneNumbers"][-1]["value"] = "+1 202-555-0142 ext. 44"
+            elif fault == "label":
+                person["phoneNumbers"][0]["type"] = "wrong"
+            elif fault == "format":
+                person["phoneNumbers"][0]["value"] = "+12025550142"
+            elif fault == "sentinel":
+                person["externalIds"] = []
+        if stage == "read-cleared" and fault == "clear":
+            response["responses"][0]["person"]["phoneNumbers"] = [{"value": "+12025550142"}]
+        return response
+
+    with pytest.raises((AssertionError, SyncError)):
+        field_edit.run_probe(
+            probe_api,
+            perform,
+            "phone-fault",
+            custom_fields=True,
+            email_fields=True,
+            phone_fields=True,
+        )
+    assert not server.created
+
+
+def test_phone_probe_fixture_preserves_counts_extensions_and_unmasked_external_id(server):
+    from .test_fixture_contract import fetch
+
+    phones = [
+        {"value": "+1 202-555-0142 ext. 42", "type": "office"},
+        {"value": "+1 202-555-0142 ext. 42", "type": "office"},
+        {"value": "+1 202-555-0142 ext. 43", "type": "support"},
+    ]
+    server.person["externalIds"] = [{"value": "synthetic-field-probe", "type": "account"}]
+    body = {"metadata": deepcopy(server.person["metadata"]), "phoneNumbers": phones, "urls": []}
+    path = "/v1/people/c123:updateContact?updatePersonFields=phoneNumbers,urls"
+    assert fetch(server, path, "PATCH", body)[0] == 200
+    assert server.person["phoneNumbers"] == phones
+    assert server.person["externalIds"] == [{"value": "synthetic-field-probe", "type": "account"}]
+    body = {"metadata": deepcopy(server.person["metadata"]), "phoneNumbers": [], "urls": []}
+    assert fetch(server, path, "PATCH", body)[0] == 200
+    assert server.person["phoneNumbers"] == []
+    assert server.person["externalIds"] == [{"value": "synthetic-field-probe", "type": "account"}]

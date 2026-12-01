@@ -1,0 +1,325 @@
+[
+  {
+    "id": "generic-phone-duplicate-noop",
+    "description": "Generic phone JSON: duplicate-noop",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "12025550142 x42"
+        }
+      ]
+    },
+    "answers": [],
+    "expected": {
+      "exit": 0,
+      "writes": 0
+    }
+  },
+  {
+    "id": "generic-phone-group-replace",
+    "description": "Generic phone JSON: group-replace",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 2,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "home"
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "generic-phone-keep-replace",
+    "description": "Generic phone JSON: keep-replace",
+    "count": 2,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "i",
+      "k",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "overrides": {
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+1 202-555-0142 ext. 42",
+              "type": "home"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "generic-phone-ambiguous-replace",
+    "description": "Generic phone JSON: ambiguous-replace",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "other"
+        }
+      ]
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "r",
+      "2",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "work"
+          },
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "home"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "generic-phone-keep-both",
+    "description": "Generic phone JSON: keep-both",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "b",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "work"
+          },
+          {
+            "value": "+12025550142 x42",
+            "type": "home"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "generic-phone-partial-clear",
+    "description": "Generic phone JSON: partial-clear",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        },
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {},
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 1,
+      "fields": {
+        "phoneNumbers": [
+          {
+            "value": "+1 202-555-0142 ext. 42",
+            "type": "work"
+          }
+        ]
+      }
+    },
+    "command": "remove-field",
+    "clear": "phoneNumbers"
+  },
+  {
+    "id": "generic-phone-mixed-cancel",
+    "description": "Generic phone JSON: mixed-cancel",
+    "count": 1,
+    "saved": {
+      "phoneNumbers": [
+        {
+          "value": "+1 202-555-0142 ext. 42",
+          "type": "work"
+        }
+      ],
+      "userDefined": []
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "home"
+        }
+      ],
+      "userDefined": [
+        {
+          "key": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "q"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 0
+    }
+  },
+  {
+    "id": "generic-phone-long-add-subset",
+    "description": "Generic phone JSON: long-add-subset",
+    "count": 12,
+    "saved": {
+      "phoneNumbers": []
+    },
+    "edits": {
+      "phoneNumbers": [
+        {
+          "value": "+12025550142 x42",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "v",
+      "1-2",
+      "y"
+    ],
+    "expected": {
+      "exit": 0,
+      "writes": 2,
+      "overrides": {
+        "1": {
+          "phoneNumbers": [
+            {
+              "value": "+12025550142 x42",
+              "type": "home"
+            }
+          ]
+        },
+        "2": {
+          "phoneNumbers": [
+            {
+              "value": "+12025550142 x42",
+              "type": "home"
+            }
+          ]
+        }
+      }
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        45,
+        16
+      ]
+    ]
+  }
+]
