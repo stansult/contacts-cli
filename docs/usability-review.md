@@ -1,0 +1,149 @@
+# Offline usability review
+
+Generate and review synthetic command interactions before asking someone to repeat them against
+live contacts. This supplements behavioral tests; passing assertions do not prove readable output.
+
+## Generate a collection
+
+From the repository root, after the normal `uv sync --locked` setup:
+
+```sh
+make review-transcripts
+```
+
+Each run creates a new folder under `.contacts-cli/transcripts/` and prints its `INDEX.md` path.
+Folder timestamps are UTC. Existing collections are preserved. The whole directory is ignored by
+Git and excluded from distribution archives; never force-add it.
+
+The first collection covers generic field editing: single and batch additions, unchanged inputs,
+label replacements, Keep both, subset decisions, reselection, ambiguous saved entries, invalid
+input, cancellation, EOF, removals, write rejection, singleton replacement, mixed fields, and long
+lists at explicitly selected wide and narrow terminal sizes. It is not yet a catalog of every CLI
+command. Add representative cases as other command families receive usability work.
+
+| Artifact | Purpose |
+| --- | --- |
+| `INDEX.md` | Scenario descriptions, outcome checks, and links to readable transcripts |
+| `<scenario>-<geometry>.txt` | Combined stdout/stderr with echoed answers and resolved carriage-return redraws |
+| `<scenario>-<geometry>.raw.txt` | Captured stream before redraw resolution; temporary paths use `<fixtures>` |
+| `<scenario>-<geometry>.json` | Input JSON, command, geometry, answers, expected outcome, before/after contacts, and fake-write count |
+| `manifest.json` | Git commit, dirty-state flag, source fingerprint, generation time, and pytest result |
+| `pytest.log` | Test diagnostics, including failures that prevented a transcript from completing |
+| `REVIEW.md` | Reviewer-written findings, fixes, remaining questions, and verification evidence |
+
+Generation fails if scenario assertions fail. A failed collection remains available for diagnosis;
+consult its pytest result rather than treating the existence of an index as success. `REVIEW.md`
+is written during actual review, never automatically filled with a claim of approval.
+
+## What is exercised
+
+The scenarios invoke the actual CLI with the existing, independently tested `FakeGoogle` HTTP
+transport. They assert exit status, fake-write counts, expected changed fields, and preservation of
+unrelated contact fields. Authorization is replaced with the fake API and pytest disables network
+sockets. No live account, credentials, browser, or contact changes are involved.
+
+Answers are explicit. Unexpected prompts, unused answers, and an unexpected end to paging fail the
+scenario. A page-navigation instruction traverses the actual generated pages and records the real
+`p`, `n`, and Enter answers. It does not choose mutation decisions. Field inputs and intentional
+scenario combinations live in `tests/fixtures/usability-scenarios.json`; the runner lives in
+`tests/test_usability_transcripts.py`. Normal `make check` runs their assertions without exporting
+permanent artifacts. `tests/transcript_capture.py` is reusable capture infrastructure.
+
+Capture contracts are tested independently in `tests/test_transcript_capture.py`: answer echo,
+missing/extra responses, EOF, pager boundaries, carriage-return handling, artifact contents, and
+failure status. Existing fixture-contract tests establish fake transport replacement and etag
+semantics independently of the CLI scenarios.
+
+### Limits
+
+- Wall timestamps use a fixed synthetic date/time. Durations and generated diagnostic filenames
+  remain test-run values, not real-service performance measurements.
+- Background spinner animation is disabled; actual progress start/finish rendering still runs.
+- Readable text resolves carriage-return overwrites and trims trailing padding. It preserves blank
+  lines and indentation. The raw artifact retains redraw sequences for inspection.
+- This is not a PTY or ANSI emulator. The pager uses the specified dimensions, but terminal soft
+  wrapping outside paged output, cursor editing, animation, font rendering, and screen-reader
+  behavior still require terminal testing.
+- These are fixture-backed interactions, not proof of Google's current behavior or account state.
+- Commands contain `<fixtures>` placeholders. They document the test invocation and should not be
+  pasted into a live account. Inputs and starting states are recorded in the accompanying JSON.
+
+## Automated checks and usability judgment
+
+Automate established, observable contracts; review whether the complete interaction makes sense.
+
+| Area | Automated coverage | Review judgment |
+| --- | --- | --- |
+| Outcomes | Selected changes are saved, unrelated fields survive, cancellation performs no writes | Does the output clearly distinguish planned changes from saved results? |
+| Capture infrastructure | Answers are echoed, unexpected prompts fail, meaningful output is preserved | Is the captured interaction representative of real use? |
+| Navigation and selection | Valid page controls, stable item numbers, explicit defaults, and correct return paths | Is the path unnecessarily long or difficult to follow? |
+| Presentation | Focused checks for agreed contracts, such as shared details appearing once | Is grouping helpful, context sufficient, and repetition justified? |
+| Confirmed findings | A regression test observes the specific defect and fails without the fix where practical | Does the fix improve the whole flow without making another case confusing? |
+
+Prefer semantic assertions and small exact-text checks when the wording itself is the contract.
+Do not freeze entire transcripts as exact snapshots: harmless changes create noisy diffs and make
+blanket approval tempting. Nor should every cosmetic preference become a permanent test rule.
+
+Scenario assertions run in `make check`; exporting transcripts and reviewing usability remain
+separate steps. Expand scenarios and their outcome assertions together. Turn concrete review
+findings into focused regression tests, while retaining judgment-based review for clarity,
+repetition, decision effort, and overall flow. Passing tests are never automatic usability approval.
+
+## Review criteria
+
+Use judgment about the complete interaction, informed by the established CLI conventions:
+
+1. **Decisions:** every option states its effect and scope; the Enter default is clear. Available
+   keys and accepted keys agree. Local saved-entry choices are distinct from batch selections.
+2. **Stages:** proposed, selected, saved, verified, unchanged, cancelled, and failed are distinguishable.
+   Review never implies that a change has already been saved.
+3. **Grouping:** shared information appears once where useful, while differing values remain visible.
+   Grouping must not hide conflicts or broaden a user's selection.
+4. **Numbering:** stable numbers identify selectable items; informational rows are visibly different.
+5. **Layout:** meaningful blank lines, aligned details, restrained timestamps, useful page sizes,
+   repeated continuation context, and navigation appropriate to the current page.
+6. **Proportion:** simple cases remain concise; complex cases expose enough information to decide.
+   Avoid summaries dominated by zero counts or repeated identical details.
+7. **Effort:** avoid redundant prompts and forced individual decisions where safe grouped review exists.
+8. **Outcomes:** explain what changed, what remained unchanged, and what failed or is uncertain, with
+   a useful next step where needed.
+
+Do not turn these into rigid snapshot rules. A transcript can be correct but confusing, or look
+verbose because the extra context is necessary for a safe decision. Distinguish correctness bugs,
+clear usability defects, and optional cosmetic preferences.
+
+## Review and change workflow
+
+1. Generate a baseline and inspect every listed scenario, including narrow layouts and error paths.
+2. Record findings in that collection's `REVIEW.md`, citing scenario names and concrete output.
+   Include reviewed cases with no finding; do not infer usability approval from green tests.
+3. Within the approved scope, fix clear issues and add focused regressions. Establish that those
+   regressions fail before the fix where practical. Update product documentation when wording or
+   behavior conventions change. Follow the repository's normal bug lifecycle for tracked bugs;
+   local findings do not authorize creating external issues or publishing changes.
+4. Ask the user only when competing workflows, behavioral scope, or unresolved preferences require
+   their judgment. A different cosmetic style alone is not a reason to interrupt review.
+5. Regenerate into a fresh folder, inspect the affected flows and unchanged representative cases,
+   and link baseline and final evidence in the review notes. Run the relevant checks before delivery.
+6. Summarize findings, fixes, limitations, and genuine unresolved decisions. Leave artifacts local.
+
+## Retention and cleanup
+
+Generated transcripts are temporary review evidence, not permanent repository fixtures.
+
+- Keep the baseline and final reviewed collection until the changes are committed and the
+  corresponding CI checks pass. Keep evidence for unresolved findings until they are resolved.
+- Before cleanup, preserve useful findings, decisions, and regression evidence in tracked tests
+  and project documentation or the applicable bug record. Local transcript paths alone are not
+  durable evidence after deletion.
+- Once that evidence is preserved, reviewed collections can be removed. Routine output need not
+  accumulate indefinitely; keep a collection longer only when it supports an active investigation.
+- Generation never deletes older collections automatically. Cleanup is a separate, explicit action.
+
+The scenarios can generate fresh output later. Reproducing historical behavior requires the
+corresponding source revision; a dirty-state fingerprint identifies a collection's source but
+does not preserve uncommitted code. Durations and other run-specific values may differ.
+
+The reusable principle is to review recorded synthetic interactions alongside correctness tests.
+Other projects should use their own product entry points and fixture contracts; this command,
+terminal capture, and contact data are specific to contacts-cli, not a required cross-project format.

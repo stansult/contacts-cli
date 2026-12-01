@@ -16,6 +16,9 @@ def api(server):
 
 
 def pytest_addoption(parser):
+    parser.addoption(
+        "--transcript-dir", help="Export synthetic usability transcripts to this directory"
+    )
     parser.addoption("--installed-cli", help="Absolute CLI executable for clean-wheel checks")
 
 

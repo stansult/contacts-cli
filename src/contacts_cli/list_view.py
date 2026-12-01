@@ -58,7 +58,8 @@ def list_pages(views, width, height, *, context=None, separate_context=False):
     """Pack complete entries; repeat identity when an oversized entry must span pages."""
     if context:
         first = wrap_lines(context.splitlines(), width)
-        continued = wrap_lines((context + " (continued)").splitlines(), width)
+        heading, *details = context.splitlines()
+        continued = wrap_lines([heading + " (continued)", *details], width)
         if separate_context:
             first.append("")
             continued.append("")

@@ -180,7 +180,10 @@ def review_change_group(items, *, both, apply=False, reuse_preview=False):
                 "b": "keep both entries",
             }[answer]
             emit(
-                f"Selected: {action} for {len(current)} {'entry' if len(current) == 1 else 'entries'}."
+                f"Selected: keep saved entries and add {len(current)} incoming "
+                f"{'entry' if len(current) == 1 else 'entries'}."
+                if answer == "b"
+                else f"Selected: {action} for {len(current)} {'entry' if len(current) == 1 else 'entries'}."
             )
             subset, redraw = None, True
             continue

@@ -24,3 +24,7 @@ check-package:
 .PHONY: metrics
 metrics:
 	uv run --locked python -m contacts_cli.metrics
+
+.PHONY: review-transcripts
+review-transcripts:
+	uv run --locked python scripts/review_transcripts.py

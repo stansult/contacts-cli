@@ -286,7 +286,7 @@ def run_field_edit(args, api):
     choices = candidates(people, bodies, edits, clear, remove=remove)
     if not choices:
         emit(
-            f"No {'matching fields to remove' if remove else 'field changes needed'} across {len(people)} contacts; no changes made."
+            f"No {'matching fields to remove' if remove else 'field changes needed'} across {len(people)} {'contact' if len(people) == 1 else 'contacts'}; no changes made."
         )
         return 0
 

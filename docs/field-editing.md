@@ -142,7 +142,8 @@ numbers identify individual entry requests, even when several belong to one cont
 preview lists only changes: additions and removals show their entry, while replacements show the
 old and new values, including omitted singleton components that will be removed. Unchanged entries
 are preserved but not repeated. Counts refer to entries, not the number of field categories; two
-new websites count as two additions. Keep both counts as an addition.
+new websites count as two additions. Keep both counts as an addition; its decision summary states
+that saved entries are kept and incoming entries will be added.
 
 Across contacts, previews and selected changes group similar operations by field. Shared details
 appear once above the affected contacts; different values remain alongside each contact. For
@@ -178,8 +179,8 @@ numbers are rejected. `q` or end-of-input cancels the whole command before anyth
 
 Long previews show the first groups/entries with hidden counts. Full and paginated views retain
 all groups, details, and original numbers. A blank line separates shared details from contact rows
-in compact, full, and paginated views. Shared change context repeats on each page when space
-allows; on very small terminals it is split without dropping content. The page option appears only
+in compact, full, and paginated views. Continuation markers belong to group headings, not stored
+values or labels. Shared change context repeats on each page when space allows; on very small terminals it is split without dropping content. The page option appears only
 when multiple pages are needed. After viewing, the selection or confirmation menu returns. Viewing
 never approves a save. Individual conflict blocks have one timestamp, with one blank line between
 reviews and the selected-changes preview.

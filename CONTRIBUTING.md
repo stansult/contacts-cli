@@ -132,6 +132,10 @@ changes. Pushes and pull requests changing only ordinary documentation paths run
 heading checks on Ubuntu without installing application dependencies. Manual runs use full checks.
 See [CI routing](docs/testing.md#ci-routing) for classification and fallback rules.
 
+Use the [offline usability review](docs/usability-review.md) for representative interaction
+transcripts, review criteria, and local findings. Keep its scenario catalog and guidance current
+when adding command families or changing capture behavior.
+
 Follow the [testing guide](docs/testing.md) for fixture contracts, regression sensitivity,
 packaging, and live-check boundaries. Establish expected behavior from product documentation
 and API contracts before changing tests. Independently verify supporting fixture contracts.

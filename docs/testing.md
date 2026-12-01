@@ -12,6 +12,7 @@ uv sync --locked
 make check          # Offline suite, lint, formatting, and documentation links
 make check-package  # Fresh archives and installed CLI checks
 make check-docs     # Local documentation links and headings
+make review-transcripts  # Synthetic interaction transcripts for usability review
 ```
 
 For ordinary Markdown-only edits, follow the [documentation review exception](../CONTRIBUTING.md#review-formatting-and-push-scope).
@@ -20,6 +21,7 @@ See [regression coverage](regression-coverage.md) for detailed test contracts an
 ## Contents
 
 - [Suite and fixtures](#suite)
+- [Usability transcripts](usability-review.md)
 - [Regression sensitivity](#regression-sensitivity)
 - [New external-call validation](#new-external-call-validation)
 - [Packaging and live checks](#packaging-and-live-checks)

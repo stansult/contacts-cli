@@ -1195,6 +1195,12 @@ tests exercise the same write path.
 
 ## Generic field editing
 
+The [offline usability review](usability-review.md) runs representative field-edit interactions
+with expected data outcomes and optional transcript export. Independent capture tests cover echoed
+answers, unexpected/unused input, EOF, page traversal, redraw resolution, and artifact status.
+The first review found singular no-op wording, an unclear Keep both summary, and continuation
+markers appended to label values. Four regression cases failed before these presentation fixes.
+
 Shared-page regressions verify the separator between details and rows without changing the first
 two groups’ wording, numbers, or membership. Ambiguous previews retain saved labels/details but
 omit premature local saved-entry numbers; those remain in the later replacement prompt. Full-view

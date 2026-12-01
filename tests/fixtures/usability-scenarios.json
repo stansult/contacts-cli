@@ -1,0 +1,662 @@
+[
+  {
+    "id": "single-add",
+    "description": "One addition, explicit confirmation.",
+    "count": 1,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "urls": [
+          {
+            "value": "https://example.com/new",
+            "type": "test"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "single-noop",
+    "description": "Already complete: no prompts or writes.",
+    "count": 1,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "batch-subset",
+    "description": "Select one contact; leave the other unselected.",
+    "count": 2,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "1",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "1": {
+          "urls": [
+            {
+              "value": "https://example.com/new",
+              "type": "test"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "group-replace",
+    "description": "One decision replaces labels on three contacts.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "writes": 3,
+      "fields": {
+        "urls": [
+          {
+            "value": "https://example.com/profile",
+            "type": "home"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "group-subset",
+    "description": "Replace one label, keep remaining labels as a group.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "1",
+      "r",
+      "k",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "1": {
+          "urls": [
+            {
+              "value": "https://example.com/profile",
+              "type": "home"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "group-both",
+    "description": "Keep both appends one entry per contact.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "b",
+      "y"
+    ],
+    "expected": {
+      "writes": 3,
+      "fields": {
+        "urls": [
+          {
+            "value": "https://example.com/profile",
+            "type": "work"
+          },
+          {
+            "value": "https://example.com/profile",
+            "type": "home"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "cancel-review",
+    "description": "Cancel during grouped review; no writes.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "cancel-final",
+    "description": "Accept replacements, then cancel at final approval.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "eof-review",
+    "description": "EOF during review cancels without writes.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      {
+        "eof": true
+      }
+    ],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "invalid-selection",
+    "description": "Invalid selection reprompts; broad range selects displayed entries.",
+    "count": 3,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "y",
+      "99",
+      "1-100",
+      "y"
+    ],
+    "expected": {
+      "writes": 3,
+      "fields": {
+        "urls": [
+          {
+            "value": "https://example.com/new",
+            "type": "test"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "return-selection",
+    "description": "Return from approval and choose a different contact.",
+    "count": 3,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "1",
+      "n",
+      "3",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "3": {
+          "urls": [
+            {
+              "value": "https://example.com/new",
+              "type": "test"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "ambiguous-target",
+    "description": "Two saved matches: reject blank/range, replace one, keep other contact.",
+    "count": 2,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        },
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "revised"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "",
+      "1-2",
+      "2",
+      "k",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "overrides": {
+        "1": {
+          "urls": [
+            {
+              "value": "https://example.com/profile",
+              "type": "work"
+            },
+            {
+              "value": "https://example.com/profile",
+              "type": "revised"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "mixed-changes",
+    "description": "Shared replacement and independent URL addition.",
+    "count": 3,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "home"
+        },
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "r",
+      "y"
+    ],
+    "expected": {
+      "writes": 3,
+      "fields": {
+        "urls": [
+          {
+            "value": "https://example.com/profile",
+            "type": "home"
+          },
+          {
+            "value": "https://example.com/new",
+            "type": "test"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "long-pages",
+    "description": "Browse all proposal pages, select all, view final full list, cancel.",
+    "count": 24,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      {
+        "pages": "all"
+      },
+      "all",
+      "v",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    },
+    "geometries": [
+      [
+        100,
+        25
+      ],
+      [
+        48,
+        18
+      ]
+    ]
+  },
+  {
+    "id": "remove-subset",
+    "description": "Remove selected website occurrences only.",
+    "count": 2,
+    "saved": {
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        },
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "2,4",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "urls": [
+          {
+            "value": "https://example.com/profile",
+            "type": "work"
+          }
+        ]
+      }
+    },
+    "command": "remove-field",
+    "clear": "urls"
+  },
+  {
+    "id": "remove-noop",
+    "description": "Nothing matches removal: no prompts.",
+    "count": 1,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new"
+        }
+      ]
+    },
+    "answers": [],
+    "expected": {
+      "writes": 0
+    },
+    "command": "remove-field"
+  },
+  {
+    "id": "rejected-write",
+    "description": "Contact-specific API rejections are reported.",
+    "count": 2,
+    "saved": {},
+    "edits": {
+      "urls": [
+        {
+          "value": "https://example.com/new",
+          "type": "test"
+        }
+      ]
+    },
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 1
+    },
+    "reject_write": true
+  },
+  {
+    "id": "singleton-name",
+    "description": "Replacing a name explicitly removes omitted surname.",
+    "count": 1,
+    "saved": {
+      "names": [
+        {
+          "givenName": "Original",
+          "familyName": "Example"
+        }
+      ]
+    },
+    "edits": {
+      "names": [
+        {
+          "givenName": "Revised"
+        }
+      ]
+    },
+    "answers": [
+      "r",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    }
+  },
+  {
+    "id": "mixed-fields",
+    "description": "Seven different fields on two contacts; full viewing and cancellation.",
+    "count": 2,
+    "saved": {},
+    "edits": {
+      "organizations": [
+        {
+          "name": "Example Company",
+          "title": "Tester"
+        }
+      ],
+      "addresses": [
+        {
+          "city": "Example City",
+          "countryCode": "US",
+          "type": "work"
+        }
+      ],
+      "urls": [
+        {
+          "value": "https://example.com/profile",
+          "type": "work"
+        }
+      ],
+      "biographies": [
+        {
+          "value": "Synthetic notes\nSecond line",
+          "contentType": "TEXT_PLAIN"
+        }
+      ],
+      "birthdays": [
+        {
+          "date": {
+            "month": 2,
+            "day": 3
+          }
+        }
+      ],
+      "events": [
+        {
+          "date": {
+            "year": 2020,
+            "month": 4,
+            "day": 5
+          },
+          "type": "anniversary"
+        }
+      ],
+      "nicknames": [
+        {
+          "value": "Synthetic nickname"
+        }
+      ]
+    },
+    "answers": [
+      "v",
+      "all",
+      "v",
+      "q"
+    ],
+    "expected": {
+      "writes": 0
+    }
+  }
+]
