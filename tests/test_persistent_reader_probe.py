@@ -64,15 +64,14 @@ def test_reuse_credentials_and_close(reader):
 
 
 @pytest.mark.parametrize("mode", ["stall", "stubborn", "dns", "slow-body", "partial"])
-def test_deadline_and_restart(reader, mode, tmp_path):
+def test_deadline_and_restart(reader, mode):
     reader.request({})  # Warm worker: test blocking operation, not just startup.
     process = reader.process
-    marker = tmp_path / "entered"
+    assert reader.request({"mode": "prepare", "target": mode}) == {"ready": mode}
     start = time.monotonic()
     with pytest.raises((TimeoutError, RuntimeError)):
-        reader.request({"mode": mode, "marker": str(marker)}, seconds=0.4)
+        reader.request({"mode": "run-prepared", "partial": mode == "partial"}, seconds=0.4)
     assert 0.3 <= time.monotonic() - start < 1.5
-    assert marker.read_text() == (mode + "-entered" if mode in {"dns", "slow-body"} else mode)
     assert_reaped(process)
     assert body(reader.request({}))["pid"] != process.pid
 

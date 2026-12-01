@@ -2042,6 +2042,12 @@ old unconditional prompt before the shared pager was changed.
   synthetic credentials, explicit stalls, and protocol failures.
 - Server startup skips `HTTPServer`'s reverse-DNS lookup; a regression test forbids both hostname
   and reverse-address resolution while exercising a complete fixture request.
+- Deadline probes prepare the blocking operation and receive an explicit readiness reply before
+  starting the unchanged 0.4-second parent deadline. DNS readiness comes from the resolver stub;
+  slow-body readiness follows the partial response flush. There are no marker-file rewrites.
+- `test_reader_fixture_readiness.py` independently checks flush-before-ready ordering, no readiness
+  after a failed flush, and the preparation/blocking protocol using a raw subprocess without the
+  production reader. Worker cleanup and restart assertions remain in the product probes.
 - The retry fixture independently proves a 503-then-200 sequence.
 - The fake Google transport exposes close calls, and the installed subprocess guard appends
   evidence from both parent and worker.
@@ -2052,6 +2058,11 @@ old unconditional prompt before the shared pager was changed.
 - Integration regression sensitivity was checked with reversible faults: disabling connection
   reuse, skipping command cleanup, dropping refreshed credentials, and extending the read deadline
   each failed the corresponding test.
+- The December 1 macOS failure in [run 46767677825](https://github.com/stansult/contacts-cli/actions/runs/46767677825)
+  found an empty marker during the slow-body timeout probe. The fixture could be killed between
+  truncating and rewriting that marker; its marker also preceded the partial-body flush.
+  This was classified as a test-harness race, not evidence of a product timeout failure.
+  Moving the new readiness signal before flush makes both flush-order contract tests fail.
 - Each fault was restored before the final complete suite.
 
 **Limits**

@@ -45,6 +45,13 @@ run controlled subprocesses; installed CLI tests load a separate network/browser
 Tests must never use real credentials or Google accounts. Ruff handles lint and formatting;
 uv provides locked dependencies, and Hatchling builds the package.
 
+The persistent-reader deadline fixture uses an explicit preparation acknowledgement before its
+short timed request. Slow-body preparation acknowledges only after flushing a partial HTTP body;
+DNS preparation acknowledges from inside the resolver stub. This separates fixture setup from
+production timeout measurement without lengthening the deadline. Readiness contracts are tested
+independently, including failed flushes; cleanup and restart remain product assertions. No marker
+files are used as evidence that the blocking operation has started.
+
 ### Coverage map
 
 These are starting points, not an exhaustive list of test files.
