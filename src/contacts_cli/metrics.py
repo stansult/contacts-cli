@@ -1,4 +1,4 @@
-"""Local sender-sync measurements; only explicitly selected aggregate fields are saved."""
+"""Local collect-email measurements; only explicitly selected aggregate fields are saved."""
 
 import argparse
 import hashlib
@@ -237,7 +237,7 @@ def summarize(path, stream=sys.stdout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Summarize local sender-sync run metrics.")
+    parser = argparse.ArgumentParser(description="Summarize local collect-email run metrics.")
     parser.add_argument("path", nargs="?", type=Path, default=default_path())
     args = parser.parse_args()
     summarize(args.path)

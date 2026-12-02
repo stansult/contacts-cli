@@ -39,11 +39,11 @@ def test_records_exact_snapshots_and_stage(api, server, stage, capsys):
 
 def test_cli_failure_logged_success_not_logged(api, server, monkeypatch):
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    args = ["sender-sync", "--label", "Example/Delivery", "--contact", "c123", "--apply"]
+    args = ["collect-email", "--label", "Example/Delivery", "--contact", "c123", "--apply"]
     server.lose_additions = True
     assert cli.main(args) == 3
     path = next(error_logs.log_directory().glob("verification-*.json"))
-    assert json.loads(path.read_text())["command"] == "sender-sync"
+    assert json.loads(path.read_text())["command"] == "collect-email"
     server.lose_additions = False
     assert cli.main(args) == 0
     assert list(error_logs.log_directory().glob("verification-*.json")) == [path]

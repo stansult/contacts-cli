@@ -25,11 +25,11 @@ def test_authorize_subcommand_routes_credentials_and_token(monkeypatch, tmp_path
         [],
         ["--label", "Example", "--contact", "people/c123"],
         ["--authorize", "--credentials", "/tmp/client.json"],
-        ["sender-sync", "--contact", "people/c123"],
-        ["sender-sync", "--label", "Example"],
+        ["collect-email", "--contact", "people/c123"],
+        ["collect-email", "--label", "Example"],
         ["authorize", "--credentials", "/tmp/client.json", "--apply"],
         [
-            "sender-sync",
+            "collect-email",
             "--label",
             "Example",
             "--contact",
@@ -57,7 +57,7 @@ def test_sender_sync_forwards_custom_token(api, monkeypatch, tmp_path):
     assert (
         cli.main(
             [
-                "sender-sync",
+                "collect-email",
                 "--label",
                 "Example/Delivery",
                 "--contact",
@@ -96,7 +96,7 @@ def missing_token_flow(monkeypatch, tmp_path, api):
     monkeypatch.setattr(cli, "connect", connect)
     monkeypatch.setattr(cli, "authorize", authorize)
     args = [
-        "sender-sync",
+        "collect-email",
         "--label",
         "Example/Delivery",
         "--contact",
@@ -171,7 +171,7 @@ def test_other_connection_errors_do_not_offer_authorization(monkeypatch, capsys)
     authorize, read = Mock(), Mock()
     monkeypatch.setattr(cli, "authorize", authorize)
     monkeypatch.setattr("builtins.input", read)
-    assert cli.main(["sender-sync", "--label", "Example", "--contact", "people/c123"]) == 1
+    assert cli.main(["collect-email", "--label", "Example", "--contact", "people/c123"]) == 1
     authorize.assert_not_called()
     read.assert_not_called()
     assert "Authorize now" not in capsys.readouterr().err
@@ -193,7 +193,7 @@ def test_authorization_success_is_reported_before_contact_error(
     assert "Synthetic invalid contact" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("command", ["authorize", "sender-sync"])
+@pytest.mark.parametrize("command", ["authorize", "collect-email"])
 def test_custom_auth_timeout(missing_token_flow, monkeypatch, command):
     interactive_terminal(monkeypatch)
     args, _, _, authorize = missing_token_flow
@@ -214,7 +214,7 @@ def test_auth_timeout_rejects_invalid_values(monkeypatch, value):
     authorize.assert_not_called()
 
 
-@pytest.mark.parametrize("command", ["sender-sync", "duplicate"])
+@pytest.mark.parametrize("command", ["collect-email", "duplicate"])
 @pytest.mark.parametrize(
     "display_name,company,expected",
     [
@@ -232,7 +232,7 @@ def test_contact_heading_name_precedes_company(
     server.person["organizations"] = [] if company is None else [{"name": company}]
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     args = [command, "--contact", "people/c123"]
-    if command == "sender-sync":
+    if command == "collect-email":
         args += ["--label", "Example/Delivery"]
     assert cli.main(args) == 0
     assert undecorated(capsys.readouterr().out).splitlines()[0] == f"Contact: {expected!r} (c123)"
@@ -246,7 +246,7 @@ def test_help_command_order():
         "add-contact",
         "remove-contact",
         "duplicate",
-        "sender-sync",
+        "collect-email",
         "list-email",
         "add-email",
         "remove-email",

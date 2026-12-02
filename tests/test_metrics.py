@@ -10,7 +10,7 @@ from googleapiclient.http import HttpRequest
 from contacts_cli import cli, metrics
 from contacts_cli.api import execute
 
-ARGS = ["sender-sync", "--label", "Example/Delivery", "--contact", "people/c123"]
+ARGS = ["collect-email", "--label", "Example/Delivery", "--contact", "people/c123"]
 
 
 def records():
@@ -124,7 +124,7 @@ def test_failed_run_and_summary(api, monkeypatch):
     assert (
         cli.main(
             [
-                "sender-sync",
+                "collect-email",
                 "--label",
                 "private-label",
                 "--contact",

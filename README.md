@@ -74,7 +74,7 @@ For commands acting on contacts, choose one of these input styles:
 | Search filters | `--company Example --filter-label Recruiter` | Partial/exact search as above; cannot combine with identifier inputs |
 
 Email, phone, label, custom-field, and generic field-editing commands support multiple contacts. `duplicate` and
-`sender-sync` each take one `--contact`; ambiguous identifiers require a choice.
+`collect-email` each take one `--contact`; ambiguous identifiers require a choice.
 See [batch commands](docs/batch-contacts.md) for the complete list and shared rules.
 
 ## Add contacts
@@ -99,18 +99,18 @@ See the [JSON format](docs/contact-input.md) and [import guide](docs/importing-c
 ## Collect addresses from Gmail or a webpage
 
 ```sh
-./contacts-cli sender-sync --contact 'Example Delivery' --label 'Shopping/Delivery'
-./contacts-cli sender-sync --contact 'Example Delivery' --search 'from:example.com'
+./contacts-cli collect-email --contact 'Example Delivery' --label 'Shopping/Delivery'
+./contacts-cli collect-email --contact 'Example Delivery' --search 'from:example.com'
 ./contacts-cli add-email --contact 'Example Delivery' --from-url 'https://example.com/contact'
 ```
 
-Sender-sync adds missing `From` addresses, excluding your Gmail sending identities and addresses
+Collect-email adds missing `From` addresses, excluding your Gmail sending identities and addresses
 already on the contact. Review the list or exclude patterns such as `--exclude '*@unwanted.example'`.
 Gmail labels may contain unrelated senders. Search mode can separate addresses matching full
 `from:`/`to:` addresses or domains from other senders; label mode does not infer those criteria.
 
 Webpage extraction reads static HTML and adds selected addresses without labels. It leaves
-existing entries untouched. See [sender-sync](docs/command-reference.md#sender-sync-preview-and-apply)
+existing entries untouched. See [collect-email](docs/command-reference.md#collect-email-preview-and-apply)
 and [webpage input](docs/command-reference.md#webpage-email-input) for limitations.
 
 ## Update and clean up contacts
@@ -215,6 +215,6 @@ See the [testing guide](docs/testing.md) for commands and contributor procedures
 - [Contact input](docs/contact-input.md) and [importing contacts](docs/importing-contacts.md): JSON, duplicates, merging, and partial failures.
 - [Batch rules](docs/batch-contacts.md): identifier files, search filters, selection, and outcomes.
 - [Google setup](docs/google-setup.md): credentials, permissions, and authorization troubleshooting.
-- [Diagnostic logs](docs/error-logs.md): API errors, email-verification failures, and sender-sync traces.
-- [Local metrics](docs/metrics.md): sender-sync timing and API counts; `make metrics` summarizes runs.
+- [Diagnostic logs](docs/error-logs.md): API errors, email-verification failures, and collect-email traces.
+- [Local metrics](docs/metrics.md): collect-email timing and API counts; `make metrics` summarizes runs.
 - [Contributing](CONTRIBUTING.md): development workflow and checks.

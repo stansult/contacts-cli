@@ -1,7 +1,7 @@
 # Diagnostic logs
 
 The CLI records HTTP errors, malformed message headers, email-verification failures, and
-sender-sync run traces separately.
+collect-email run traces separately.
 The sections below describe when each is written and how long it is kept.
 
 ## Google API HTTP errors
@@ -41,14 +41,14 @@ errors are also outside this API response logger.
 
 If the log cannot be saved, the CLI reports that separately and still reports the original failure.
 A successful request does not create an HTTP error log. These detailed error files are separate from the
-aggregate [sender-sync metrics](metrics.md).
+aggregate [collect-email metrics](metrics.md).
 
 
 ## Email verification failures
 
 When a submitted email update cannot be verified, the CLI automatically writes a separate
 `verification-<timestamp>-<unique>.json` file in the same directory and prints
-`Verification details saved to: <path>`. No debug option is needed. This covers sender-sync
+`Verification details saved to: <path>`. No debug option is needed. This covers collect-email
 and add/remove-email updates, including failed independent readback after a write. It does not
 add verification logging for creation, duplication, or other field updates.
 
@@ -70,9 +70,9 @@ Cleanup failures can temporarily leave more than 20 files. Successful verificati
 verification log.
 
 
-## Sender-sync run diagnostics
+## Collect-email run diagnostics
 
-`sender-sync --diagnostics` creates a private `run-<unique>.jsonl` file in the same
+`collect-email --diagnostics` creates a private `run-<unique>.jsonl` file in the same
 log directory. Normal runs do not create these traces. The terminal prints its path at startup and prints
 `Run finished (exit code N). Diagnostics: <path>` when the command returns. This is separate
 from the HTTP-error and verification logs above, and includes successful runs.
@@ -107,7 +107,7 @@ is no per-file size cap; file size grows with the number of API attempts in that
 
 ## Malformed message headers
 
-Sender-sync automatically saves `malformed-<timestamp>-<unique>.json` when it skips a message
+Collect-email automatically saves `malformed-<timestamp>-<unique>.json` when it skips a message
 whose `From` header is missing, duplicated, malformed, or unsupported. No diagnostic flag is
 needed. The warning identifies the message and log path. Valid senders can still be added.
 

@@ -6,7 +6,7 @@ from contacts_cli import cli
 
 SINGLE = [
     ("duplicate", []),
-    ("sender-sync", ["--search", "from:example.com"]),
+    ("collect-email", ["--search", "from:example.com"]),
 ]
 
 

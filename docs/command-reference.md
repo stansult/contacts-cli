@@ -12,7 +12,7 @@ or `[Y/n]`, with the capital letter indicating the Enter default.
   [multiple-contact rules](batch-contacts.md),
   [confirmation and conflicts](#previews-confirmation-and-conflicts),
   [numbered selections](#numbered-selections), [output](#output-and-timestamps)
-- [List-contact](#list-contact), [Add-contact](#add-contact), [remove-contact](#remove-contact), [duplicate](#duplicate-a-contact), [sender-sync](#sender-sync-preview-and-apply)
+- [List-contact](#list-contact), [Add-contact](#add-contact), [remove-contact](#remove-contact), [duplicate](#duplicate-a-contact), [collect-email](#collect-email-preview-and-apply)
 - [List-email](#list-email), [add-email and remove-email](#add-email-and-remove-email)
 - [Phone listing, addition, and removal](#list-phone-and-remove-phone)
 - [Format-phone](#format-phone)
@@ -43,7 +43,7 @@ and a direct link to the detailed section below. A subcommand is required.
 ## Contact identifiers
 
 Single-contact commands accept a Google Contacts URL, bare ID, full name/company-only name, email, or complete
-phone number through `--contact`. This applies to `duplicate` and `sender-sync`.
+phone number through `--contact`. This applies to `duplicate` and `collect-email`.
 `format-phone`, `add-label`, `remove-label`, `add-email`, `remove-email`, `add-phone`, `remove-phone`, `list-email`,
 `list-phone`, `list-label`, `add-custom-field`, `remove-custom-field`, `add-field`, `remove-field`, and `remove-contact` support
 [multiple-contact resolution](batch-contacts.md), with the same complete-identifier matching rules.
@@ -89,7 +89,7 @@ The saved token selects the account; a URL's `/u/0/` or `/u/1/` segment does not
 
 Commands that change contacts or labels show their intended changes before saving. Interactive
 confirmation requires terminal input, output, and error streams. A simple `[y/N]` prompt writes
-only after `y` or `yes`. With multiple choices, contact creation, sender-sync, email edits,
+only after `y` or `yes`. With multiple choices, contact creation, collect-email, email edits,
 custom-field edits, and label removal offer numbered selection followed by confirmation.
 At that confirmation, Enter or `n` returns to selection; `q` or end-of-input cancels.
 Piped or redirected runs without `--apply` do not write; unresolved label choices
@@ -194,7 +194,7 @@ Details and list entries remain unprefixed. Blank lines and help remain undecora
 crosses midnight, the ending date appears after the last message. Updating sender counters have
 no timestamp; the completion line includes the final counts and finish timestamp.
 
-Sender-sync waiting and scanning stages share one progress helper. Interactive stderr shows an
+Collect-email waiting and scanning stages share one progress helper. Interactive stderr shows an
 immediate spinner with a fixed start timestamp for waiting stages. After 5 seconds, it also shows
 `elapsed Ns`. Completion replaces the live line with a finish timestamp; stages lasting at least
 10 seconds include `(took N.Ns)`. Durations use a monotonic clock, independently of clock changes.
@@ -486,12 +486,15 @@ read Gmail messages.
 
 Sources: [contact creation](https://developers.google.com/people/api/rest/v1/people/createContact), [editable Person fields](https://developers.google.com/people/api/rest/v1/people#Person), and [photo updates](https://developers.google.com/people/api/rest/v1/people/updateContactPhoto).
 
-## Sender-sync preview and apply
+## Collect-email preview and apply
+
+`collect-email` replaces the name `sender-sync`. The old spelling remains a silent alias;
+help and examples use `collect-email`. Both spellings run the same From-only workflow.
 
 The command shows a preview first:
 
 ```sh
-./contacts-cli sender-sync \
+./contacts-cli collect-email \
   --label 'Example/Delivery' \
   --contact c123456789
 ```
@@ -499,7 +502,7 @@ The command shows a preview first:
 Alternatively, supply a Gmail search expression:
 
 ```sh
-./contacts-cli sender-sync --search 'subject:delivery OR subject:shipment' --contact c123456789
+./contacts-cli collect-email --search 'subject:delivery OR subject:shipment' --contact c123456789
 ```
 
 ### Choosing a message source
@@ -523,7 +526,7 @@ pattern containing `*` is accepted. `*` matches zero or more characters across t
 Quote patterns in the shell:
 
 ```sh
-./contacts-cli sender-sync --label 'Example/Delivery' --contact c123456789 --exclude '*@example.com'
+./contacts-cli collect-email --label 'Example/Delivery' --contact c123456789 --exclude '*@example.com'
 ```
 
 `*@example.com` matches that exact domain; `*@*.example.com` matches its subdomains.
@@ -588,7 +591,7 @@ are no additions. See [selection and grouped previews](#grouping-additions-by-ad
 To save without the confirmation prompt, use `--apply`:
 
 ```sh
-./contacts-cli sender-sync \
+./contacts-cli collect-email \
   --label 'Example/Delivery' \
   --contact c123456789 \
   --apply
@@ -668,7 +671,7 @@ means no selection or confirmation. Selection affects only this run and does not
 Use `--exclude-other` to explicitly exclude that group without the selection question:
 
 ```sh
-./contacts-cli sender-sync --search 'from:example.com OR subject:delivery' --contact c123456789 --exclude-other
+./contacts-cli collect-email --search 'from:example.com OR subject:delivery' --contact c123456789 --exclude-other
 ```
 
 Without `--apply`, final confirmation is still required in a terminal; noninteractive runs
@@ -689,7 +692,7 @@ explanation.
 For a query starting with a minus sign, use `--search='-from:person@example.com subject:delivery'`
 so the shell argument is passed as the search value.
 
-## Sender-sync behavior and limits
+## Collect-email behavior and limits
 
 ### Sending identities and Gmail labels
 
@@ -921,8 +924,8 @@ exact removals. Patterns expand against the contact read for the preview. Overla
 and exact addresses include each stored entry once. Each duplicate is separately selectable.
 Selection uses those snapshot entries, not a new pattern search. A contact changed
 after preview is rejected before writing. With `--apply`, every matching entry is removed.
-Add-email requires exact addresses. Sender-sync exclusions accept the same `*` patterns; see
-[exclusion inputs](#sender-sync-preview-and-apply).
+Add-email requires exact addresses. Collect-email exclusions accept the same `*` patterns; see
+[exclusion inputs](#collect-email-preview-and-apply).
 
 These commands read contacts directly; they do not search Gmail or exclude your sending identities.
 They reuse the saved authorization. Address parsing is shared with exclusions, but Gmail query
@@ -996,7 +999,7 @@ shows its stored address, label when present, and a `(primary)` marker when appl
 The heading counts both entries and distinct addresses.
 Absent addresses and unmatched patterns are listed under Not found. Removing every email is
 allowed and leaves the contact intact with zero email entries. A no-op performs no update. Later
-sender-sync runs can add matching senders again. Addresses and patterns from the removal list
+collect-email runs can add matching senders again. Addresses and patterns from the removal list
 can be reused with `--exclude-file` to skip those senders in later runs.
 
 ### Selecting email changes
@@ -1053,7 +1056,7 @@ Addresses already on the contact are skipped; all existing labels and duplicate 
 
 Interactive runs show only new addresses as numbered proposed additions. They use the same
 single-step selection prompt and final confirmation as
-[sender-sync](#grouping-additions-by-address-criteria). Enter `all` or numbers and ranges directly;
+[collect-email](#grouping-additions-by-address-criteria). Enter `all` or numbers and ranges directly;
 a subset preview retains original numbers. Selecting all does not repeat the list. One available
 address goes straight to confirmation.
 
@@ -1078,7 +1081,7 @@ the label action or duplicate consolidation, including when selected from a larg
 Use `list-email` to see all existing entries. Add/remove commands show only the existing total;
 existing entries are displayed when needed for a conflict decision. Single-contact proposed
 additions and updates share continuous numbering; batch additions combine them in contact order.
-Removal previews number individual stored entries. Sender-sync numbering continues across
+Removal previews number individual stored entries. Collect-email numbering continues across
 its two address groups. Duplicate references in single-contact `list-email` point to the first
 occurrence within that list; multi-contact lists use `[duplicate]`, and removal previews show
 each entry separately. Numbers do not identify
@@ -1820,7 +1823,7 @@ Operational commands end with `Active time: N.Ns`, including short runs, errors,
 The total excludes time waiting for terminal answers and the browser authorization flow. It
 includes API work, retries, and cleanup, and uses a monotonic clock. Help and argument-parser
 errors do not show a total. The line goes to stderr, leaving redirected data output unchanged.
-Sender-sync's stored metrics retain their existing wall-duration meaning, including input waits.
+Collect-email's stored metrics retain their existing wall-duration meaning, including input waits.
 
 ## Network timeouts
 
@@ -1836,7 +1839,7 @@ Error: Reading contact timed out after 15 seconds. Check your connection and ret
 DNS resolution failures stop without retrying. Other eligible read failures can retry within the
 same deadline. Reads reuse a worker and HTTP connections within the command to reduce repeated
 startup and connection overhead. The worker is closed when the command ends, and discarded on
-failure or Ctrl+C. Brief process cleanup can add a fraction of a second. Use `--diagnostics` with sender-sync to record details.
+failure or Ctrl+C. Brief process cleanup can add a fraction of a second. Use `--diagnostics` with collect-email to record details.
 
 Writes retain their existing transport behavior. Only explicit transient rate-limit rejections
 are retried; uncertain writes are never replayed. A timeout while verifying
@@ -1859,7 +1862,7 @@ If supplied both before and after the command, the value after the command takes
 ## Email input validation
 
 Email addresses supplied inline or through files for add-contact, duplicate, add-email,
-remove-email, and sender-sync exclusions must have a dotted domain, such as `name@example.com`.
+remove-email, and collect-email exclusions must have a dotted domain, such as `name@example.com`.
 Single-component
 domains such as `name@localhost` or `name@1` are rejected. Validation does not check whether a
 domain or mailbox exists. Removal and sender-exclusion patterns containing `*` are an exception:
@@ -1867,7 +1870,7 @@ they match whole addresses and need not themselves be complete email addresses.
 
 ## API error details
 
-Sender-sync email-preservation failures show before/saved field values when entries can be
+Collect-email email-preservation failures show before/saved field values when entries can be
 paired unambiguously. Missing entries or duplicates show unmatched entry counts instead of
 guessing which entry replaced another. Update verification failures identify whether the failure
 occurred in the update response or independent readback. The update was already submitted;
@@ -1877,7 +1880,7 @@ are retained; HTTP error logs remain separate. See [verification logs](error-log
 
 Failed Google API HTTP responses are saved locally, and the terminal prints the log path. See
 [diagnostic logs](error-logs.md) for locations, recorded fields, and troubleshooting details.
-Use `sender-sync --diagnostics` to record detailed [run diagnostics](error-logs.md#sender-sync-run-diagnostics),
+Use `collect-email --diagnostics` to record detailed [run diagnostics](error-logs.md#collect-email-run-diagnostics),
 including successful requests and transport failures. Normal runs omit these traces.
 
 ## Exit codes

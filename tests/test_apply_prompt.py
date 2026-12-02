@@ -41,7 +41,7 @@ def test_apply_consent(
         assert prompt in output.err
         assert (
             "Proposed additions: 3"
-            if command == "sender-sync"
+            if command == "collect-email"
             else "Contact: 'name: Example Delivery' (c123)"
         ) in output.out
         assert server.writes == 0
@@ -52,7 +52,7 @@ def test_apply_consent(
 
     monkeypatch.setattr("builtins.input", respond)
     argv = [command, "--contact", "people/c123"]
-    if command == "sender-sync":
+    if command == "collect-email":
         argv += ["--label", "Example/Delivery"]
     if apply:
         argv += ["--apply"]
@@ -67,5 +67,7 @@ def test_no_additions_does_not_prompt(api, server, monkeypatch):
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         monkeypatch.setattr(stream, "isatty", lambda: True)
     monkeypatch.setattr("builtins.input", lambda: pytest.fail("No write to confirm"))
-    assert cli.main(["sender-sync", "--label", "Example/Delivery", "--contact", "people/c123"]) == 0
+    assert (
+        cli.main(["collect-email", "--label", "Example/Delivery", "--contact", "people/c123"]) == 0
+    )
     assert server.writes == 0

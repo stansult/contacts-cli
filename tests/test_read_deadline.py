@@ -200,7 +200,7 @@ def test_timeout_diagnostics_and_metrics(monkeypatch):
     from contacts_cli.metrics import ACTIVE, RunMetrics
 
     metrics = RunMetrics()
-    trace = RunDiagnostics("sender-sync", "synthetic")
+    trace = RunDiagnostics("collect-email", "synthetic")
     metric_token = ACTIVE.set(metrics)
     trace_token = TRACE.set(trace)
     monkeypatch.setattr(deadline, "READ_TIMEOUT_SECONDS", 0.8)
@@ -281,7 +281,7 @@ def test_read_refresh_is_used_by_parent_write():
 def test_dns_details_preserved_in_diagnostics():
     from contacts_cli.error_logs import TRACE, RunDiagnostics
 
-    trace = RunDiagnostics("sender-sync", "synthetic")
+    trace = RunDiagnostics("collect-email", "synthetic")
     token = TRACE.set(trace)
     try:
         with pytest.raises(SyncError, match="resolve"):

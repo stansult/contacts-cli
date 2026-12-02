@@ -70,7 +70,7 @@ field projection, label caching, metadata omission, and incomplete-read behavior
 | Contact lookup | `test_list_contact.py`, `test_contact_resolution.py`, `test_contact_identity.py` | Partial/exact listing, identifier files, ambiguity, and label targets |
 | Contact removal | `test_contact_removal.py` | Whole-contact consent, deletion fixture contract, stale protection, absence verification, and batch failures |
 | Duplication | `test_duplicate.py` | Copyable fields, photo handling, identities, and independent verification |
-| Sender sync | `test_search.py`, `test_search_input.py`, `test_sender_criteria.py`, `test_label_sync.py`, `test_sync.py` | Search requests, completeness, conflicts, writes, and reruns |
+| Email collection | `test_search.py`, `test_search_input.py`, `test_sender_criteria.py`, `test_label_sync.py`, `test_sync.py` | Search requests, completeness, conflicts, writes, and reruns |
 | Sender identities | `test_own_addresses.py`, `test_sender_labels.py` | Own-address exclusions and saved display labels |
 | Explicit exclusions | `test_exclude.py`, `test_exclude_files.py`, `test_exclude_patterns.py`, `test_exclude_other.py` | Exact and wildcard inputs, group exclusion, local matching, and query integration |
 | Email editing | `test_email_edit.py`, `test_email_selection.py`, `test_email_update_output.py`, `test_primary_normalization.py` | Listing, addition, removal, conflicts, duplicates, and preservation |

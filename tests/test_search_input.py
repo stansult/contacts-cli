@@ -12,7 +12,7 @@ from contacts_cli.metrics import default_path
 from .test_fixture_contract import fetch
 
 QUERY = "subject:delivery OR subject:shipment"
-ARGS = ["sender-sync", "--contact", "c123", "--search", QUERY]
+ARGS = ["collect-email", "--contact", "c123", "--search", QUERY]
 
 
 def test_search_grouping():
@@ -24,7 +24,7 @@ def test_search_grouping():
 @pytest.mark.parametrize("extra", [[], ["--label", "Example/Delivery", "--search", QUERY]])
 def test_source_required_and_exclusive(extra):
     with pytest.raises(SystemExit) as error:
-        cli.main(["sender-sync", "--contact", "c123", *extra])
+        cli.main(["collect-email", "--contact", "c123", *extra])
     assert error.value.code == 2
 
 
@@ -34,7 +34,7 @@ def test_invalid_search_before_authorization(search, monkeypatch, capsys):
         pytest.fail("invalid search reached authorization")
 
     monkeypatch.setattr(cli, "connect_with_authorization", forbidden)
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", search]) == 1
+    assert cli.main(["collect-email", "--contact", "c123", "--search", search]) == 1
     assert "Error:" in capsys.readouterr().err
 
 

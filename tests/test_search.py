@@ -8,7 +8,7 @@ from contacts_cli import cli
 
 from .test_timestamps import undecorated
 
-ARGS = ["sender-sync", "--label", "Example/Delivery", "--contact", "people/c123"]
+ARGS = ["collect-email", "--label", "Example/Delivery", "--contact", "people/c123"]
 
 
 def test_many_messages_few_senders_needs_only_two_header_reads(api, server, monkeypatch, capsys):

@@ -41,7 +41,7 @@ def test_ungrouped_partial_selection(api, server, monkeypatch):
     query = "subject:delivery"
     configure(api, server, monkeypatch, tty=True, answers=["2", "y"], query=query)
     before = deepcopy(server.person["emailAddresses"])
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", query]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--search", query]) == 0
     assert server.person["emailAddresses"] == before + [{"value": "trash@example.com"}]
 
 
@@ -50,7 +50,7 @@ def test_excluded_numbers_cannot_be_selected(api, server, monkeypatch, capsys):
     configure(api, server, monkeypatch, tty=True, answers=["y", "3", "2", "y"], query=query)
     server.search_results[query] = {"m2", "m4", "m5"}
     before = deepcopy(server.person["emailAddresses"])
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", query]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--search", query]) == 0
     assert server.person["emailAddresses"] == before + [{"value": "spam@example.com"}]
     assert "Use only item numbers from this list." in capsys.readouterr().out
 

@@ -10,7 +10,7 @@ from contacts_cli.progress import ScanProgress
 
 from .test_timestamps import undecorated
 
-ARGS = ["sender-sync", "--label", "Example/Delivery", "--contact", "people/c123"]
+ARGS = ["collect-email", "--label", "Example/Delivery", "--contact", "people/c123"]
 
 
 def test_display_name_preview_and_saved_label(api, server, monkeypatch, capsys):

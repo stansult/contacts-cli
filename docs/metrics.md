@@ -1,6 +1,6 @@
 # Local run metrics
 
-Each parsed `sender-sync` invocation appends one JSON record to `.contacts-cli/runs.jsonl` in
+Each parsed `collect-email` invocation appends one JSON record to `.contacts-cli/runs.jsonl` in
 this checkout, including failures and Ctrl+C interruptions. The directory is Git-ignored and
 excluded from distribution archives. Nothing is uploaded. Current runs use `sender-exclusion-v1`.
 

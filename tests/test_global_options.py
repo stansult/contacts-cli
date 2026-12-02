@@ -8,7 +8,8 @@ from contacts_cli import cli
 
 
 @pytest.mark.parametrize(
-    "command", ["authorize", "list-email", "add-email", "remove-email", "sender-sync", "duplicate"]
+    "command",
+    ["authorize", "list-email", "add-email", "remove-email", "collect-email", "duplicate"],
 )
 def test_global_help_only_at_top(command, capsys):
     with pytest.raises(SystemExit):
@@ -30,7 +31,7 @@ def test_global_help_only_at_top(command, capsys):
         "add-emails",
         "remove-emails",
         "authorize",
-        "sender-sync",
+        "collect-email",
         "duplicate",
     ],
 )
@@ -43,7 +44,7 @@ def test_global_option_positions(command, position, monkeypatch):
         inputs += ["--add", "a@example.com"]
     if command == "remove-emails":
         inputs += ["--remove", "a@example.com"]
-    if command == "sender-sync":
+    if command == "collect-email":
         inputs += ["--label", "Example"]
     before = ["--token", "before.json", "--auth-timeout", "5"] if position != "after" else []
     after = ["--token", "after.json", "--auth-timeout", "9"] if position != "before" else []

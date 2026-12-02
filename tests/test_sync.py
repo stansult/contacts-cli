@@ -10,7 +10,7 @@ from contacts_cli.api import execute
 from contacts_cli.core import make_plan
 from contacts_cli.errors import SyncError, WriteUnverified
 
-ARGS = ["sender-sync", "--label", "Example/Delivery", "--contact", "people/c123"]
+ARGS = ["collect-email", "--label", "Example/Delivery", "--contact", "people/c123"]
 
 
 def test_preview_searches_new_senders_and_writes_nothing(api, server, monkeypatch, capsys):
@@ -143,7 +143,13 @@ def test_bad_contact_does_not_connect(monkeypatch):
     monkeypatch.setattr(cli, "connect", connection)
     assert (
         cli.main(
-            ["sender-sync", "--label", "Example", "--contact", "https://example.com/not-a-contact"]
+            [
+                "collect-email",
+                "--label",
+                "Example",
+                "--contact",
+                "https://example.com/not-a-contact",
+            ]
         )
         == 1
     )

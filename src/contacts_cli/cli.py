@@ -263,7 +263,7 @@ def parser() -> argparse.ArgumentParser:
         "--apply", action="store_true", help="Create and verify a new contact without asking"
     )
     sync = commands.add_parser(
-        "sender-sync",
+        "collect-email",
         help="Preview or append Gmail senders to an existing contact",
         description=(
             "Preview missing From addresses from a Gmail label or search for one contact.\n"
@@ -697,7 +697,7 @@ def parser() -> argparse.ArgumentParser:
         creation: "add-contact",
         removal: "remove-contact",
         duplicate: "duplicate-a-contact",
-        sync: "sender-sync-preview-and-apply",
+        sync: "collect-email-preview-and-apply",
         listing: "list-email",
         **dict.fromkeys(phone_commands[:3], "list-phone-and-remove-phone"),
         phone_commands[3]: "format-phone",
@@ -1098,6 +1098,7 @@ def main(argv=None) -> int:
         {f"{action}-phones": f"{action}-phone" for action in ("list", "add", "remove", "format")}
     )
     aliases.update({f"{action}-fields": f"{action}-field" for action in ("add", "remove")})
+    aliases["sender-sync"] = "collect-email"
     aliases["list-contacts"] = "list-contact"
     aliases["add-contacts"] = "add-contact"
     aliases["remove-contacts"] = "remove-contact"
@@ -1165,7 +1166,7 @@ def main(argv=None) -> int:
 
 
 def execute_command(args):
-    if args.command != "sender-sync":
+    if args.command != "collect-email":
         return run_command(args)
     metrics = RunMetrics()
     token = ACTIVE.set(metrics)
@@ -1288,7 +1289,7 @@ def run_command(args):
                 )
             }
             replacement_fields(**args.duplicate_options)
-        elif args.command == "sender-sync":
+        elif args.command == "collect-email":
             if args.exclude_other and args.label is not None:
                 raise SyncError(
                     "--exclude-other cannot be used with --label.\n"

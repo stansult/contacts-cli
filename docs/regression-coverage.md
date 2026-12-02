@@ -827,7 +827,7 @@ the fix; use a JSON array through `--file` to create multiple contacts.
 `tests/test_single_contact_lookup.py` covers the command routes introduced by the original
 single-contact lookup integration, using resolved names, missing targets, cancellation before
 target reads, and help text. Most routes now support batches; their tests follow the current
-missing-contact and ambiguity rules. Only `duplicate` and `sender-sync` remain single-target. Actual reads and
+missing-contact and ambiguity rules. Only `duplicate` and `collect-email` remain single-target. Actual reads and
 email writes verify complete name/email/phone lookup, extension ambiguity, later-page matches,
 ID/URL compatibility without account scans, and writing only the chosen target.
 
@@ -959,7 +959,7 @@ unrelated saved field also made both single-add transcript scenarios fail; the f
   returning to selection, noninteractive preview, explicit apply, and preservation of existing
   labels and duplicates.
 - A real stalled subprocess verifies deadline cleanup; no test contacts an external server.
-- `tests/test_partial_selection.py` covers sender-sync subsets across grouped and ungrouped
+- `tests/test_partial_selection.py` covers collect-email subsets across grouped and ungrouped
   previews, original numbering, excluded-number rejection, returning to selection, cancellation,
   redirected streams, and exact saved entries.
 - URL tests exercise the same shared review flow, including preserving existing labels and
@@ -1560,7 +1560,7 @@ email review wording. The size-limit fixture independently checks its starting e
 
 **Coverage**
 
-- `test_gmail_label_choices.py` exercises the actual sender-sync path through the offline
+- `test_gmail_label_choices.py` exercises the actual collect-email path through the offline
   transport: exact-match precedence, single-match default Yes, multiple-match selection,
   cancellation, noninteractive spelling hints, missing labels, and choices with `--apply`.
 - Tests assert the selected label ID is sent to Gmail and cancellation makes no search or write.
@@ -1775,7 +1775,7 @@ view still exits. Three regressions failed against the previous behavior and pas
 - `test_selection_ranges.py` covers sparse rows, bounds outside the displayed list, empty ranges,
   combined selections, explicit unavailable numbers, reversed ranges, overlaps, display order, and
   enormous bounds without expanding the numeric span.
-- CLI regressions exercise broad ranges in contact creation, sender-sync, and grouped review after
+- CLI regressions exercise broad ranges in contact creation, collect-email, and grouped review after
   earlier entries have been handled.
 - No hidden or already reviewed entries are selected.
 - The command reference documents the shared rule; help links to that reference.
@@ -1857,7 +1857,7 @@ view still exits. Three regressions failed against the previous behavior and pas
 - An AST check ensures terminal prompts use the shared timing wrapper.
 - Help remains undecorated; the timestamp suite checks footer ordering at midnight.
 - Browser authorization uses the same wait context.
-- Stored sender-sync metrics retain their previous elapsed-time semantics.
+- Stored collect-email metrics retain their previous elapsed-time semantics.
 
 ### Explicit multi-option prompt defaults
 
@@ -2168,7 +2168,7 @@ old unconditional prompt before the shared pager was changed.
 
 **Fixture checks**
 
-- `test_run_diagnostics.py` runs sender-sync with `--diagnostics` through the real API client and
+- `test_run_diagnostics.py` runs collect-email with `--diagnostics` through the real API client and
   synthetic transport.
 
 **Regression evidence**
@@ -2431,3 +2431,12 @@ actual Gmail parsing retains its header-specific diagnostics.
 Before the fix, 25 new cases failed for the intended missing context or misleading wording.
 The two duplicate-key cases already preserved their path and reason. These tests use local files
 and injected response values; no live Google access is involved.
+
+### Collect-email command name and silent alias
+
+`collect-email` is the visible command; `sender-sync` remains a silent alias normalized before
+argument parsing. `test_collect_email_name.py` checks canonical help under either spelling,
+global options before the command, and real fake-API label/search saves followed by no-op reruns.
+The existing sender workflow tests now exercise `collect-email`, including exclusions, malformed
+headers, selection, diagnostics, metrics, and verification. Installed-package help covers both names.
+Nine rename assertions failed against the old parser; the two existing legacy workflows passed.

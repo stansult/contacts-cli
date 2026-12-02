@@ -17,7 +17,7 @@ def setup(api, server, monkeypatch, *, interactive=True, names=("Example/Deliver
     monkeypatch.setattr(cli, "review_address_additions", lambda rows: None)
 
 
-ARGS = ["sender-sync", "--label", "example/delivery", "--contact", "c123"]
+ARGS = ["collect-email", "--label", "example/delivery", "--contact", "c123"]
 
 
 @pytest.mark.parametrize("apply", [False, True])

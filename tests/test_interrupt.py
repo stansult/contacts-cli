@@ -39,7 +39,7 @@ def test_sync_interruption_message(stage, api, server, monkeypatch, capsys):
             return request(uri, method=method, **kwargs)
 
         monkeypatch.setattr(server, "request", intercepted)
-    args = ["sender-sync", "--contact", "people/c123", "--label", "Example/Delivery"]
+    args = ["collect-email", "--contact", "people/c123", "--label", "Example/Delivery"]
     if stage in {"prewrite", "write", "verify"}:
         args.append("--apply")
     assert cli.main(args) == 130

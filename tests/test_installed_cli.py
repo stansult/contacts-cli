@@ -62,6 +62,7 @@ def test_subprocess_guard_contract(guarded_cli, code):
         ["add-phone"],
         ["remove-phone"],
         ["authorize"],
+        ["collect-email"],
         ["sender-sync"],
         ["duplicate"],
         ["add-custom-field"],
@@ -72,6 +73,9 @@ def test_installed_help(guarded_cli, command):
     result, log = guarded_cli(command + ["--help"])
     assert result.returncode == 0
     assert "usage: contacts-cli" in result.stdout
+    if not command or command[0] in {"collect-email", "sender-sync"}:
+        assert "collect-email" in result.stdout
+        assert "sender-sync" not in result.stdout
     assert log == "guard ready\n"
 
 
@@ -86,7 +90,7 @@ def test_authorization_file_errors(guarded_cli, tmp_path, case):
         args += ["--credentials", str(client)]
     else:
         args += ["--contact", "people/c123"]
-        if case["command"] == "sender-sync":
+        if case["command"] == "collect-email":
             args += ["--label", "Example/Delivery"]
     result, log = guarded_cli(args)
     assert result.returncode == 1, result.stderr

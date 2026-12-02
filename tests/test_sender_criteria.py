@@ -12,7 +12,7 @@ def test_grouped_preview_preserves_all_additions(api, server, monkeypatch, capsy
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     assert (
         cli.main(
-            ["sender-sync", "--contact", "c123", f"--search={query}"]
+            ["collect-email", "--contact", "c123", f"--search={query}"]
             + (["--apply"] if apply else [])
         )
         == 0
@@ -47,7 +47,7 @@ def test_grouped_preview_preserves_all_additions(api, server, monkeypatch, capsy
 def test_group_empty_and_fallback(api, server, monkeypatch, capsys, query, matching, other):
     server.search_results[query] = {"m2", "m4"}
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    assert cli.main(["sender-sync", "--contact", "c123", f"--search={query}"]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", f"--search={query}"]) == 0
     output = capsys.readouterr().out
     if matching is None:
         assert "Matching address criteria:" not in output
@@ -153,7 +153,7 @@ def test_no_additions_keeps_simple_noop(api, server, monkeypatch, capsys):
     query = "from:example.com"
     server.search_results[query] = set()
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", query, "--apply"]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--search", query, "--apply"]) == 0
     output = capsys.readouterr().out
     assert "Ungrouped:" not in output
     assert "Adding: 0 entries" in output
@@ -178,7 +178,7 @@ def test_grouped_preview_renumbers_after_partition(api, server, monkeypatch, cap
     query = "to:trash@example.com OR subject:delivery"
     server.search_results[query] = {"m2", "m4"}
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", query]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--search", query]) == 0
     output = capsys.readouterr().out
     assert output.index("1. trash@example.com") < output.index("2. new@example.com")
     assert server.writes == 0
@@ -186,5 +186,5 @@ def test_grouped_preview_renumbers_after_partition(api, server, monkeypatch, cap
 
 def test_label_preview_needs_no_criteria_explanation(api, monkeypatch, capsys):
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    assert cli.main(["sender-sync", "--contact", "c123", "--label", "Example/Delivery"]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--label", "Example/Delivery"]) == 0
     assert "Ungrouped:" not in capsys.readouterr().out

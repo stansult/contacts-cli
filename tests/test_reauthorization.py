@@ -64,7 +64,7 @@ def test_scope_upgrade_prompt(old_token, api, monkeypatch, capsys, answer):
     read = Mock(side_effect=answer) if isinstance(answer, Exception) else Mock(return_value=answer)
     monkeypatch.setattr("builtins.input", read)
     args = [
-        "sender-sync",
+        "collect-email",
         "--contact",
         "people/c123",
         "--label",

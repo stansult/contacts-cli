@@ -21,7 +21,7 @@ COMMANDS = [
     ("add-custom-field", ["--field", "Status", "Active"]),
     ("remove-custom-field", ["--key", "Status"]),
     ("duplicate", ["--no-photo"]),
-    ("sender-sync", ["--search", "from:example.com"]),
+    ("collect-email", ["--search", "from:example.com"]),
 ]
 
 

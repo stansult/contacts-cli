@@ -6,7 +6,7 @@ import pytest
 
 from contacts_cli import cli
 
-ARGS = ["sender-sync", "--contact", "c123", "--label", "Example/Delivery"]
+ARGS = ["collect-email", "--contact", "c123", "--label", "Example/Delivery"]
 
 
 @pytest.mark.parametrize("apply", [False, True])

@@ -1,4 +1,4 @@
-"""Opt-in sender-sync diagnostics reach disk before a stalled transport returns."""
+"""Opt-in collect-email diagnostics reach disk before a stalled transport returns."""
 
 import json
 
@@ -40,7 +40,7 @@ def test_same_command_records_live_attempt_and_exit(
     monkeypatch.setattr("googleapiclient.http.time.sleep", lambda seconds: None)
     assert (
         cli.main(
-            ["sender-sync", "--diagnostics", "--label", "Example/Delivery", "--contact", "c123"]
+            ["collect-email", "--diagnostics", "--label", "Example/Delivery", "--contact", "c123"]
         )
         == code
     )
@@ -71,7 +71,7 @@ def test_diagnostic_storage_failure_preserves_command(api, monkeypatch, tmp_path
     monkeypatch.setenv("CONTACTS_CLI_ERROR_LOG_DIR", str(blocked))
     assert (
         cli.main(
-            ["sender-sync", "--diagnostics", "--label", "Example/Delivery", "--contact", "c123"]
+            ["collect-email", "--diagnostics", "--label", "Example/Delivery", "--contact", "c123"]
         )
         == 0
     )
@@ -94,7 +94,7 @@ def test_retention_preserves_other_log_types(api, monkeypatch):
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     assert (
         cli.main(
-            ["sender-sync", "--diagnostics", "--label", "Example/Delivery", "--contact", "c123"]
+            ["collect-email", "--diagnostics", "--label", "Example/Delivery", "--contact", "c123"]
         )
         == 0
     )
@@ -130,7 +130,7 @@ def test_http_exception_does_not_duplicate_response_body():
 
 def test_default_run_has_no_trace(api, monkeypatch, capsys):
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    assert cli.main(["sender-sync", "--label", "Example/Delivery", "--contact", "c123"]) == 0
+    assert cli.main(["collect-email", "--label", "Example/Delivery", "--contact", "c123"]) == 0
     assert not list(error_logs.log_directory().glob("run-*.jsonl"))
     output = capsys.readouterr().err
     assert "diagnostics" not in output.lower()

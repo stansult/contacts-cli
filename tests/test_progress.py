@@ -31,7 +31,7 @@ def test_scan_reports_progress_before_requests(api, server, monkeypatch, capsys,
         return request(uri, method=method, **kwargs)
 
     monkeypatch.setattr(server, "request", intercepted)
-    result = cli.main(["sender-sync", "--label", "Example/Delivery", "--contact", "people/c123"])
+    result = cli.main(["collect-email", "--label", "Example/Delivery", "--contact", "people/c123"])
     output = capsys.readouterr()
     assert observed == ["contact", "label", "scan"]
     assert server.writes == 0

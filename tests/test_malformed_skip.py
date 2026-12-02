@@ -38,7 +38,7 @@ def test_skip_then_continue_and_apply(server, api, monkeypatch, capsys, search):
         server.search_results["subject:example"] = {m["id"] for m in server.mailbox["messages"]}
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     source = ["--search", "subject:example"] if search else ["--label", "Example/Delivery"]
-    assert cli.main(["sender-sync", "--contact", "c123", *source, "--apply"]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", *source, "--apply"]) == 0
     output = capsys.readouterr()
     assert "Skipped message bad-test-0" in output.err
     assert "2 skipped messages" in output.err
@@ -56,7 +56,7 @@ def test_all_bad_finishes_without_write(server, api, monkeypatch, capsys):
     mailbox(server, ["broken", None, "also broken"])
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     assert (
-        cli.main(["sender-sync", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
+        cli.main(["collect-email", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
         == 0
     )
     assert server.writes == 0
@@ -100,7 +100,7 @@ def test_repeated_page_token_stops_without_write(server, api, monkeypatch):
     server.repeat_token = True
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     assert (
-        cli.main(["sender-sync", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
+        cli.main(["collect-email", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
         == 1
     )
     assert server.writes == 0
@@ -112,7 +112,7 @@ def test_error_after_skip_preserves_log_and_blocks_write(server, api, monkeypatc
     server.missing_message = "bad-test-2"
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     assert (
-        cli.main(["sender-sync", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
+        cli.main(["collect-email", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
         == 1
     )
     assert server.writes == 0
@@ -122,7 +122,7 @@ def test_error_after_skip_preserves_log_and_blocks_write(server, api, monkeypatc
 def test_final_bad_message_preview_only(server, api, monkeypatch):
     mailbox(server, ["one@example.com", '"Example" <Example.com>'])
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
-    assert cli.main(["sender-sync", "--contact", "c123", "--label", "Example/Delivery"]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--label", "Example/Delivery"]) == 0
     assert server.writes == 0
     record = json.loads(next(log_directory().glob("malformed-*.json")).read_text())
     assert "no domain" in record["cause"]
@@ -147,7 +147,7 @@ def test_repeated_skipped_id_with_new_token_stops(server, api, monkeypatch):
     monkeypatch.setattr(server, "request", repeated)
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *a: api)
     assert (
-        cli.main(["sender-sync", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
+        cli.main(["collect-email", "--contact", "c123", "--label", "Example/Delivery", "--apply"])
         == 1
     )
     assert count == 2

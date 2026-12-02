@@ -8,7 +8,7 @@ import pytest
 from contacts_cli import cli
 
 QUERY = "from:new@example.com OR subject:delivery"
-ARGS = ["sender-sync", "--contact", "c123", "--search", QUERY]
+ARGS = ["collect-email", "--contact", "c123", "--search", QUERY]
 
 
 def configure(api, server, monkeypatch, *, tty=False, answers=(), query=QUERY):
@@ -106,14 +106,14 @@ def test_unusable_criteria_fail_before_auth(monkeypatch, capsys, source):
     monkeypatch.setattr(
         cli, "connect_with_authorization", lambda *a: pytest.fail("authorization reached")
     )
-    assert cli.main(["sender-sync", "--contact", "c123", *source, "--exclude-other"]) == 1
+    assert cli.main(["collect-email", "--contact", "c123", *source, "--exclude-other"]) == 1
     assert "--exclude-other requires full addresses or domains" in capsys.readouterr().err
 
 
 def test_all_other_selected_out_is_noop(api, server, monkeypatch, capsys):
     query = "from:elsewhere.example.com OR subject:delivery"
     configure(api, server, monkeypatch, tty=True, answers=["y"], query=query)
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", query]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--search", query]) == 0
     output = capsys.readouterr()
     assert "No additions selected; no update made." in output.out
     assert "to this contact?" not in output.err
@@ -123,7 +123,7 @@ def test_all_other_selected_out_is_noop(api, server, monkeypatch, capsys):
 def test_no_other_does_not_ask_group_question(api, server, monkeypatch, capsys):
     query = "to:example.com"
     configure(api, server, monkeypatch, tty=True, answers=["q"], query=query)
-    assert cli.main(["sender-sync", "--contact", "c123", "--search", query]) == 0
+    assert cli.main(["collect-email", "--contact", "c123", "--search", query]) == 0
     assert "Exclude Other senders?" not in capsys.readouterr().err
     assert server.writes == 0
 
