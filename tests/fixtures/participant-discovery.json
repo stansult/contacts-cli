@@ -1,0 +1,30 @@
+{
+  "account": "owner@example.com",
+  "own_addresses": ["owner@example.com", "alias@example.com"],
+  "query": "from:example.com OR to:example.com OR cc:example.com",
+  "pages": {
+    "": {"messages": [{"id": "m1"}, {"id": "m2"}], "nextPageToken": "page2", "resultSizeEstimate": 4},
+    "page2": {"messages": [{"id": "m2"}, {"id": "m3"}, {"id": "m4"}], "resultSizeEstimate": 4}
+  },
+  "messages": {
+    "m1": {"id": "m1", "payload": {"headers": [
+      {"name": "From", "value": "Owner <owner@example.com>"},
+      {"name": "To", "value": "Jane Doe <Jane@example.com>, Team <team@example.com>"},
+      {"name": "Cc", "value": "Owner Alias <alias@example.com>"}
+    ]}},
+    "m2": {"id": "m2", "payload": {"headers": [
+      {"name": "From", "value": "Jane Doe <jane@example.com>"},
+      {"name": "To", "value": "Owner <owner@example.com>"},
+      {"name": "Cc", "value": "John Smith <john@example.com>"}
+    ]}},
+    "m3": {"id": "m3", "payload": {"headers": [
+      {"name": "From", "value": "Jane  Doe <JANE@example.com>"},
+      {"name": "To", "value": "Different Name <jane@example.com>, jane+tag@example.com"},
+      {"name": "Cc", "value": "jane.doe@example.com, other@outside.example"}
+    ]}},
+    "m4": {"id": "m4", "payload": {"headers": [
+      {"name": "From", "value": "=?utf-8?b?Sm9zw6k=?= <jose@example.com>"},
+      {"name": "To", "value": "undisclosed-recipients:;"}
+    ]}}
+  }
+}

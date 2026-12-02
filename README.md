@@ -12,6 +12,7 @@ is useful when the work starts from a file, a Gmail search, or the same change a
 | Task | What contacts-cli provides |
 | --- | --- |
 | Collect an organization's sending addresses | Search a Gmail label or query, exclude unwanted senders, and add selected addresses to one contact |
+| Discover people mentioned in Gmail | List unique From/To/Cc addresses from a search or label, with pause/resume; discovery only, no contact saving yet |
 | Import information from another tool | Validate Person JSON, compare possible matches, and review additions or conflicts before creating or merging |
 | Update a set of contacts | Find them by name, email, phone, company, or label; select changes and confirm once |
 | Clean up email and phone entries | Remove extra occurrences within each contact, retain primary entries, or standardize phone formatting |
@@ -95,6 +96,21 @@ chosen match, keeping or replacing conflicting values—or keeping both where su
 changes can be reviewed together. A first name alone does not suggest a duplicate.
 
 See the [JSON format](docs/contact-input.md) and [import guide](docs/importing-contacts.md).
+
+## Discover Gmail participants
+
+```sh
+./contacts-cli collect-contact --search 'from:example.com OR to:example.com OR cc:example.com'
+./contacts-cli collect-contact --label 'Work/Example'
+./contacts-cli collect-contact --list-scans
+./contacts-cli collect-contact --resume SCAN_ID
+```
+
+This command currently lists candidates only; it does not create or change contacts. It reads
+From, To, and Cc, excludes your sending addresses, and preserves discovery progress locally.
+Ctrl+C offers pause/resume or incomplete results. An estimated 500+ messages requires workload
+confirmation. Contact creation, merging, and shared company/address assignment are planned later.
+See [discovery and saved scans](docs/command-reference.md#collect-contact-discovery).
 
 ## Collect addresses from Gmail or a webpage
 

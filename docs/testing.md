@@ -18,6 +18,27 @@ make review-transcripts  # Synthetic interaction transcripts for usability revie
 For ordinary Markdown-only edits, follow the [documentation review exception](../CONTRIBUTING.md#review-formatting-and-push-scope).
 See [regression coverage](regression-coverage.md) for detailed test contracts and recorded evidence.
 
+## Focused checks during development
+
+Choose tests by affected behavior and shared callers, not merely by the edited filename:
+
+- Small output changes: relevant rendering, interaction/transcript and boundary tests.
+- Shared helpers: exercise their different callers, including redirected and terminal output.
+- Fixtures, transport, data preservation or packaging: broaden to the relevant integration and
+  fixture-contract checks; run packaging when package behavior or contents are affected.
+- Ordinary documentation changes: use the documented Markdown-only review exception.
+
+For example, duration formatting warrants duration, command timing, progress, quota countdown,
+timestamp and compact-list tests, together with lint/format and local documentation checks.
+Use `uv run pytest tests/test_duration_output.py ...` with explicitly selected test files.
+A focused pass is development evidence, not a full-suite pass. Record what ran and any known
+limitations. Do not repeatedly run complete suites or rebuild packages after every small edit.
+Broaden testing when a failure or unresolved dependency indicates wider impact.
+
+Before pushing accumulated executable/test/configuration changes, run `make check` and
+`make check-package` on the final state. Fix relevant failures and rerun affected checks; final
+verification must cover the delivered state. CI continues to run its documented complete checks.
+
 ## Contents
 
 - [Suite and fixtures](#suite)
@@ -62,6 +83,7 @@ field projection, label caching, metadata omission, and incomplete-read behavior
 | Area | Tests | Contract |
 | --- | --- | --- |
 | Fixtures and core | `test_fixture_contract.py`, `test_core.py` | Transport semantics, parsing, preservation, limits, and verification |
+| Gmail participant discovery | `test_collect_contact.py`, `test_gmail_discovery.py`, `test_discovery_store.py`, `test_collect_contact_transcripts.py` | Discovery-only CLI, bounded reads, private resume state, local management, and transcript review |
 | Routing and options | `test_cli.py`, `test_global_options.py` | Command routing, required options, help order, and global flags |
 | Request pacing | `test_people_quota.py`, `test_persistent_quota.py`, `test_quota_countdown.py` | Shared on-disk budget, real process contention, expiration, cooldowns, and interruptible waits |
 | Authorization | `test_auth.py`, `test_reauthorization.py` | OAuth setup, consent, scope upgrades, token storage, and failures |
@@ -281,3 +303,42 @@ Use its subsystem index rather than maintaining a second full list of regression
 Record the tested behavior, fixture checks, evidence that the regression detects failure, and
 limits of the result. Keep private logs outside Git. Historical suite counts are evidence for
 that change, not a current coverage metric or a promise that live Google behavior is identical.
+
+### Gmail participant read-only probe
+
+For issue #12, `scripts/probes/gmail_participants.py` verifies the label/search metadata path before
+collect-contact integration. It replaces the abandoned web-link experiment: Gmail rejected the
+web conversation token as an API ID; no participant headers were retrieved by that experiment.
+The query-mode probe passed a bounded live check on December 1, 2026: sending identities, two
+result pages, and three From/To/Cc metadata reads succeeded without omissions. Request time totaled
+2.732 seconds, including connection setup; this small sample does not establish large-scan latency.
+The label-mode probe passed on December 2, 2026: sending identities, exact label resolution,
+two result pages, and three metadata reads succeeded without omissions in 3.178 seconds of
+operation time. Both runs were small samples, not full-scan or contact-saving acceptance tests.
+See the [offline foundation](participant-discovery.md).
+
+```sh
+.venv/bin/python scripts/probes/gmail_participants.py --search 'from:example.com'
+# Only after authorizing the account reads; choose a fresh private evidence path:
+.venv/bin/python scripts/probes/gmail_participants.py --search 'from:example.com' \
+  --page-size 2 --max-pages 2 --max-messages 3 \
+  --run --log .contacts-cli/logs/discovery-probe-1.jsonl
+```
+
+Alternatively use `--label 'Exact Gmail Label'`. The probe reads sending identities (including the
+primary account), and label definitions only in label mode. It lists at most two result pages and
+reads at most five messages' From/To/Cc metadata. Defaults are one page of up to 100 IDs and up to
+three header reads. It makes no contact requests, body/attachment reads, or Gmail changes.
+It uses the existing authentication/transport and may refresh the local OAuth token. Each operation
+has a 15-second deadline, with a 60-second total budget and no request retries. Without `--run`, no
+credentials are loaded. Normal commands never call the probe.
+
+Evidence is created exclusively with owner-only permissions under ignored local storage. It includes
+addresses, name alternatives, header origins, IDs, warning details, timings and failures; do not
+publish it. No results means header access remains unverified, not a successful empty acceptance
+test. Malformed headers produce explicit omissions. The sample is never claimed to be full discovery.
+`test_gmail_participant_probe.py` independently checks HTTP request contracts and rejects writes,
+body formats and unrelated endpoints in the fake transport before testing the probe itself.
+
+API contracts: [message listing](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list)
+and [message metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get).

@@ -1,0 +1,11 @@
+[
+  {"id":"query-complete", "mode":"query", "answers":[], "expected":0},
+  {"id":"label-complete", "mode":"label", "answers":[], "expected":0},
+  {"id":"large-stop", "mode":"query", "large":true, "answers":[""], "expected":0},
+  {"id":"large-continue", "mode":"query", "large":true, "answers":["x","y"], "expected":0},
+  {"id":"pause-partial", "mode":"query", "interrupt":"m2", "answers":["r"], "expected":0},
+  {"id":"pause-exit", "mode":"query", "interrupt":"m2", "answers":["q"], "expected":130},
+  {"id":"pause-continue", "mode":"query", "interrupt":"m2", "answers":["c"], "expected":0},
+  {"id":"long-full", "mode":"query", "long":true, "answers":["v"], "expected":0},
+  {"id":"long-pages", "mode":"query", "long":true, "answers":[{"pages":"all"},"q"], "expected":0}
+]

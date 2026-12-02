@@ -10,6 +10,7 @@ from email.utils import parsedate_to_datetime
 
 from googleapiclient.errors import HttpError
 
+from .duration import format_duration
 from .output import ACTIVE_PROGRESS, emit
 from .progress import StageProgress
 from .quota_state import PEOPLE_REQUESTS_PER_MINUTE, WINDOW_SECONDS
@@ -34,7 +35,7 @@ class PeopleQuota:
 
     def wait(self, seconds, message, *, retry=None):
         if not sys.stderr.isatty():
-            emit(f"{message} Waiting {seconds:.1f}s; Ctrl+C cancels.")
+            emit(f"{message} Waiting {format_duration(seconds)}; Ctrl+C cancels.")
             self.sleep(seconds)
             return
         outer = ACTIVE_PROGRESS.get()
@@ -45,17 +46,21 @@ class PeopleQuota:
         with StageProgress(
             clock=self.clock, background=False, show_elapsed=False, show_spinner=False
         ) as progress:
-            progress.start(message.rstrip("."), details=f"{seconds:.1f}s remaining; Ctrl+C cancels")
+            progress.start(
+                message.rstrip("."), details=f"{format_duration(seconds)} remaining; Ctrl+C cancels"
+            )
             try:
                 while (remaining := max(0.0, deadline - self.clock())) > 0:
                     self.sleep(min(1.0, remaining))
                     remaining = max(0.0, deadline - self.clock())
-                    progress.update(f"{remaining:.1f}s remaining; Ctrl+C cancels", force=True)
+                    progress.update(
+                        f"{format_duration(remaining)} remaining; Ctrl+C cancels", force=True
+                    )
             except KeyboardInterrupt:
                 remaining = max(0.0, deadline - self.clock())
                 progress.clear(complete=True)
                 emit(
-                    f"{message.rstrip('.')}: interrupted with {remaining:.1f}s remaining.",
+                    f"{message.rstrip('.')}: interrupted with {format_duration(remaining)} remaining.",
                     file=sys.stderr,
                 )
                 raise
@@ -63,10 +68,10 @@ class PeopleQuota:
         elapsed = max(0.0, self.clock() - started)
         if retry is not None or elapsed >= 1:
             summary = (
-                f"Google Contacts rate limit reached: waited {elapsed:.1f}s "
+                f"Google Contacts rate limit reached: waited {format_duration(elapsed)} "
                 f"before retry {retry}/{MAX_RATE_RETRIES}."
                 if retry is not None
-                else f"{message.rstrip('.')}: waited {elapsed:.1f}s."
+                else f"{message.rstrip('.')}: waited {format_duration(elapsed)}."
             )
             emit(summary, file=sys.stderr)
         if outer is not None:

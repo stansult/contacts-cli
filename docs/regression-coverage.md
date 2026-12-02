@@ -2440,3 +2440,65 @@ global options before the command, and real fake-API label/search saves followed
 The existing sender workflow tests now exercise `collect-email`, including exclusions, malformed
 headers, selection, diagnostics, metrics, and verification. Installed-package help covers both names.
 Nine rename assertions failed against the old parser; the two existing legacy workflows passed.
+
+### Participant discovery and checkpoint foundation
+
+The initial isolated stage for #12 was tested before CLI integration, without a contact writer.
+See [participant discovery](participant-discovery.md) for the contract and limits.
+
+- Extraction tests cover independent From/To/Cc fields, malformed/repeated headers, encoded names,
+  empty groups, own-address and explicit exclusions, conservative query criteria, case, dots and tags.
+- Store tests use real SQLite transactions, verify interrupted candidate writes roll back with the
+  processed marker, preserve counts on replay, cap provenance examples, reject wrong accounts and
+  settings, refuse corrupt/future stores, and verify private file modes and explicit deletion.
+- An independent subprocess reports that it holds the actual scan lock; a second owner is refused.
+  Killing the process then allows another owner, establishing crash recovery without stale PID guesses.
+- Coordinator tests cover complete enumeration with known senders/new recipients, repeated IDs,
+  expired tokens, partial review and resume, missing-message gaps, unresolved save outcomes,
+  low estimates, large-scan consent, and mailbox changes without claiming snapshot semantics.
+- Probe fixtures independently validate actual client-built GET requests, metadata masks and
+  endpoint restrictions. Tests verify sample bounds, zero retries, deadline accounting, exclusive
+  evidence logs, and offline defaults. No test accesses a live account.
+- Seven discovery-only transcripts cover completion, pause/exit/review/continue, workload consent,
+  invalid answers and malformed-header gaps. Their assertions run with the full suite; export and
+  human-readable review remain separate.
+
+Controlled faults that committed candidate state before the processed marker, removed To/Cc from
+the request, or disabled account verification each failed the corresponding targeted test. The
+correct implementations were restored and the focused suite passed. These checks establish local
+behavior, not live Gmail compatibility; the new read probe remains a separate integration gate.
+
+### Collect-contact discovery integration
+
+The discovery-only CLI reuses the live-probed metadata shapes; it has no contact-write route.
+`test_collect_contact.py` runs the real entry point through a strict fake Gmail HTTP transport.
+It checks query and label modes, local scan listing/deletion without credentials, confirmation,
+invalid-input preflight, account mismatch, saved exclusion-file contents, large-scan refusal and
+resume, label-ID persistence, correct custom-store resume instructions, omissions, interruption,
+and active scan ownership. Completed scans perform only account verification before redisplay.
+
+`test_gmail_discovery.py` checks actual client-built requests and error causes: explicit expired
+page tokens map to a bounded restart; unrelated 400/401/403 responses do not. Message 404 becomes
+an omission, while listing 404 stays an error. Real SDK transient retries stop after four attempts;
+production transport requests enter the shared 15-second deadline and clear it on failure.
+The underlying worker/deadline fixture contracts remain independently covered by existing tests.
+
+Ten CLI tests failed before the command existed. Full entry-point transcript checks then exposed
+stamped menu rows (five failures) and unindented name alternatives (six failures); fixes passed the
+same assertions. Nine synthetic CLI transcripts cover both sources, workload prompts, partial
+review/continue/exit, and compact/full/page browsing. Installed-package checks include command help
+and a local empty scan listing with the network/browser guard active.
+
+The authorized query and label probes established small-sample read compatibility, not complete
+CLI live acceptance, large-mailbox throughput, or contact creation. No new live access is part of
+the automated suite. Current saved-scan and contact-write limitations remain documented explicitly.
+
+## Readable duration output
+
+`test_duration_output.py` exercises active-time summaries, live stage elapsed time,
+completion durations, and terminal/redirected quota waits with virtual clocks. It
+covers minute/hour rounding boundaries and durations over 24 hours, preserving
+existing precision and actual wait lengths. Eight cases failed against the old
+seconds-only output before the formatter was wired in; the short-duration case
+already passed. Existing timing tests retain input-wait exclusions and interruption
+coverage. Numeric diagnostic durations are unchanged.

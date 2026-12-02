@@ -196,7 +196,7 @@ def test_viewing_wait_excluded(monkeypatch, capsys):
     monkeypatch.setattr(timing.time, "monotonic", lambda: now[0])
     monkeypatch.setattr("builtins.input", answer)
     assert run_list(monkeypatch, [(i, str(i)) for i in range(11)]) == 0
-    assert "Active time: 0.0s" in capsys.readouterr().err
+    assert "Active time: 0s" in capsys.readouterr().err
 
 
 def test_all_pending_lists_viewable_and_next_decision_replaces_them(monkeypatch, capsys):

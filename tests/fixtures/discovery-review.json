@@ -1,0 +1,9 @@
+[
+  {"id":"complete", "answers":[], "reason":"complete", "inspected":4},
+  {"id":"pause-exit", "interrupt":"m2", "answers":["q"], "reason":"paused", "inspected":1},
+  {"id":"pause-review", "interrupt":"m2", "answers":["r"], "reason":"partial", "inspected":1},
+  {"id":"pause-continue", "interrupt":"m2", "answers":["c"], "reason":"complete", "inspected":4},
+  {"id":"large-decline", "estimate":500, "answers":[""], "reason":"paused", "inspected":0},
+  {"id":"large-accept", "estimate":500, "answers":["x","y"], "reason":"complete", "inspected":4},
+  {"id":"malformed-header", "malformed":true, "answers":[], "reason":"complete", "inspected":4}
+]

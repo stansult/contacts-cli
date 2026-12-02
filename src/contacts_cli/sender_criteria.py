@@ -98,12 +98,14 @@ def _criterion(value):
     raise ValueError("not a supported address or domain")
 
 
-def extract_search_criteria(query):
+def extract_search_criteria(query, *, fields=("from", "to"), strict=False):
     if not query:
         return AddressCriteria()
     try:
         tree = _tree(query)
     except ValueError:
+        if strict:
+            raise
         return AddressCriteria()
     addresses, domains = set(), set()
 
@@ -112,10 +114,12 @@ def extract_search_criteria(query):
         if kind == "group":
             for child in value:
                 visit(child)
-        elif kind == "field" and value in {"from", "to"}:
+        elif kind == "field" and (value.casefold() if strict else value) in fields:
             try:
                 criteria = [_criterion(word) for word in _values(rest[0])]
             except ValueError:
+                if strict:
+                    raise
                 return
             for category, text in criteria:
                 (addresses if category == "address" else domains).add(text)

@@ -224,7 +224,7 @@ def test_single_created_mismatch_is_clear(field, api, server, monkeypatch, capsy
     assert "Stopped:" not in output.out and "0 not attempted" not in output.out
     assert "Reading contacts for duplicate checking: finished." in output.err
     assert "Error:" not in output.err
-    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Active time: \d+\.\ds\n$", output.err)
+    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Active time: \d+(?:\.\d)?s\n$", output.err)
 
 
 def test_readable_preview_preserves_values():
@@ -260,7 +260,7 @@ def test_single_interrupt_distinguishes_creation(stage, api, server, monkeypatch
         assert "Created contact:" in output.out
     assert "Reading contacts for duplicate checking: finished." in output.err
     assert "Error:" not in output.err
-    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Active time: \d+\.\ds\n$", output.err)
+    assert re.search(r"\[\d{2}:\d{2}:\d{2}\] Active time: \d+(?:\.\d)?s\n$", output.err)
 
 
 def test_label_readback_failure_reports_saved_label(api, server, monkeypatch, capsys):

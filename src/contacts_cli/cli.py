@@ -316,6 +316,66 @@ def parser() -> argparse.ArgumentParser:
             "no shell quotes (repeatable)"
         ),
     )
+    collection = commands.add_parser(
+        "collect-contact",
+        help="Discover Gmail participants with resumable scans (no contact writes yet)",
+        description="Discover unique From/To/Cc addresses from a Gmail label or search.\n"
+        "Discovery only: lists candidates; does not create or change contacts.\n"
+        "Ctrl+C offers pause, incomplete review, or exit; saved scans can resume.",
+    )
+    collection_source = collection.add_mutually_exclusive_group(required=True)
+    collection_source.add_argument(
+        "--search", action=SingleValue, help="Gmail query for a new scan"
+    )
+    collection_source.add_argument(
+        "--label", action=SingleValue, help="Exact Gmail label for a new scan"
+    )
+    collection_source.add_argument(
+        "--resume",
+        action=SingleValue,
+        metavar="SCAN_ID",
+        help="Resume saved discovery using its original settings",
+    )
+    collection_source.add_argument(
+        "--list-scans", action="store_true", help="List local saved scans without Google access"
+    )
+    collection_source.add_argument(
+        "--delete-scan",
+        action=SingleValue,
+        metavar="SCAN_ID",
+        help="Delete one local scan after confirmation; no Google changes",
+    )
+    collection.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        type=excluded_address,
+        metavar="ADDRESS_OR_PATTERN",
+        help="Exclude a candidate address or quoted * pattern (repeatable)",
+    )
+    collection.add_argument(
+        "--exclude-file",
+        action="append",
+        default=[],
+        type=Path,
+        help="UTF-8 excluded addresses or * patterns (repeatable)",
+    )
+    collection.add_argument(
+        "--exclude-other",
+        action="store_true",
+        help="Only keep candidates matching positive from:/to:/cc: address or domain criteria",
+    )
+    collection.add_argument(
+        "--allow-large-scan",
+        action="store_true",
+        help="Allow scans estimated at 500+ messages without a workload prompt",
+    )
+    collection.add_argument(
+        "--scan-store",
+        action=SingleValue,
+        type=Path,
+        help="Local scan database (default: .contacts-cli/scans/discovery.sqlite3)",
+    )
     listing = commands.add_parser(
         "list-email",
         help="List contacts' existing email entries",
@@ -698,6 +758,7 @@ def parser() -> argparse.ArgumentParser:
         removal: "remove-contact",
         duplicate: "duplicate-a-contact",
         sync: "collect-email-preview-and-apply",
+        collection: "collect-contact-discovery",
         listing: "list-email",
         **dict.fromkeys(phone_commands[:3], "list-phone-and-remove-phone"),
         phone_commands[3]: "format-phone",
@@ -712,6 +773,7 @@ def parser() -> argparse.ArgumentParser:
         result,
         contact_listing,
         sync,
+        collection,
         setup,
         duplicate,
         listing,
@@ -1159,7 +1221,10 @@ def main(argv=None) -> int:
         with OperationalOutput(), CommandTimer(), ListViews() as views:
             result = execute_command(args)
             if result != 130:
-                views.finish(close_after_full=args.command.startswith("list-"))
+                views.finish(
+                    close_after_full=args.command.startswith("list-")
+                    or args.command == "collect-contact"
+                )
             return result
     finally:
         ERROR_LOG_COMMAND.reset(token)
@@ -1189,6 +1254,10 @@ def execute_command(args):
 def run_command(args):
     api = None
     try:
+        if args.command == "collect-contact":
+            from .collect_contact import run_collect_contact
+
+            return run_collect_contact(args, connect_with_authorization, file_exclusions)
         if args.command == "validate-contact":
             contacts = load_contact_inputs(file=args.file)
             emit(

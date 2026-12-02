@@ -27,7 +27,7 @@ def test_input_wait_excluded_even_on_exception(monkeypatch, capsys, error):
         else:
             assert timing.read_input() == "yes"
         now[0] += 3
-    assert capsys.readouterr().err == "Active time: 5.0s\n"
+    assert capsys.readouterr().err == "Active time: 5s\n"
     assert timing.ACTIVE_TIMER.get() is None
 
 
@@ -109,5 +109,5 @@ def test_browser_authorization_wait_excluded(monkeypatch, tmp_path, capsys):
         now[0] += 2
         auth.authorize(client, tmp_path / "token.json")
         now[0] += 3
-    assert capsys.readouterr().err == "Active time: 5.0s\n"
+    assert capsys.readouterr().err == "Active time: 5s\n"
     auth.save_credentials.assert_called_once_with(credentials, tmp_path / "token.json")

@@ -38,7 +38,7 @@ def test_redirected_wait_is_single_clean_message(monkeypatch, capsys):
     PeopleQuota(clock=clock, sleep=clock.sleep).wait(51, "Pacing Google Contacts requests.")
     assert clock.waits == [51]
     text = capsys.readouterr().out
-    assert "Waiting 51.0s; Ctrl+C cancels." in text
+    assert "Waiting 51s; Ctrl+C cancels." in text
     assert "\r" not in text and not stream.getvalue()
 
 
@@ -139,7 +139,7 @@ def test_countdown_has_only_remaining_and_retains_substantial_wait(monkeypatch):
         quota.wait(0.2, "Pacing Google Contacts requests.")
         text = stream.getvalue()
         assert "Quota wait finished" not in text
-        assert text.count("Pacing Google Contacts requests: waited 7.0s.") == 1
+        assert text.count("Pacing Google Contacts requests: waited 7s.") == 1
         assert "waited 0.2s" not in text
         wait_lines = [line for line in text.split("\r") if "remaining" in line]
         assert wait_lines and all("elapsed" not in line for line in wait_lines)
@@ -160,7 +160,8 @@ def test_retained_pacing_summary_threshold(monkeypatch, seconds):
     clock = Clock()
     PeopleQuota(clock=clock, sleep=clock.sleep).wait(seconds, "Pacing Google Contacts requests.")
     text = screen_text(stream.getvalue())
-    expected = f"Pacing Google Contacts requests: waited {seconds:.1f}s."
+    duration = {0.25: "0.2s", 0.999: "1s", 1: "1s", 2.5: "2.5s"}[seconds]
+    expected = f"Pacing Google Contacts requests: waited {duration}."
     assert text.count(expected) == int(seconds >= 1)
     assert "remaining" not in text
     assert clock.now == seconds
@@ -175,7 +176,7 @@ def test_retained_retry_summary_identifies_google_and_retry(monkeypatch):
     http = ScriptedHTTP([rate_error(header="65"), None], clock)
     assert execute(req(http), write=True) == {"saved": True}
     text = screen_text(stream.getvalue())
-    assert text.count("Google Contacts rate limit reached: waited 65.0s before retry 1/3.") == 1
+    assert text.count("Google Contacts rate limit reached: waited 1m 5s before retry 1/3.") == 1
     assert "remaining" not in text
     assert http.calls == 2
 

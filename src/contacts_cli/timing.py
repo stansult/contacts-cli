@@ -5,6 +5,7 @@ import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from .duration import format_duration
 from .output import emit
 
 ACTIVE_TIMER = ContextVar("command_timer", default=None)
@@ -24,7 +25,7 @@ class CommandTimer:
     def __exit__(self, *exc):
         try:
             elapsed = max(0.0, self.clock() - self.started - self.waited)
-            emit(f"Active time: {elapsed:.1f}s", file=sys.stderr)
+            emit(f"Active time: {format_duration(elapsed)}", file=sys.stderr)
         finally:
             ACTIVE_TIMER.reset(self.token)
 

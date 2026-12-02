@@ -60,6 +60,12 @@ synchronized with the implementation.
 - `web_emails.py` reads static webpages; `url_email_add.py` handles their email-addition flow.
   `selection.py` provides number/range parsing, direct all/number/cancel choices, and reusable review
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
+- The [participant discovery foundation](docs/participant-discovery.md) uses
+  `participants.py`, `discovery_store.py`, and `participant_discovery.py` for extraction and
+  resumable scans. `collect_contact.py` owns discovery-only CLI and local management;
+  `gmail_discovery.py` supplies the independently probed live metadata adapter using existing
+  bounded reads. `discovery_ui.py` has component and full CLI transcript coverage. No contact
+  writer is connected to this command.
 - `quota.py` owns People API pacing/countdowns and explicit rate retries. `quota_state.py` supplies
   the persistent SQLite budget for production connections from `auth.connect`; synthetic API
   fixtures keep an injected command-local budget. Reserve before network calls, commit cooldowns
@@ -101,6 +107,20 @@ with mocks or make the user's normal command the first live experiment.
 Record the result and timing before integration, then choose timeout, retry, progress, and failure
 behavior appropriate to the observed operation. Repeat the check when a material change to the
 endpoint, scopes, transport, or request shape invalidates the existing evidence.
+
+## Development check selection
+
+During iterative development, run focused tests covering the changed behavior and its shared
+callers, plus lint/format and relevant documentation checks. Do not automatically rerun the full
+suite or rebuild packages after every small wording or formatting change. Broaden checks when
+failures, shared behavior, or uncertain impact justify it. Before pushing accumulated code changes,
+run `make check` and `make check-package` on the final state. Report focused and complete results
+distinctly; earlier full-suite results do not verify later edits. See
+[focused testing](docs/testing.md#focused-checks-during-development) for selection guidance.
+
+This principle also applies to other active repositories; their own documented commands and
+release gates remain authoritative. No other repository configuration changes are needed for
+this contacts-cli check-selection guidance.
 
 ## Documentation paths
 

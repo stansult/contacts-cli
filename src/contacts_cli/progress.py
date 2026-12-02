@@ -4,6 +4,7 @@ import sys
 import threading
 import time
 
+from .duration import format_duration
 from .output import ACTIVE_PROGRESS, stamp
 
 ELAPSED_AFTER = 5.0
@@ -80,7 +81,7 @@ class StageProgress:
                 text += " " + SPINNER[self.frame % len(SPINNER)]
             elapsed = max(0, self.clock() - self.started)
             if self.show_elapsed and elapsed >= ELAPSED_AFTER:
-                text += f" · elapsed {int(elapsed)}s"
+                text += f" · elapsed {format_duration(int(elapsed), precision=0)}"
             print(
                 "\r" + text + " " * max(0, self.width - len(text)),
                 end="",
@@ -151,7 +152,7 @@ class StageProgress:
             if self.details:
                 text += f": {self.details}"
             if elapsed >= DURATION_AFTER:
-                text += f" (took {elapsed:.1f}s)"
+                text += f" (took {format_duration(elapsed)})"
             print(stamp(text + ".", self.stream), file=self.stream, flush=True)
             self.label = None
 

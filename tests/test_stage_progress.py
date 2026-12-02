@@ -50,7 +50,7 @@ def test_redirected_output_and_final_details():
         stage.finish("Count finished")
     output = stream.getvalue()
     assert "\r" not in output and "\x1b" not in output
-    assert output.endswith("Count finished: 9 items (took 12.0s).\n")
+    assert output.endswith("Count finished: 9 items (took 12s).\n")
     assert stage.thread is None
 
 

@@ -63,6 +63,7 @@ def test_subprocess_guard_contract(guarded_cli, code):
         ["remove-phone"],
         ["authorize"],
         ["collect-email"],
+        ["collect-contact"],
         ["sender-sync"],
         ["duplicate"],
         ["add-custom-field"],
@@ -183,4 +184,11 @@ def test_installed_persistent_budget_uses_shared_local_file(guarded_cli):
         python=True,
     )
     assert result.returncode == 0, result.stderr
+    assert log == "guard ready\n"
+
+
+def test_installed_discovery_local_scan_management(guarded_cli):
+    result, log = guarded_cli(["collect-contact", "--list-scans"])
+    assert result.returncode == 0
+    assert "No saved discovery scans" in result.stdout
     assert log == "guard ready\n"

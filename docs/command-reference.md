@@ -13,6 +13,7 @@ or `[Y/n]`, with the capital letter indicating the Enter default.
   [confirmation and conflicts](#previews-confirmation-and-conflicts),
   [numbered selections](#numbered-selections), [output](#output-and-timestamps)
 - [List-contact](#list-contact), [Add-contact](#add-contact), [remove-contact](#remove-contact), [duplicate](#duplicate-a-contact), [collect-email](#collect-email-preview-and-apply)
+- [Collect-contact discovery](#collect-contact-discovery)
 - [List-email](#list-email), [add-email and remove-email](#add-email-and-remove-email)
 - [Phone listing, addition, and removal](#list-phone-and-remove-phone)
 - [Format-phone](#format-phone)
@@ -196,8 +197,9 @@ no timestamp; the completion line includes the final counts and finish timestamp
 
 Collect-email waiting and scanning stages share one progress helper. Interactive stderr shows an
 immediate spinner with a fixed start timestamp for waiting stages. After 5 seconds, it also shows
-`elapsed Ns`. Completion replaces the live line with a finish timestamp; stages lasting at least
-10 seconds include `(took N.Ns)`. Durations use a monotonic clock, independently of clock changes.
+`elapsed 5s` (or `elapsed 4m 42s` for longer stages). Completion replaces the live line with a
+finish timestamp; stages lasting at least 10 seconds include `(took 10s)` (or
+`(took 4m 42.3s)`). Durations use a monotonic clock, independently of clock changes.
 Errors and interruptions end the stage as failed or interrupted, not finished. Progress stops
 before prompts and other output. Redirected stderr has plain start/completion lines and throttled
 counter updates, without animation or control codes. These thresholds require no CLI flags.
@@ -485,6 +487,86 @@ local 500-entry and 128 KiB limits apply. Existing authorization is reused; this
 read Gmail messages.
 
 Sources: [contact creation](https://developers.google.com/people/api/rest/v1/people/createContact), [editable Person fields](https://developers.google.com/people/api/rest/v1/people#Person), and [photo updates](https://developers.google.com/people/api/rest/v1/people/updateContactPhoto).
+
+## Collect-contact discovery
+
+`collect-contact` currently **discovers and lists Gmail participants only**. It does not create,
+merge, label, or otherwise change contacts. Candidate identity review, shared company/address
+assignment, and saving are subsequent stages of [issue #12](https://github.com/stansult/contacts-cli/issues/12).
+Use `collect-email` to save From addresses under one existing contact today.
+
+```sh
+./contacts-cli collect-contact --search 'from:example.com OR to:example.com OR cc:example.com'
+./contacts-cli collect-contact --label 'Work/Example'
+./contacts-cli collect-contact --list-scans
+./contacts-cli collect-contact --resume SCAN_ID
+./contacts-cli collect-contact --delete-scan SCAN_ID
+```
+
+Replace `SCAN_ID` with the full ID printed by discovery or `--list-scans`. Choose exactly one
+source/action. Search and label options start new scans; they do not implicitly resume an old one.
+`--label` means an exact Gmail label, not a Google Contacts label. Labels include only matching
+messages, not every message in their conversations. Spam and Trash are included in both modes.
+
+### Candidates and exclusions
+
+- Read From, To, and Cc metadata. Bodies and attachments are not requested.
+- Combine repeated addresses ignoring case; dots and plus tags remain distinct. Do not combine
+  different addresses merely because they share a name. Multiple names remain visible alternatives.
+- Exclude the account's own sending addresses. `--exclude 'address@example.com'`, quoted `*`
+  patterns, and repeatable `--exclude-file PATH` use the existing UTF-8 exclusion-list format.
+- `--exclude-other` requires supported positive `from:`/`to:`/`cc:` addresses or domains in a
+  search query. Show the effective criteria before scanning. A candidate may match any of them,
+  regardless of its source header. Unsupported criteria are rejected before Google access;
+  label mode alone cannot infer them.
+- Exclusions filter candidates, not messages. A message from a known or excluded sender can
+  contain a new person in To/Cc, so discovery does not use collect-email's shrinking sender search.
+- Malformed/repeated headers are omitted with a warning; valid other headers still contribute.
+  Missing messages are reported omissions. Results with omissions are marked incomplete and
+  return status 1; they are not reported as clean discovery.
+
+### Long scans and interruption
+
+Show the first available matching-message estimate as approximate. At an estimated 500 or more,
+ask whether to continue before reading headers. `--allow-large-scan` supplies workload consent;
+noninteractive runs at that threshold require it. It never authorizes contact changes. If an
+estimate is too small, show one notice after 500 inspected messages rather than repeatedly prompt.
+Progress shows messages inspected, unique candidates, and elapsed time, without a speculative ETA.
+
+During discovery, Ctrl+C offers Continue / Review incomplete results / Exit and resume later.
+A second Ctrl+C, or Ctrl+C without an interactive terminal, exits with status 130. Partial review
+lists what has been found and leaves remaining work saved. End-of-input at a pause prompt exits.
+Long result lists support the usual compact/full/page views; full viewing closes this read-only
+result viewer. There is no candidate-selection or contact-saving step in this version, and
+`--apply` is not accepted.
+
+Reads use the existing 15-second production deadline, including bounded SDK retries for transient
+responses. Unrecoverable failures stop with a resume command; failed messages stay pending. Only an
+explicit invalid/expired page-token response permits one listing restart, skipping inspected IDs.
+An unrelated HTTP 400 does not restart discovery. Repeated pagination failures stop instead of loop.
+
+### Saved scans
+
+Scans live in `.contacts-cli/scans/discovery.sqlite3`, relative to the working directory.
+`--scan-store PATH` selects another local database for any action. Printed resume instructions
+include its absolute path, so they also work from another directory. The database contains private
+queries, account identity, addresses, names and limited message provenance; do not publish it.
+
+`--list-scans` and `--delete-scan` need no Google access. Listing shows each scan's ID, account,
+source, completion state, inspected/candidate counts and last update. Deletion requires interactive
+confirmation and removes only the saved local scan, never Google data. Scans have no automatic expiry.
+
+Resume verifies the current Gmail account and uses saved query/label ID and effective exclusions;
+changed files are not reread. New exclusions or a different query require a new scan. Pending
+messages run before further pagination. Completed scans redisplay their saved candidates after
+account verification, without message reads. Start a new scan to discover newer mail.
+
+A resumed scan is not a frozen mailbox snapshot: labels, messages, and relative-date queries may
+change while paused. Previously inspected messages are not refreshed. One process may own a scan;
+other scans can run independently, and process exit releases ownership. Corrupt or unsupported
+stores fail with guidance instead of silently resetting progress.
+
+Implementation and test details: [participant discovery](participant-discovery.md).
 
 ## Collect-email preview and apply
 
@@ -1819,11 +1901,21 @@ addresses; it does not request message bodies.
 
 ## Active timing
 
-Operational commands end with `Active time: N.Ns`, including short runs, errors, and cancellation.
+Operational commands end with an active duration such as `Active time: 4m 42.3s`, including
+short runs, errors, and cancellation.
 The total excludes time waiting for terminal answers and the browser authorization flow. It
 includes API work, retries, and cleanup, and uses a monotonic clock. Help and argument-parser
 errors do not show a total. The line goes to stderr, leaving redirected data output unchanged.
 Collect-email's stored metrics retain their existing wall-duration meaning, including input waits.
+
+### Duration formatting
+
+Human-readable durations use hours, minutes, and seconds, omitting leading zero units:
+`2.3s`, `1m 2.7s`, `4m 42.3s`, or `1h 2m 3s`. Trailing fractional zeros and empty trailing units are omitted: `1m 2.0s` becomes
+`1m 2s`, and `1m 0.0s` becomes `1m`. Zero duration is `0s`.
+Active time, stage completion and quota waits show up to tenths of a second; live elapsed progress
+retains whole seconds. Rounding carries into the next minute/hour. This changes
+display only, not waiting, timing exclusions, thresholds, or numeric diagnostic data.
 
 ## Network timeouts
 

@@ -71,7 +71,7 @@ def test_progress_rate_limit_and_line_cleanup(terminal, interval):
         assert "2 inspected, 1 new sender" in stream.getvalue()
         progress("Search finished", 3, 2)
     output = stream.getvalue()
-    duration = " (took 10.0s)" if not terminal else ""
+    duration = " (took 10s)" if not terminal else ""
     assert output.endswith(f"Search finished: 3 inspected, 2 new senders{duration}.\n")
     assert ("\r" in output) is terminal
 

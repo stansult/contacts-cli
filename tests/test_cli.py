@@ -247,6 +247,7 @@ def test_help_command_order():
         "remove-contact",
         "duplicate",
         "collect-email",
+        "collect-contact",
         "list-email",
         "add-email",
         "remove-email",

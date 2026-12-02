@@ -1,0 +1,157 @@
+# Participant discovery foundation
+
+This is contributor documentation for [issue #12](https://github.com/stansult/contacts-cli/issues/12).
+The `collect-contact` CLI now supports discovery and local scan management. It lists candidates
+but does not create or modify contacts. See the [command reference](command-reference.md#collect-contact-discovery)
+for usage. The full review/shared-field/save workflow is still in development.
+
+The bounded query-mode probe passed on December 1, 2026; label mode passed on December 2, 2026.
+Each read two result pages and three messages' metadata without omissions. These were bounded
+read-only samples, not full-scan or contact-saving acceptance tests. `collect-email` is unchanged.
+
+## Scope and boundaries
+
+| Component | Responsibility |
+| --- | --- |
+| `participants.py` | Effective settings, strict From/To/Cc parsing, address filtering, account identity |
+| `discovery_store.py` | Private durable queues, candidates, warnings, outcome evidence, scan ownership |
+| `participant_discovery.py` | Enumeration, progress events, pause/resume, workload consent, completeness |
+| `discovery_ui.py` | Discovery prompts, progress, and read-only candidate previews |
+| `discovery_requests.py` | Verified metadata-only request construction shared by adapter and probe |
+| `gmail_discovery.py` | Live source with bounded reads and conservative HTTP error mapping |
+| `collect_contact.py` | Discovery CLI preflight, saved-scan management, settings and result display |
+| `scripts/probes/gmail_participants.py` | Explicitly opted-in, bounded live request verification |
+
+The source interface supplies a verified account, one result page, or one message's metadata.
+The coordinator has no API client, authorization flow, contact lookup, or write operation.
+The production adapter uses existing `api.execute` reads: a 15-second deadline through the
+production transport, with up to three SDK retries inside that budget. It maps only confirmed
+message HTTP 404 to an omission and an HTTP 400 explicitly naming an invalid/expired page token
+to a listing restart. Other errors remain failures. Existing collect-email behavior is unchanged.
+
+Candidate combining, name decisions, shared-field assignment, current-contact reconciliation,
+create/merge plans, and actual saving belong to subsequent stages. The CLI exposes
+`--list-scans`, `--resume SCAN_ID`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
+Management is local; resume verifies the account before message access. Effective search criteria
+are shown before scanning; new inputs are validated before authorization. No `--apply` is accepted.
+
+## Discovery contract
+
+- Enumerate all messages matching the original query or resolved Gmail label ID, including Spam
+  and Trash. Never prune messages based on known participants or excluded senders: their other
+  headers may introduce new people.
+- Parse From, To, and Cc independently. Skip an entire malformed or repeated header, record the
+  omission, and retain other valid headers. Missing From is a gap; absent To/Cc and empty recipient
+  groups are allowed. A structurally incomplete response or mismatched message ID stops the scan
+  with that message still pending.
+- Deduplicate addresses case-insensitively; preserve dots and plus tags. Exclude saved own sending
+  identities and explicit exact/wildcard exclusions per address, regardless of its header.
+- Preserve unique display-name alternatives, comparing case and repeated whitespace equivalently.
+  Do not derive names from mailbox addresses or use a name that just repeats the email address.
+- Record one occurrence per address per inspected message, its header origins, and up to five
+  example message IDs. Keep all distinct normalized name alternatives. Do not persist raw headers,
+  subjects, bodies, attachments, or credentials.
+- With `exclude_other`, extract supported positive from:/to:/cc: address/domain criteria and match
+  candidates against their union, regardless of the candidate's header. Unsupported criteria stop
+  preparation instead of silently narrowing results. The existing collect-email parser keeps its
+  non-strict From/To behavior. These criteria are not an evaluation of the complete Gmail query.
+
+## Checkpoints and ownership
+
+The default store is `.contacts-cli/scans/discovery.sqlite3`, separate from the shared People API
+request budget. It contains personal addresses, names, queries, account identity, and provenance;
+keep it private and outside Git and distribution archives. New directories use mode 0700, database
+and lock files 0600. The implementation targets the repository's Linux/macOS environments.
+
+Each scan has an OS file lock. Another process may use a different scan, but cannot resume or delete
+an active scan. Process death releases ownership automatically. Lock files are retained to avoid
+races between different inodes. No database transaction spans network work, a prompt, or a wait.
+
+Transactions atomically save:
+
+- each listed page's queued IDs and next-page position;
+- each inspected message's candidates, warning state, progress counters, and processed marker.
+
+A crash before commit leaves the operation pending; a crash after commit does not cause duplicate
+counts on resume. Indexed queue access and transactional counters avoid recounting the complete
+message queue for every progress update. Candidate numbers retain discovery order across resumes.
+
+Resume verifies the primary Gmail account and uses the saved effective settings. Exclusion file
+paths are not reread. Query/label/exclusion changes require a new scan. Unsupported versions, corrupt
+state, and storage errors stop with guidance; they never silently reset the checkpoint. Scans remain
+until explicitly deleted, with confirmation. Deletion is not a promise of forensic erasure from
+backups or filesystem snapshots.
+
+## Resume and changing mailboxes
+
+Resume finishes pending IDs before requesting more pages. A specifically identified expired page
+token allows one enumeration restart per invocation, skipping already inspected IDs. A repeated
+pagination token or repeated expiration stops instead of looping indefinitely.
+
+This is **not a mailbox snapshot**. Labels, message availability, and relative-date query results
+can change while paused. Newly encountered IDs may join the scan; processed messages are not
+refreshed. A fresh scan is the way to refresh previously inspected messages. Missing messages are
+reported omissions. Exhausted or unrecoverable reads stop with saved progress.
+
+Enumeration completion and clean discovery are different:
+
+- **Complete:** pagination exhausted and every queued ID is accounted for.
+- **Clean:** complete, with no missing-message or header omissions.
+- **Partial:** the user chose to review before completion.
+
+Only clean, completed discovery can be eligible for automatic saving, and only after downstream
+review requirements are satisfied. Pending/uncertain save outcomes also block that eligibility.
+No current foundation function saves a contact.
+
+## Workload, interruption, and review
+
+Show the first available result-size estimate as approximate. At 500 or more estimated messages,
+require Continue/Stop before reading headers unless explicit large-scan consent was supplied.
+Noninteractive runs need `--allow-large-scan`; the UI returns a nonzero status without it.
+This provisional threshold needs live measurement. If the estimate was too small, show one notice
+when inspection crosses 500 rather than repeatedly interrupting the user. Do not show a precise
+percentage or ETA based on an uncertain estimate.
+
+Progress shows inspected messages and unique candidates with the shared elapsed-time display.
+The first Ctrl+C during discovery offers Continue / Review incomplete results / Exit and resume.
+A second Ctrl+C exits; the last committed checkpoint remains. Noninteractive interruption returns
+130 without prompts or saving. A pause for review returns a result explicitly ineligible for
+automatic saving. Later final confirmation remains mandatory for partial or incomplete results,
+even with `--apply`.
+
+Resume restores discovery and save-outcome evidence, not interactive review drafts. Combining,
+names, shared assignments, and conflicts are reviewed again against current contacts. The outcome
+journal stores operation identity, known target and pending/verified/failed/unverified state; it
+stores no approval. Later saving code must record intent before a mutation and reconcile uncertain
+creation results, never replay them automatically.
+
+## Verification
+
+`test_participant_extraction.py`, `test_discovery_store.py`, `test_participant_discovery.py`, and
+`test_discovery_ui.py` exercise pure parsing, real SQLite transactions, OS-lock crash release,
+repeated pages, missing messages, interruption, resume, changing input/account protection, workload
+consent, and incomplete-result gating. `test_gmail_participant_probe.py` checks actual client-built
+requests through a separate strict fake HTTP boundary, probe limits, deadlines, and offline defaults.
+The fake source and HTTP fixture contracts are checked independently of coordinator results.
+
+Generate discovery-only transcripts without account access:
+
+```sh
+CONTACTS_CLI_DISCOVERY_TRANSCRIPTS=.contacts-cli/transcripts/discovery-review \
+  .venv/bin/pytest -q tests/test_discovery_ui.py -k transcript
+```
+
+Use a fresh destination for each review. This export covers the discovery UI component.
+For the complete CLI discovery flow, including local menus and long-list browsing, use:
+
+```sh
+CONTACTS_CLI_COLLECT_TRANSCRIPTS="$PWD/.contacts-cli/transcripts/collect-contact-review" \
+  .venv/bin/pytest -q tests/test_collect_contact_transcripts.py
+```
+
+The export path must be absolute if it should remain outside pytest's temporary working directories.
+The CLI transcript fixture uses synthetic accounts and the strict metadata HTTP boundary. Follow the usual [transcript-review criteria](usability-review.md).
+
+Request contracts: [messages.list](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list),
+[messages.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get).
+No web-conversation-token conversion is assumed.

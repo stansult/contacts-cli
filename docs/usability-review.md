@@ -244,3 +244,20 @@ proposal/selected order when existing custom fields precede new fields. Review t
 not just each prompt: `i` should finish the current independent group before another appears.
 Overlapping edits still need original-order planning; focused regression tests exercise that
 dependency and changed-snapshot rejection separately.
+
+### Participant discovery foundation
+
+The isolated discovery UI has a separate seven-case catalog in
+`tests/fixtures/discovery-review.json`, exercised by `tests/test_discovery_ui.py`.
+It covers complete scans, pause/exit/review/continue, large-scan acceptance/refusal, invalid answers,
+and malformed-header omissions. The full entry-point catalog, `collect-contact-review.json`,
+adds query/label execution, workload consent, interruption, and compact/full/paged result views.
+Run `tests/test_collect_contact_transcripts.py` with `CONTACTS_CLI_COLLECT_TRANSCRIPTS` set to an
+absolute fresh export directory. Both catalogs are discovery-only, with no contact-saving flow. Export to a fresh directory with
+`CONTACTS_CLI_DISCOVERY_TRANSCRIPTS` as shown in the
+[foundation guide](participant-discovery.md#verification).
+
+Check that estimates are clearly approximate, incomplete results remain explicit, interruption
+preserves progress, and scanning never implies saved contacts. Multiple observed names remain
+unresolved for later review. Check that name alternatives align under candidates, menu rows have no timestamps, and a full
+read-only view exits instead of offering repetitive full-list output.
