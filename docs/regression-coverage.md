@@ -2502,3 +2502,29 @@ existing precision and actual wait lengths. Eight cases failed against the old
 seconds-only output before the formatter was wired in; the short-duration case
 already passed. Existing timing tests retain input-wait exclusions and interruption
 coverage. Numeric diagnostic durations are unchanged.
+
+### Discovery workload and presentation cleanup
+
+`test_discovery_cleanup.py` independently checks a synthetic 100-ID page fixture, then exercises
+real SQLite queue state and the discovery coordinator. Actual 500/601-message scans with an
+estimate of 201 require consent before any header read; a small scan with a large estimate does
+not. Decline/resume reuses queued IDs, interruption preserves the listing cursor, and ten
+preliminary pages with an undetermined size require consent instead of unbounded counting.
+Noninteractive refusal, explicit consent, empty scans, completed-scan redisplay, singular counts,
+measured interrupted segments, quoted executable resume commands, shared/mixed account lists,
+and bounded observed-name previews with complete paginated/redirected details are covered.
+
+Ten initial cleanup regressions failed against the pre-cleanup behavior before implementation;
+the corrected implementation passed those same assertions. Controlled faults that extended the
+preliminary page budget or replayed the result prompt twice also failed their targeted regressions;
+the correct implementations were restored and passed.
+
+Authorized read-only live acceptance on December 2 confirmed the revised guard: Gmail returned
+201 as its estimate on each of five listing pages, but 500 actual IDs triggered consent before
+any header reads. An operation audit confirmed five list GETs and no message-header requests;
+noninteractive execution stopped with explicit-consent guidance. Completed-scan redisplay made
+only the sending-identity request. A printed resume command worked from another directory;
+interruption preserved an increased inspected count, showed the measured segment duration, and
+returned bounded partial results with resume instructions. A real candidate with 183 observed
+names used 12 detail pages; next/back/return navigation worked. This verifies discovery cleanup,
+not contact creation or saving. Private evidence remains in ignored local live-test records.

@@ -27,11 +27,22 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     http = FakeDiscoveryHTTP()
     if case.get("large"):
-        http.source.pages[""]["resultSizeEstimate"] = 500
+        monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     if case.get("long"):
         http.source.messages["m1"]["payload"]["headers"][1]["value"] = ", ".join(
             f"Person {i} <person{i}@example.com>" for i in range(20)
         )
+    if case.get("observed_names"):
+        for message in http.source.messages.values():
+            message["payload"]["headers"] = [
+                {"name": "From", "value": "owner@example.com"},
+                {
+                    "name": "To",
+                    "value": ", ".join(
+                        f"Observed Person {i:03d} <shared@example.com>" for i in range(70)
+                    ),
+                },
+            ]
     original = http.request
     interrupted = []
 
@@ -55,7 +66,14 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
     for key in ("stdin", "stdout", "stderr"):
         monkeypatch.setattr(sys, key, stream)
     answers = Answers(stream, case["answers"])
-    monkeypatch.setattr("builtins.input", answers)
+
+    def answer():
+        value = answers()
+        if case.get("observed_names") and value == "n 1":
+            answers.paging = True
+        return value
+
+    monkeypatch.setattr("builtins.input", answer)
     monkeypatch.setattr(
         output, "local_now", lambda: datetime.fromisoformat("2000-01-01T12:00:00+00:00")
     )
@@ -72,7 +90,9 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
         if case["mode"] == "label"
         else ["--search", http.source.data["query"]]
     )
-    assert cli.main(["collect-contact", *source]) == case["expected"]
+    assert cli.main(["collect-contact", *source]) == case["expected"], screen_text(
+        stream.getvalue()
+    )
     answers.assert_finished()
     raw = stream.getvalue()
     text = screen_text(raw)
@@ -83,9 +103,14 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
     assert not re.search(r"^Names:", text, re.M), (
         "name alternatives must align beneath their candidate"
     )
+    assert "Choose an option (Enter = close): Choose an option" not in text
     if case.get("long"):
         assert "person19@example.com" in text
         assert text.count("Discovered participants:") == 2  # compact then one expanded view
+    if case.get("observed_names"):
+        assert "68 more names" in text and "Observed Person 069" in text
+        assert "Page 1 of" in text
+        assert "multiple names to review" not in text
     if case.get("interrupt"):
         assert "Discovery paused" in text
     store = DiscoveryStore()

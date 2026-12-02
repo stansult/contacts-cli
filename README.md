@@ -108,8 +108,8 @@ See the [JSON format](docs/contact-input.md) and [import guide](docs/importing-c
 
 This command currently lists candidates only; it does not create or change contacts. It reads
 From, To, and Cc, excludes your sending addresses, and preserves discovery progress locally.
-Ctrl+C offers pause/resume or incomplete results. An estimated 500+ messages requires workload
-confirmation. Contact creation, merging, and shared company/address assignment are planned later.
+Ctrl+C offers pause/resume or incomplete results. Scans with 500+ listed messages or an
+undetermined size require workload confirmation. Contact creation, merging, and shared company/address assignment are planned later.
 See [discovery and saved scans](docs/command-reference.md#collect-contact-discovery).
 
 ## Collect addresses from Gmail or a webpage

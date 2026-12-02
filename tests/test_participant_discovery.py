@@ -119,7 +119,7 @@ def test_repeated_expiration_stops_without_looping(setup_scan):
     with store.session(scan, settings.account) as session:
         with pytest.raises(InvalidPageToken):
             discover(session, source)
-        assert session.snapshot()["inspected"] == 2
+        assert session.snapshot()["inspected"] == 0  # Listing now precedes header inspection.
         assert not session.snapshot()["complete"]
 
 
@@ -170,7 +170,10 @@ def test_malformed_header_retains_valid_other_headers_but_requires_review(setup_
         (True, None, "complete"),
     ],
 )
-def test_large_estimate_requires_consent_before_headers(setup_scan, allow, decision, expected):
+def test_listed_threshold_requires_consent_before_headers(
+    setup_scan, monkeypatch, allow, decision, expected
+):
+    monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     store, scan, source, settings = setup_scan
     source.pages[""]["resultSizeEstimate"] = 500
     asks = []
@@ -190,7 +193,7 @@ def test_large_estimate_requires_consent_before_headers(setup_scan, allow, decis
         assert asks == []
 
 
-def test_low_estimate_crossing_warns_once_without_reprompt(setup_scan):
+def test_low_estimate_prompts_once_before_headers(setup_scan):
     store, scan, source, settings = setup_scan
     source.pages = {
         "": {"messages": [{"id": f"x{i}"} for i in range(502)], "resultSizeEstimate": 1}
@@ -203,14 +206,16 @@ def test_low_estimate_crossing_warns_once_without_reprompt(setup_scan):
         for i in range(502)
     }
     events = []
+    asks = []
     with store.session(scan, settings.account) as session:
         result = discover(
             session,
             source,
             event=lambda event, state: events.append(event),
-            confirm_large=lambda _: pytest.fail("unexpected second consent prompt"),
+            confirm_large=lambda count: asks.append(count) or True,
         )
-    assert events.count("large_actual") == 1
+    assert asks == [502]
+    assert "large_actual" not in events
     assert result.snapshot["inspected"] == 502
 
 

@@ -368,7 +368,7 @@ def parser() -> argparse.ArgumentParser:
     collection.add_argument(
         "--allow-large-scan",
         action="store_true",
-        help="Allow scans estimated at 500+ messages without a workload prompt",
+        help="Allow large (500+ messages) or undetermined scans without a workload prompt",
     )
     collection.add_argument(
         "--scan-store",

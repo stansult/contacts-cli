@@ -105,15 +105,21 @@ No current foundation function saves a contact.
 
 ## Workload, interruption, and review
 
-Show the first available result-size estimate as approximate. At 500 or more estimated messages,
-require Continue/Stop before reading headers unless explicit large-scan consent was supplied.
-Noninteractive runs need `--allow-large-scan`; the UI returns a nonzero status without it.
-This provisional threshold needs live measurement. If the estimate was too small, show one notice
-when inspection crosses 500 rather than repeatedly interrupting the user. Do not show a precise
-percentage or ETA based on an uncertain estimate.
+Establish workload by listing IDs before reading headers. Stop preliminary listing when
+pagination ends, at least 500 unique IDs are saved, or ten pages have been fetched. Report
+an enumerated count or a lower bound, never use Gmail's `resultSizeEstimate` for consent.
+At 500 or more IDs, or an undetermined size after the page budget, require Continue/Stop
+unless `--allow-large-scan` was supplied. Noninteractive refusal returns a nonzero status.
+Consent is per invocation, including resume; completed scans only redisplay saved results.
+The preliminary queue uses the existing transactions and cursor, so pausing does not discard IDs.
+Once consent is established, drain queued IDs before fetching further pages. This bounded check
+avoids scanning the whole mailbox just to determine its size. Counts describe listed IDs, not a
+frozen mailbox snapshot. Do not show a precise percentage or ETA.
 
 Progress shows inspected messages and unique candidates with the shared elapsed-time display.
-The first Ctrl+C during discovery offers Continue / Review incomplete results / Exit and resume.
+Long completed/interrupted progress segments retain their measured duration. Pauses report
+inspected and candidate counts plus a working resume command. The first Ctrl+C during discovery
+offers Continue / Review incomplete results / Exit and resume.
 A second Ctrl+C exits; the last committed checkpoint remains. Noninteractive interruption returns
 130 without prompts or saving. A pause for review returns a result explicitly ineligible for
 automatic saving. Later final confirmation remains mandatory for partial or incomplete results,
@@ -127,8 +133,9 @@ creation results, never replay them automatically.
 
 ## Verification
 
-`test_participant_extraction.py`, `test_discovery_store.py`, `test_participant_discovery.py`, and
-`test_discovery_ui.py` exercise pure parsing, real SQLite transactions, OS-lock crash release,
+`test_participant_extraction.py`, `test_discovery_store.py`, `test_participant_discovery.py`,
+`test_discovery_ui.py`, and `test_discovery_cleanup.py` exercise pure parsing, real SQLite
+transactions, OS-lock crash release,
 repeated pages, missing messages, interruption, resume, changing input/account protection, workload
 consent, and incomplete-result gating. `test_gmail_participant_probe.py` checks actual client-built
 requests through a separate strict fake HTTP boundary, probe limits, deadlines, and offline defaults.

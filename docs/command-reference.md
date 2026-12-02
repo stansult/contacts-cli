@@ -527,18 +527,26 @@ messages, not every message in their conversations. Spam and Trash are included 
 
 ### Long scans and interruption
 
-Show the first available matching-message estimate as approximate. At an estimated 500 or more,
-ask whether to continue before reading headers. `--allow-large-scan` supplies workload consent;
-noninteractive runs at that threshold require it. It never authorizes contact changes. If an
-estimate is too small, show one notice after 500 inspected messages rather than repeatedly prompt.
+Discovery first lists message IDs, without reading headers, until the list ends or reaches
+500 unique messages. It shows the listed count (or a lower bound when more pages remain),
+not Gmail's unreliable result-size estimate. At 500 or more, it asks whether to continue.
+If ten preliminary listing pages still cannot establish the size, it also asks before reading
+headers. `--allow-large-scan` supplies this workload consent; noninteractive runs need it for
+large or undetermined scans. It never authorizes contact changes. Listed IDs are saved and reused.
+The same guard applies on resume; viewing an already completed scan does not reread its messages.
 Progress shows messages inspected, unique candidates, and elapsed time, without a speculative ETA.
+When a long progress segment ends or pauses, its measured duration remains visible.
 
 During discovery, Ctrl+C offers Continue / Review incomplete results / Exit and resume later.
 A second Ctrl+C, or Ctrl+C without an interactive terminal, exits with status 130. Partial review
-lists what has been found and leaves remaining work saved. End-of-input at a pause prompt exits.
+lists what has been found and leaves remaining work saved. Pausing shows inspected/candidate
+counts and a copyable resume command, including when reviewing incomplete results. End-of-input
+at a pause prompt exits.
 Long result lists support the usual compact/full/page views; full viewing closes this read-only
-result viewer. There is no candidate-selection or contact-saving step in this version, and
-`--apply` is not accepted.
+result viewer. Multiple observed names are shown as a short preview; `n NUMBER` opens all names
+for that candidate in pages. These are header observations, not inferred separate people. Redirected
+output includes all observed names. There is no candidate-selection or contact-saving step in this
+version, and `--apply` is not accepted.
 
 Reads use the existing 15-second production deadline, including bounded SDK retries for transient
 responses. Unrecoverable failures stop with a resume command; failed messages stay pending. Only an
@@ -549,16 +557,18 @@ An unrelated HTTP 400 does not restart discovery. Repeated pagination failures s
 
 Scans live in `.contacts-cli/scans/discovery.sqlite3`, relative to the working directory.
 `--scan-store PATH` selects another local database for any action. Printed resume instructions
-include its absolute path, so they also work from another directory. The database contains private
+include its absolute path and the repository launcher or installed executable, so they also work
+from another directory. An explicit token path is preserved. The database contains private
 queries, account identity, addresses, names and limited message provenance; do not publish it.
 
-`--list-scans` and `--delete-scan` need no Google access. Listing shows each scan's ID, account,
-source, completion state, inspected/candidate counts and last update. Deletion requires interactive
-confirmation and removes only the saved local scan, never Google data. Scans have no automatic expiry.
+`--list-scans` and `--delete-scan` need no Google access. Listing shows each scan's ID, source,
+completion state, inspected/candidate counts and last update. A shared account appears once above
+the list (and on each page); mixed-account lists identify the account on each scan. Deletion requires
+interactive confirmation and removes only the saved local scan, never Google data. Scans have no automatic expiry.
 
 Resume verifies the current Gmail account and uses saved query/label ID and effective exclusions;
-changed files are not reread. New exclusions or a different query require a new scan. Pending
-messages run before further pagination. Completed scans redisplay their saved candidates after
+changed files are not reread. New exclusions or a different query require a new scan. After workload
+checking, pending messages run before further pagination. Completed scans explicitly redisplay saved results after
 account verification, without message reads. Start a new scan to discover newer mail.
 
 A resumed scan is not a frozen mailbox snapshot: labels, messages, and relative-date queries may

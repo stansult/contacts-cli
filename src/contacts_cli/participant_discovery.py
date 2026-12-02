@@ -12,6 +12,7 @@ from .errors import SyncError
 from .participants import DiscoverySettings, extract_participants
 
 LARGE_SCAN_MESSAGES = 500
+PRECOUNT_MAX_PAGES = 10
 
 
 class InvalidPageToken(SyncError):
@@ -47,7 +48,7 @@ class DiscoveryResult:
 
 
 def discover(session, source, *, event=None, pause=None, confirm_large=None, allow_large=False):
-    """Resume pending messages first, then list further pages without participant exclusions.
+    """Establish workload from IDs before headers, then consume the saved queue.
 
     Source exceptions stop the run with the last transaction intact. Source adapters own
     bounded transport retries; this coordinator never retries an arbitrary read failure.
@@ -56,11 +57,14 @@ def discover(session, source, *, event=None, pause=None, confirm_large=None, all
     if address_key(source.account) != session.settings.account:
         raise SyncError("Discovery source account differs from the saved scan; no messages read.")
     event = event or (lambda *_: None)
-    large_accepted, crossing_reported, restarted = allow_large, False, False
-    estimate_reported = False
+    large_accepted, restarted = allow_large, False
+    workload_reported = False
+    counted_pages = 0
     initial = session.snapshot()
     event(
-        "resume"
+        "saved"
+        if initial["complete"]
+        else "resume"
         if initial["inspected"] or initial["pending"] or initial["generation"]
         else "start",
         initial,
@@ -83,24 +87,31 @@ def discover(session, source, *, event=None, pause=None, confirm_large=None, all
         try:
             snapshot = session.snapshot()
             if snapshot["complete"]:
+                if not initial["complete"] and not workload_reported:
+                    event("workload", snapshot)
                 return result("complete")
-            estimate = snapshot["estimate"]
-            if estimate is not None and not estimate_reported:
-                event("estimate", snapshot)
-                estimate_reported = True
-            if estimate is not None and estimate >= LARGE_SCAN_MESSAGES and not large_accepted:
-                if confirm_large is None or not confirm_large(estimate):
+            # Gmail's resultSizeEstimate is not reliable enough for workload consent.
+            # Enumerate only IDs until exhaustion, the threshold, or the bounded page budget.
+            counting = (
+                not snapshot["enumerated"]
+                and snapshot["listed"] < LARGE_SCAN_MESSAGES
+                and counted_pages < PRECOUNT_MAX_PAGES
+                and not workload_reported
+            )
+            if not counting and not workload_reported:
+                event("workload", snapshot)
+                workload_reported = True
+            uncertain_size = not snapshot["enumerated"] and counted_pages >= PRECOUNT_MAX_PAGES
+            if (
+                not counting
+                and not large_accepted
+                and (snapshot["listed"] >= LARGE_SCAN_MESSAGES or uncertain_size)
+            ):
+                if confirm_large is None or not confirm_large(snapshot["listed"]):
                     return result("paused")
                 large_accepted = True
-            if (
-                snapshot["inspected"] >= LARGE_SCAN_MESSAGES
-                and not crossing_reported
-                and not large_accepted
-            ):
-                event("large_actual", snapshot)
-                crossing_reported = True
-            message_id = session.pending()
-            event("progress", snapshot)
+            message_id = None if counting else session.pending()
+            event("counting" if counting else "progress", snapshot)
             if message_id is not None:
                 try:
                     message = source.read_message(message_id)
@@ -126,6 +137,8 @@ def discover(session, source, *, event=None, pause=None, confirm_large=None, all
                 event("restart_listing", session.snapshot())
                 continue
             session.enqueue_page(token, page)
+            if counting:
+                counted_pages += 1
         except KeyboardInterrupt:
             # The second interrupt in the pause callback escapes, releasing the session lock.
             event("interrupted", session.snapshot())

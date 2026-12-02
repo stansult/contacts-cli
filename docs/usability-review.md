@@ -257,7 +257,14 @@ absolute fresh export directory. Both catalogs are discovery-only, with no conta
 `CONTACTS_CLI_DISCOVERY_TRANSCRIPTS` as shown in the
 [foundation guide](participant-discovery.md#verification).
 
-Check that estimates are clearly approximate, incomplete results remain explicit, interruption
+Check that counted IDs are distinguished from inspected messages, incomplete results remain explicit, interruption
 preserves progress, and scanning never implies saved contacts. Multiple observed names remain
 unresolved for later review. Check that name alternatives align under candidates, menu rows have no timestamps, and a full
 read-only view exits instead of offering repetitive full-list output.
+
+Discovery cleanup review also covers completed-scan redisplay, copyable repository/installed resume
+commands, shared-account headings, singular counts, and retained duration when progress restarts.
+Observed names use bounded previews even in full candidate lists; `n NUMBER` opens wrapped,
+paginated details without changing candidates. Check that returning restores the result menu and
+that redirected output preserves every name. Large-scan consent must precede header reads, even
+when Gmail reports a misleading small estimate; local tests cover bounded preliminary pagination.

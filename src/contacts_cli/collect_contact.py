@@ -2,17 +2,40 @@
 
 import json
 import re
+import shutil
 import sys
 from datetime import datetime
+from pathlib import Path
 
 from .discovery_store import DiscoveryStore
-from .discovery_ui import _choice, review_discovery, show_discovered_candidates
+from .discovery_ui import (
+    _choice,
+    review_discovery,
+    review_observed_names,
+    show_discovered_candidates,
+)
 from .errors import SyncError
 from .gmail_discovery import GmailParticipantSource
-from .list_view import DetailRow
+from .list_view import DetailRow, RepeatedNote
 from .output import emit, emit_list, preview_block
 from .participants import DiscoverySettings
 from .progress import StageProgress
+
+
+def repository_launcher():
+    root = Path(__file__).resolve().parents[2]
+    launcher = root / "contacts-cli"
+    return launcher if launcher.is_file() and (root / "pyproject.toml").is_file() else None
+
+
+def command_invocation():
+    launcher = repository_launcher()
+    if launcher is not None:
+        return [str(launcher)]
+    invoked = Path(sys.argv[0])
+    if invoked.is_file():
+        return [str(invoked.resolve())]
+    return [shutil.which("contacts-cli") or "contacts-cli"]
 
 
 def is_interactive():
@@ -51,6 +74,12 @@ def prepare(args, file_exclusions):
 def scan_rows(store):
     rows = store.list_scans()
     rendered = []
+    try:
+        accounts = {
+            DiscoverySettings.from_dict(json.loads(row["settings"])).account for row in rows
+        }
+    except (ValueError, TypeError, KeyError) as exc:
+        raise SyncError("Invalid saved scan metadata; keep the store for diagnosis.") from exc
     for number, row in enumerate(rows, 1):
         try:
             settings = DiscoverySettings.from_dict(json.loads(row["settings"]))
@@ -72,7 +101,7 @@ def scan_rows(store):
                 DetailRow(
                     f"{row['id']} — {state}",
                     [
-                        f"\tAccount: {settings.account}",
+                        *([f"\tAccount: {settings.account}"] if len(accounts) > 1 else []),
                         f"\t{source}",
                         f"\t{row['inspected']} messages inspected; {row['candidates']} candidates; updated {updated}",
                     ],
@@ -84,11 +113,15 @@ def scan_rows(store):
 
 def local_command(args, store):
     if args.list_scans:
-        _, rows = scan_rows(store)
+        records, rows = scan_rows(store)
         if not rows:
             emit("No saved discovery scans. No Google access.")
         else:
-            emit_list("Saved discovery scans", rows, unit=("scan", "scans"))
+            accounts = {
+                DiscoverySettings.from_dict(json.loads(row["settings"])).account for row in records
+            }
+            note = RepeatedNote(f"Account: {next(iter(accounts))}") if len(accounts) == 1 else None
+            emit_list("Saved discovery scans", rows, unit=("scan", "scans"), note=note)
         return 0
     rows, _ = scan_rows(store)
     record = next((row for row in rows if row["id"] == args.delete_scan), None)
@@ -184,7 +217,12 @@ def run_collect_contact(args, connect_account, file_exclusions):
             emit(f"Saved scan: {scan_id}")
             describe_settings(session.settings)
             emit("Discovery only: no contacts will be created or changed.", primary=False)
-            result = review_discovery(session, source, allow_large=args.allow_large_scan)
+            invocation = command_invocation()
+            if args.token is not None:
+                invocation += ["--token", str(Path(args.token).resolve())]
+            result = review_discovery(
+                session, source, allow_large=args.allow_large_scan, invocation=invocation
+            )
             if result.reason != "paused":
                 with preview_block():
                     if result.warnings:
@@ -199,6 +237,7 @@ def run_collect_contact(args, connect_account, file_exclusions):
                         )
                     show_discovered_candidates(result)
                 emit("No contacts created or changed. Discovery is saved for later review.")
+                review_observed_names(result)
             return result.exit_code or (1 if result.snapshot["gaps"] else 0)
     finally:
         api.close()

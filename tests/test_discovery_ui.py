@@ -36,8 +36,8 @@ def test_discovery_transcript(case, tmp_path, monkeypatch):
     store, scan, settings, source = new_scan(tmp_path)
     if case.get("interrupt"):
         source.failures[("message", case["interrupt"])] = deque([KeyboardInterrupt()])
-    if case.get("estimate"):
-        source.pages[""]["resultSizeEstimate"] = case["estimate"]
+    if case.get("large"):
+        monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     if case.get("malformed"):
         source.messages["m2"]["payload"]["headers"][0]["value"] = "broken"
     stream = TranscriptStream()
@@ -86,7 +86,7 @@ def test_discovery_transcript(case, tmp_path, monkeypatch):
 
 def test_noninteractive_large_scan_never_prompts_or_reads_headers(tmp_path, monkeypatch, capsys):
     store, scan, settings, source = new_scan(tmp_path)
-    source.pages[""]["resultSizeEstimate"] = 500
+    monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     monkeypatch.setattr("builtins.input", lambda: pytest.fail("noninteractive prompt"))
     with store.session(scan, settings.account) as session:
         result = discovery_ui.review_discovery(session, source, interactive=False)

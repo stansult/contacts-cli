@@ -118,9 +118,9 @@ def test_missing_exclusion_file_is_rejected_before_authorization(monkeypatch, tm
     assert cli.main(["collect-contact", "--search", "x", "--exclude-file", "absent.txt"]) == 1
 
 
-def test_noninteractive_large_scan_checkpoints_before_headers(discovery_api, capsys):
+def test_noninteractive_large_scan_checkpoints_before_headers(discovery_api, capsys, monkeypatch):
     _, http, _ = discovery_api
-    http.source.pages[""]["resultSizeEstimate"] = 500
+    monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     query = http.source.data["query"]
     assert cli.main(["collect-contact", "--search", query]) == 1
     assert not any("/messages/" in call for call in http.calls)
@@ -129,9 +129,11 @@ def test_noninteractive_large_scan_checkpoints_before_headers(discovery_api, cap
     assert "Discovered participants" in capsys.readouterr().out
 
 
-def test_saved_exclusions_are_used_after_input_file_changes(discovery_api, tmp_path, capsys):
+def test_saved_exclusions_are_used_after_input_file_changes(
+    discovery_api, tmp_path, capsys, monkeypatch
+):
     _, http, _ = discovery_api
-    http.source.pages[""]["resultSizeEstimate"] = 500
+    monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     path = tmp_path / "exclude.txt"
     path.write_text("john@example.com\n")
     assert (
@@ -154,7 +156,7 @@ def test_criteria_visible_before_first_page(discovery_api, capsys):
     )
     output = capsys.readouterr().out
     assert "Allowed domains (including subdomains): example.com" in output
-    assert output.index("Allowed domains") < output.index("Estimated matching messages")
+    assert output.index("Allowed domains") < output.index("Matching messages listed")
 
 
 def test_read_error_reports_correct_custom_store_resume_command(
@@ -185,15 +187,16 @@ def test_read_error_reports_correct_custom_store_resume_command(
     assert closed == [True, True]
 
 
-def test_label_resume_keeps_saved_id_without_resolving_name_again(discovery_api):
+def test_label_resume_keeps_saved_id_without_resolving_name_again(discovery_api, monkeypatch):
     _, http, _ = discovery_api
-    http.source.pages[""]["resultSizeEstimate"] = 500
+    monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     assert cli.main(["collect-contact", "--label", "Example/People"]) == 1
     scan = DiscoveryStore().list_scans()[0]["id"]
     start = len(http.calls)
     assert cli.main(["collect-contact", "--resume", scan, "--allow-large-scan"]) == 0
     assert not any("/labels?" in call for call in http.calls[start:])
-    assert any("labelIds=Label_1" in call for call in http.calls[start:])
+    assert any("labelIds=Label_1" in call for call in http.calls)
+    assert not any("/messages?" in call for call in http.calls[start:])
 
 
 def test_unknown_label_is_not_a_successful_empty_scan(discovery_api, capsys):
@@ -245,7 +248,7 @@ def test_list_scan_shows_identity_source_and_progress_without_google(
     discovery_api, monkeypatch, capsys
 ):
     _, http, _ = discovery_api
-    http.source.pages[""]["resultSizeEstimate"] = 500
+    monkeypatch.setattr("contacts_cli.participant_discovery.LARGE_SCAN_MESSAGES", 3)
     assert cli.main(["collect-contact", "--search", http.source.data["query"]]) == 1
     capsys.readouterr()
     monkeypatch.setattr(cli, "connect", lambda _: pytest.fail("local scan listing connected"))
