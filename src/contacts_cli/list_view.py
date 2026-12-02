@@ -242,7 +242,9 @@ class ListViews:
         height = max(1, size.lines - 5)
         return list_pages(self.views, width, height, context=self.page_context)
 
-    def render(self, title, rows, note, unit=("item", "items"), *, summary_rows=None):
+    def render(
+        self, title, rows, note, unit=("item", "items"), *, summary_rows=None, auto_compact=True
+    ):
         from .output import emit
 
         if self.after_answer:
@@ -260,7 +262,11 @@ class ListViews:
             rows = list(summary_rows)
         lines = numbered_lines(rows)
         # Multiline entries can overflow a screen even with ten or fewer items.
-        compact = self.enabled and (len(rows) > COMPACT_AFTER or len(lines) > COMPACT_LINES)
+        compact = (
+            auto_compact
+            and self.enabled
+            and (len(rows) > COMPACT_AFTER or len(lines) > COMPACT_LINES)
+        )
         if not compact:
             for line in lines:
                 emit(line, primary=False)

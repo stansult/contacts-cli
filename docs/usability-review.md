@@ -268,3 +268,19 @@ Observed names use bounded previews even in full candidate lists; `n NUMBER` ope
 paginated details without changing candidates. Check that returning restores the result menu and
 that redirected output preserves every name. Large-scan consent must precede header reads, even
 when Gmail reports a misleading small estimate; local tests cover bounded preliminary pagination.
+
+The resume-picker scenarios in `test_scan_picker.py` export with
+`CONTACTS_CLI_PICKER_TRANSCRIPTS` set to a fresh absolute directory. Review incomplete/completed
+headings, newest-first ordering, continuous numbers, no default selection, invalid answers,
+full/page return menus, and the transition from selection to saved results or active discovery.
+The picker must not authorize or contact Google until one scan has been selected.
+
+Include several small scan groups whose combined rendered height overflows the terminal;
+check that pages are offered, the preview stays compact, and account/status context is not
+repeated unnecessarily. Check observed-name overflow with exactly one hidden name as well
+as several hidden names.
+
+For picker geometry, export the `geometry-*` scenarios from `test_scan_picker.py` and compare
+24-, 40-, and 65-line terminals, including narrow terminals with wrapped queries. Both groups
+must remain visible; hidden counts exclude headings. A list fitting a tall terminal should
+remain complete rather than falling back to the shared renderer's fixed compaction threshold.

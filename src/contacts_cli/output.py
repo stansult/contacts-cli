@@ -114,6 +114,7 @@ def emit_list(
     compact=True,
     numbered=True,
     summary_rows=None,
+    auto_compact=True,
 ):
     """Render a total followed by aligned, numbered rows; preserve supplied numbers."""
     rows = [(number if numbered else None, text) for number, text in rows]
@@ -126,7 +127,7 @@ def emit_list(
     views = ACTIVE_LISTS.get()
     title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}"
     if views is not None and compact:
-        views.render(title, rows, note, unit, summary_rows=summary_rows)
+        views.render(title, rows, note, unit, summary_rows=summary_rows, auto_compact=auto_compact)
     else:
         for line in numbered_lines(rows):
             emit(line, primary=False)

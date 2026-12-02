@@ -333,8 +333,10 @@ def parser() -> argparse.ArgumentParser:
     collection_source.add_argument(
         "--resume",
         action=SingleValue,
+        nargs="?",
+        const="",
         metavar="SCAN_ID",
-        help="Resume saved discovery using its original settings",
+        help="Resume a saved scan; omit ID to choose interactively",
     )
     collection_source.add_argument(
         "--list-scans", action="store_true", help="List local saved scans without Google access"

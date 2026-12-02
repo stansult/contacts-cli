@@ -605,3 +605,28 @@ def test_page_geometry_recomputed_after_resize(monkeypatch):
     assert len(views.pages()) == 1
     height = 10
     assert len(views.pages()) == 7
+
+
+@pytest.mark.parametrize("terminal_output", [False, True])
+def test_prepared_summary_is_not_compacted_again(monkeypatch, capsys, terminal_output):
+    from contacts_cli.list_view import ListViews
+
+    for stream in (cli.sys.stdin, cli.sys.stdout, cli.sys.stderr):
+        monkeypatch.setattr(stream, "isatty", lambda: terminal_output)
+    rows = [(i, f"full-{i}") for i in range(1, 31)]
+    summary = [("", "First group"), *rows[:11], ("", "Second group"), *rows[15:26]]
+    with ListViews() as views:
+        emit_list("Prepared groups", rows, summary_rows=summary, auto_compact=False)
+        initial = capsys.readouterr().out
+        if terminal_output:
+            assert "First group" in initial and "Second group" in initial
+            assert "  26. full-26" in initial
+            assert "more entries" not in initial
+            assert views.views[0][1] == rows
+            views.view(False)
+            full = capsys.readouterr().out
+            assert "  30. full-30" in full
+        else:
+            assert "  30. full-30" in initial
+            assert "First group" not in initial
+            assert not views.views

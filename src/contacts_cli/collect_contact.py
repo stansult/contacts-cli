@@ -16,10 +16,11 @@ from .discovery_ui import (
 )
 from .errors import SyncError
 from .gmail_discovery import GmailParticipantSource
-from .list_view import DetailRow, RepeatedNote
+from .list_view import DetailRow, ListViews, RepeatedNote, list_pages, numbered_lines, wrap_lines
 from .output import emit, emit_list, preview_block
 from .participants import DiscoverySettings
 from .progress import StageProgress
+from .timing import read_input
 
 
 def repository_launcher():
@@ -71,8 +72,14 @@ def prepare(args, file_exclusions):
     return exclusions
 
 
-def scan_rows(store):
+def scan_complete(row):
+    return bool(row["enumerated"] and row["listed"] == row["inspected"] + row["missing"])
+
+
+def scan_rows(store, *, picker=False):
     rows = store.list_scans()
+    if picker:
+        rows = sorted(rows, key=lambda row: (scan_complete(row), -row["updated"], row["id"]))
     rendered = []
     try:
         accounts = {
@@ -83,8 +90,7 @@ def scan_rows(store):
     for number, row in enumerate(rows, 1):
         try:
             settings = DiscoverySettings.from_dict(json.loads(row["settings"]))
-            pending = row["listed"] - row["inspected"] - row["missing"]
-            state = "complete" if row["enumerated"] and pending == 0 else "incomplete"
+            state = "complete" if scan_complete(row) else "incomplete"
             if row["gaps"]:
                 state += "; omissions recorded"
             updated = datetime.fromtimestamp(row["updated"]).astimezone().strftime("%Y-%m-%d %H:%M")
@@ -99,7 +105,11 @@ def scan_rows(store):
             (
                 number,
                 DetailRow(
-                    f"{row['id']} — {state}",
+                    (
+                        str(row["id"]) + (" — omissions recorded" if row["gaps"] else "")
+                        if picker
+                        else f"{row['id']} — {state}"
+                    ),
                     [
                         *([f"\tAccount: {settings.account}"] if len(accounts) > 1 else []),
                         f"\t{source}",
@@ -109,6 +119,86 @@ def scan_rows(store):
             )
         )
     return rows, rendered
+
+
+def pick_scan(store):
+    """Select exactly one local record before authorization; never choose a default."""
+    if not is_interactive():
+        raise SyncError(
+            "Use --resume SCAN_ID without an interactive terminal; use --list-scans to find IDs."
+        )
+    records, rows = scan_rows(store, picker=True)
+    if not records:
+        emit("No saved discovery scans. Start one with --search or --label; no Google access.")
+        return None
+    accounts = {DiscoverySettings.from_dict(json.loads(row["settings"])).account for row in records}
+    note = f"Account: {next(iter(accounts))}" if len(accounts) == 1 else None
+    grouped_rows, preview_rows = [], []
+    size = shutil.get_terminal_size(fallback=(80, 24))
+    groups = []
+    for complete, heading in (
+        (False, "Incomplete scans"),
+        (True, "Completed scans — view saved results"),
+    ):
+        group = [
+            row
+            for record, row in zip(records, rows, strict=True)
+            if scan_complete(record) == complete
+        ]
+        if not group:
+            continue
+        header = ("", f"{heading}: {len(group)} {'scan' if len(group) == 1 else 'scans'}")
+        grouped_rows.extend([header, *group])
+        groups.append((header, group))
+    for limit in (2, 1):
+        preview_rows = []
+        for header, group in groups:
+            preview_rows.extend([header, *group[:limit]])
+            remaining = len(group) - limit
+            if remaining > 0:
+                preview_rows.append(
+                    ("", f"  … {remaining} more {'scan' if remaining == 1 else 'scans'}")
+                )
+        # Leave room for the overall heading, account, and decision/view menu.
+        if (
+            len(wrap_lines(numbered_lines(preview_rows), max(20, size.columns - 1)))
+            <= size.lines - 10
+        ):
+            break
+    title = f"Saved discovery scans: {len(records)} scans"
+    overflow = (
+        len(
+            list_pages(
+                [(title, grouped_rows, note)], max(20, size.columns - 1), max(1, size.lines - 5)
+            )
+        )
+        > 1
+    )
+    with ListViews():
+        emit_list(
+            "Saved discovery scans",
+            grouped_rows,
+            unit=("scan", "scans"),
+            total=len(records),
+            note=note,
+            summary_rows=preview_rows if overflow else None,
+            # This grouped preview already accounts for terminal geometry and scan counts.
+            auto_compact=False,
+        )
+        emit("")
+        while True:
+            emit("  q   Cancel", primary=False, menu=True)
+            emit("Choose one scan number (q = cancel; no default): ", end="", primary=False)
+            try:
+                answer = read_input().strip().casefold()
+            except EOFError:
+                answer = "q"
+            if answer == "q":
+                emit("Cancelled; no scan resumed.")
+                return None
+            if answer.isascii() and answer.isdigit() and 1 <= int(answer) <= len(records):
+                return records[int(answer) - 1]["id"]
+            emit("Choose one displayed scan number, or q to cancel. Enter has no default.")
 
 
 def local_command(args, store):
@@ -186,6 +276,10 @@ def run_collect_contact(args, connect_account, file_exclusions):
     store = DiscoveryStore(args.scan_store)
     if args.list_scans or args.delete_scan is not None:
         return local_command(args, store)
+    if args.resume == "":
+        args.resume = pick_scan(store)
+        if args.resume is None:
+            return 0
     if args.resume is not None:
         # Reject missing/corrupt stores before account access; session validates identity under lock.
         if not any(row["id"] == args.resume for row in store.list_scans()):

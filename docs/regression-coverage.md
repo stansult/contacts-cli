@@ -2528,3 +2528,34 @@ interruption preserved an increased inspected count, showed the measured segment
 returned bounded partial results with resume instructions. A real candidate with 183 observed
 names used 12 detail pages; next/back/return navigation worked. This verifies discovery cleanup,
 not contact creation or saving. Private evidence remains in ignored local live-test records.
+
+### Bare resume scan picker
+
+`test_scan_picker.py` exercises bare `--resume` through the real parser and local SQLite store.
+Six scenarios failed before optional-ID parsing and selection were implemented. Tests cover
+incomplete-first/newest-first ordering with continuous numbers, completed-result routing without
+message reads, normal incomplete-scan discovery, wrong-account protection, cancellation/EOF/Ctrl+C
+before authorization, empty stores, noninteractive explicit-ID guidance, invalid combinations,
+no single-item or Enter default, and full/page browsing with a custom store. The fixture's saved
+completion flags and timestamps are independently checked. Synthetic transcripts cover mixed
+selection and paging/full-list/cancel transitions; explicit-ID tests remain in the discovery suite.
+
+Picker cleanup regressions reproduce a three-incomplete/five-completed store whose combined
+output needs pages even though neither group alone exceeds the old threshold. Tests verify
+page access, preserved numbering, a bounded preview, one shared account, no redundant row
+status, and singular observed-name overflow. Three regression scenarios failed against the
+previous implementation before the fix.
+
+Terminal-geometry regressions cover short (24-line), medium (40-line), and tall (65-line)
+pickers with short and wrapping queries. They check both group headings, exact visible-plus-hidden
+scan totals, page availability, and preservation of all IDs through full/page views. Three
+medium/tall cases reproduced the second-compaction bug before the fix. The shared renderer's
+explicit compaction opt-out also has terminal/redirected coverage; temporarily ignoring the opt-out
+made its prepared-summary regression fail, and the fault was restored before final verification.
+
+User-run live acceptance on December 2, 2026 confirmed all eight saved scans appeared in the
+correct incomplete/completed groups, with continuous numbering and a single shared account.
+Selecting an incomplete scan resumed the intended checkpoint, advanced its inspected count
+from 79 to 143, and interruption/exit saved progress. Earlier checks covered invalid answers,
+cancellation, and completed-result redisplay. The final compact/page geometry is verified by
+offline terminal-size regressions; no claim of a final live paginated retest is made.

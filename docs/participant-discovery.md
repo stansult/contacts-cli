@@ -31,7 +31,7 @@ to a listing restart. Other errors remain failures. Existing collect-email behav
 
 Candidate combining, name decisions, shared-field assignment, current-contact reconciliation,
 create/merge plans, and actual saving belong to subsequent stages. The CLI exposes
-`--list-scans`, `--resume SCAN_ID`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
+`--list-scans`, `--resume [SCAN_ID]`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
 Management is local; resume verifies the account before message access. Effective search criteria
 are shown before scanning; new inputs are validated before authorization. No `--apply` is accepted.
 
@@ -162,3 +162,24 @@ The CLI transcript fixture uses synthetic accounts and the strict metadata HTTP 
 Request contracts: [messages.list](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list),
 [messages.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get).
 No web-conversation-token conversion is assumed.
+
+## Local resume picker
+
+Bare `--resume` selects one local checkpoint before authorization. Group incomplete scans first,
+then completed scans for saved-result viewing; sort by descending update time within each group,
+using ID as a deterministic tie-breaker. Keep continuous selection numbers and existing compact,
+full and paginated views. Measure the combined groups against terminal height, accounting for
+wrapped lines, and shorten group previews when needed. The picker owns compaction: its
+prepared preview must not be shortened again by the shared renderer. Count only scan records,
+never group headings or omission rows. When the full list fits, show both groups in full.
+Show a shared account once and omit redundant row status; keep per-scan accounts for mixed stores and preserve omission notices.
+Enter never selects a default, even for a single scan. `q`/EOF cancel;
+Ctrl+C returns the usual interrupted status. Redirected execution requires an explicit ID.
+After selection, reuse explicit-resume account verification, scan locking and workload consent.
+Picking a scan does not authorize contact changes or alter its saved settings.
+
+`test_scan_picker.py` verifies real local checkpoint ordering, selection and navigation through
+CLI execution and the independently validated fake Gmail HTTP boundary. It covers empty stores,
+single-item defaults, invalid input, cancellation, completed and incomplete routing, custom stores,
+and wrong-account rejection. `CONTACTS_CLI_PICKER_TRANSCRIPTS` exports synthetic picker scenarios
+for review; never export live account data as public fixtures.

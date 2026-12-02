@@ -499,12 +499,27 @@ Use `collect-email` to save From addresses under one existing contact today.
 ./contacts-cli collect-contact --search 'from:example.com OR to:example.com OR cc:example.com'
 ./contacts-cli collect-contact --label 'Work/Example'
 ./contacts-cli collect-contact --list-scans
+./contacts-cli collect-contact --resume           # Choose a saved scan interactively
 ./contacts-cli collect-contact --resume SCAN_ID
 ./contacts-cli collect-contact --delete-scan SCAN_ID
 ```
 
 Replace `SCAN_ID` with the full ID printed by discovery or `--list-scans`. Choose exactly one
 source/action. Search and label options start new scans; they do not implicitly resume an old one.
+Bare `--resume` opens a local numbered picker before Google access. Incomplete scans appear first,
+then **Completed scans — view saved results**, newest update first within each group. Numbers
+continue across both groups. Choose exactly one displayed number; Enter has no default, including
+when there is only one scan. `q` or end-of-input cancels; Ctrl+C exits. The picker considers both
+groups together, including wrapped lines and terminal height, when offering full/page views.
+Compact previews show one or two scans per group with a separate hidden-scan count for each.
+If the complete list fits the terminal, both groups appear in full. Viewing never selects a scan.
+The shared account appears once above the groups; mixed accounts remain identified on each scan. Group
+headings carry completion status, while omission notices remain on affected rows.
+Each row shows source, progress and update time; account context
+identifies whose scan it is. The selected scan still undergoes the normal account and ownership
+checks. Empty stores report no scans without connecting. Noninteractive runs must supply
+`--resume SCAN_ID`; no scan is silently selected. `--scan-store` also applies to the picker.
+
 `--label` means an exact Gmail label, not a Google Contacts label. Labels include only matching
 messages, not every message in their conversations. Spam and Trash are included in both modes.
 

@@ -192,7 +192,8 @@ def show_discovered_candidates(result):
                 for name in shown
             ]
             if terminal and len(names) > 2:
-                details.append(f"\t  … {len(names) - 2} more names")
+                remaining = len(names) - 2
+                details.append(f"\t  … {remaining} more {'name' if remaining == 1 else 'names'}")
             title = DetailRow(title, details)
         rows.append((item["number"], title))
     emit("")
