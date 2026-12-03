@@ -156,3 +156,21 @@ def test_new_preview_restores_full_view(monkeypatch, capsys):
     text = capsys.readouterr().out
     assert text.count("View full list") == 2
     assert text.count("item-10") == 2
+
+
+def test_full_view_does_not_repeat_heading_leading_spacing(monkeypatch, capsys):
+    terminal(monkeypatch, ["p", "v", "q"])
+    size(monkeypatch)
+
+    def run(args):
+        emit_list("\nProposed additions", [(i, f"item-{i}") for i in range(1, 18)])
+        assert select_numbers(range(1, 18), noun="addresses") is None
+        return 0
+
+    monkeypatch.setattr(cli, "execute_command", run)
+    assert cli.main(["collect-email", "--label", "Example", "--contact", "c123"]) == 0
+    text = capsys.readouterr().out
+    assert "fits on one page" in text
+    assert "Selection: \nProposed additions: 17 entries\n" in text
+    assert "Selection: \n\nProposed additions" not in text
+    assert "17. item-17" in text

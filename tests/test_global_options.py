@@ -66,3 +66,42 @@ def test_plural_after_equals_global_and_alias_like_token(monkeypatch):
     )
     assert captured[0].token == Path("add-emails")
     assert captured[0].command == "list-email"
+
+
+@pytest.mark.parametrize("command", ["collect-emails", "collect-contacts"])
+@pytest.mark.parametrize("position", ["before", "after", "equals"])
+def test_collection_plural_routes_like_singular(command, position, monkeypatch):
+    captured = []
+    monkeypatch.setattr(cli, "execute_command", lambda args: captured.append(args) or 0)
+    inputs = ["--search", "from:example.com"]
+    if command == "collect-emails":
+        inputs += ["--contact", "people/c123"]
+    token = ["--token", command]
+    if position == "equals":
+        token = [f"--token={command}"]
+    argv = [command, *inputs, *token] if position == "after" else [*token, command, *inputs]
+    assert cli.main(argv) == 0
+    assert captured[0].command == command.removesuffix("s")
+    assert captured[0].token == Path(command)
+    assert captured[0].search == "from:example.com"
+
+
+@pytest.mark.parametrize("command", ["collect-emails", "collect-contacts"])
+def test_collection_plural_help_matches_singular(command, capsys):
+    with pytest.raises(SystemExit) as result:
+        cli.main([command, "--help"])
+    assert result.value.code == 0
+    plural_help = capsys.readouterr().out
+    with pytest.raises(SystemExit) as result:
+        cli.main([command.removesuffix("s"), "--help"])
+    assert result.value.code == 0
+    assert plural_help == capsys.readouterr().out
+
+
+def test_global_help_mentions_plural_forms_without_listing_aliases(capsys):
+    with pytest.raises(SystemExit) as result:
+        cli.main(["--help"])
+    assert result.value.code == 0
+    text = capsys.readouterr().out
+    assert "Plural command forms are also accepted." in text
+    assert "collect-emails" not in text and "collect-contacts" not in text

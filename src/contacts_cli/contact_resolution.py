@@ -158,7 +158,7 @@ def describe_contact(person):
     title = " ".join(contact_title(person).split())
     details = [f"{title} ({person['resourceName'].split('/')[-1]})"]
     company = next((o.get("name") for o in person.get("organizations", []) if o.get("name")), None)
-    if company:
+    if company and normalized(company) != normalized(title):
         details.append(" ".join(company.split()))
     return " — ".join(details)
 

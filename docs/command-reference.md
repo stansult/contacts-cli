@@ -40,6 +40,7 @@ provides the `contacts-cli` command, but does not use the repository's dependenc
 
 Use `./contacts-cli <command> --help` for a short usage summary, command-specific options,
 and a direct link to the detailed section below. A subcommand is required.
+Plural command forms are also accepted; help and examples use the singular names.
 
 ## Contact identifiers
 
@@ -84,6 +85,8 @@ prefix, not part of the website URL.
 
 Contact headings use the bare ID: `Contact: 'name: Jane' (c123456789)`. A nonblank name takes
 precedence over company; otherwise the heading shows `company: Example Company` or `Unnamed`.
+One-line contact summaries omit the company suffix when it repeats the displayed name,
+ignoring case and extra whitespace; distinct company names remain visible.
 The saved token selects the account; a URL's `/u/0/` or `/u/1/` segment does not.
 
 ## Previews, confirmation, and conflicts

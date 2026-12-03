@@ -125,6 +125,7 @@ def parser() -> argparse.ArgumentParser:
         description="Work with Google contacts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Use contacts-cli COMMAND --help for options.\n"
+        "Plural command forms are also accepted.\n"
         "Long lists: v views full lists; p appears when multiple pages are needed.\n"
         "Guide: https://github.com/stansult/contacts-cli/blob/main/docs/command-reference.md",
     )
@@ -1161,7 +1162,9 @@ def main(argv=None) -> int:
     arguments = parser()
     argv = list(sys.argv[1:] if argv is None else argv)
     # Accept forgiving spellings without adding plural forms to help or usage.
-    aliases = {f"{action}-emails": f"{action}-email" for action in ("add", "remove", "list")}
+    aliases = {
+        f"{action}-emails": f"{action}-email" for action in ("add", "remove", "list", "collect")
+    }
     aliases.update(
         {f"{action}-custom-fields": f"{action}-custom-field" for action in ("add", "remove")}
     )
@@ -1170,6 +1173,7 @@ def main(argv=None) -> int:
     )
     aliases.update({f"{action}-fields": f"{action}-field" for action in ("add", "remove")})
     aliases["sender-sync"] = "collect-email"
+    aliases["collect-contacts"] = "collect-contact"
     aliases["list-contacts"] = "list-contact"
     aliases["add-contacts"] = "add-contact"
     aliases["remove-contacts"] = "remove-contact"

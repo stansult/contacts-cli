@@ -125,7 +125,8 @@ def emit_list(
     from .list_view import ACTIVE_LISTS, numbered_lines
 
     views = ACTIVE_LISTS.get()
-    title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}"
+    # Initial block spacing is not part of the title reused by full/page views.
+    title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}".lstrip("\n")
     if views is not None and compact:
         views.render(title, rows, note, unit, summary_rows=summary_rows, auto_compact=auto_compact)
     else:

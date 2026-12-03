@@ -548,3 +548,28 @@ def test_nontrivial_resolution_explains_selection(api, server, monkeypatch, caps
     assert "Inputs reviewed:" not in out
     assert ("for review." in out) == (case != "id")
     assert server.writes == baseline
+
+
+@pytest.mark.parametrize("name", [None, "Example Company", "  EXAMPLE   company  "])
+def test_contact_summary_omits_repeated_company(name):
+    from contacts_cli.contact_resolution import describe_contact
+
+    person = {
+        "resourceName": "people/c123",
+        "organizations": [{"name": "Example Company"}],
+    }
+    if name is not None:
+        person["names"] = [{"displayName": name}]
+    expected_title = " ".join((name or "Example Company").split())
+    assert describe_contact(person) == f"{expected_title} (c123)"
+
+
+def test_contact_summary_retains_distinct_company():
+    from contacts_cli.contact_resolution import describe_contact
+
+    person = {
+        "resourceName": "people/c123",
+        "names": [{"displayName": "Example"}],
+        "organizations": [{"name": "Example Company"}],
+    }
+    assert describe_contact(person) == "Example (c123) — Example Company"
