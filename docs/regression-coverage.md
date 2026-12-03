@@ -2628,3 +2628,27 @@ The final focused run passed 368 tests across review, discovery, checkpoint stor
 fixture contracts, selection/viewers, help, criteria, and global options. Ruff lint/format,
 documentation links, and whitespace checks passed. Transcript inspection confirmed the shorter
 flow. These are offline checks, not a full-suite/package rerun or live account acceptance test.
+
+## Shared-information assignment
+
+`test_shared_information.py`, `test_shared_information_ui.py`, and
+`test_shared_information_cli.py` cover the optional file/model stage of `collect-contact`:
+
+- Allowlisted editable fields, existing JSON validation, stripping model metadata/generated values,
+  source ownership checks, detached projections, and separate organization entries/components.
+- All-recipient defaults, explicit subsets/none, stable candidate numbers, retained scopes after
+  name edits, and invalidation after candidate combinations.
+- Lazy model reads using the existing full-contact request, ambiguity/cancellation/missing models,
+  no contact writes, and unchanged saved discovery during partial review.
+- Explicit phone opt-in, multiline addresses/notes, reset/backtracking, and long-list viewing in
+  38×12, 90×24, and 140×65 terminals. Tall one-page views do not advertise pagination.
+
+Controlled faults assigning every entry to everyone and retaining source-primary metadata each
+failed the intended regression test; both were restored and the tests passed. Synthetic transcript
+review removed doubled spacing before name editing and kept long values out of repeated page
+headings. Transcript exports remain ignored and reproducible. These checks verify local behavior;
+this milestone does not implement contact saving or claim live model-contact acceptance.
+
+Final local verification passed 3,679 tests, lint/format and documentation checks, plus 30
+installed-package tests and clean archive/install checks. Live acceptance is deferred by the user
+until after the next collect-contact milestone, so assignment and saving can be tested together.

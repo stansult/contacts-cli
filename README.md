@@ -12,7 +12,7 @@ is useful when the work starts from a file, a Gmail search, or the same change a
 | Task | What contacts-cli provides |
 | --- | --- |
 | Collect an organization's sending addresses | Search a Gmail label or query, exclude unwanted senders, and add selected addresses to one contact |
-| Discover people mentioned in Gmail | Discover unique From/To/Cc addresses with pause/resume; then select, combine, and name proposed contacts (contact saving coming soon) |
+| Discover people mentioned in Gmail | Discover unique From/To/Cc addresses with pause/resume; then select, combine, name, and assign shared information to proposed contacts (contact saving coming soon) |
 | Import information from another tool | Validate Person JSON, compare possible matches, and review additions or conflicts before creating or merging |
 | Update a set of contacts | Find them by name, email, phone, company, or label; select changes and confirm once |
 | Clean up email and phone entries | Remove extra occurrences within each contact, retain primary entries, or standardize phone formatting |

@@ -47,6 +47,23 @@ def is_interactive():
 
 def prepare(args, file_exclusions):
     management = args.list_scans or args.delete_scan is not None
+    args.shared_data = None
+    if args.shared_file is not None or args.shared_from is not None:
+        if management:
+            raise SyncError("Shared information requires --search, --label, or --resume.")
+        if not is_interactive():
+            raise SyncError(
+                "Shared information requires an interactive terminal for contact review."
+            )
+        if args.shared_file is not None:
+            from .shared_information import load_shared_file
+
+            args.shared_data = load_shared_file(args.shared_file)
+        else:
+            from .contact_resolution import identifier_kind
+
+            text_value(args.shared_from, "--shared-from")
+            identifier_kind(args.shared_from)
     if args.email_label is not None:
         if management:
             raise SyncError("--email-label requires --search, --label, or --resume.")
@@ -362,9 +379,35 @@ def run_collect_contact(args, connect_account, file_exclusions):
                     if not is_interactive():
                         show_discovered_candidates(result)
                 if is_interactive():
-                    review_candidates(result, session.settings, email_label=args.email_label)
+                    loader = None
+                    if args.shared_file is not None or args.shared_from is not None:
+
+                        def loader():
+                            return load_shared_source(args, api)
+
+                    review_candidates(
+                        result, session.settings, email_label=args.email_label, shared_loader=loader
+                    )
                 else:
                     emit("Discovery saved. Use --resume in a terminal to review participants.")
             return result.exit_code or (1 if result.snapshot["gaps"] else 0)
     finally:
         api.close()
+
+
+def load_shared_source(args, api):
+    """Lazy model reads reuse the established resolver and full contact read contract."""
+    from .contact_resolution import describe_contact, resolve_single_contact
+    from .duplicate import READ_FIELDS
+    from .shared_information import SharedSource, model_information
+
+    if args.shared_file is not None:
+        return SharedSource(args.shared_data, f"Shared file: {args.shared_file}", False)
+    resource = resolve_single_contact(api, args.shared_from)
+    if resource is None:
+        return None
+    with StageProgress() as progress:
+        progress.start("Reading model contact")
+        person = api.get_contact(resource, READ_FIELDS)
+    data = model_information(person, api.people._rootDesc["schemas"])
+    return SharedSource(data, "Model contact: " + describe_contact(person), True)

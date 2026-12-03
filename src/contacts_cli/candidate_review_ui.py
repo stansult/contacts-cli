@@ -102,13 +102,14 @@ def proposal_rows(plan):
     return rows
 
 
-def choose_name(plan, number):
+def choose_name(plan, number, *, leading_blank=True):
     proposal = plan.proposals[number]
     show_alternatives = len(proposal.alternatives) > 1 or (
         len(proposal.alternatives) == 1 and proposal.name != proposal.alternatives[0]
     )
     with ListViews():
-        emit("")
+        if leading_blank:
+            emit("")
         with preview_block():
             emit(f"Name for proposed contact #{number}")
             for source in proposal.sources:
@@ -161,7 +162,7 @@ def choose_name(plan, number):
             emit("Choose a displayed name number, t, b, or q; Enter returns to review.")
 
 
-def review_menu(plan):
+def review_menu(plan, *, shared=False):
     """Return exactly the controls available for the current proposal state."""
     numbers = list(plan.proposals)
     number_hint = str(numbers[0]) if len(numbers) == 1 else "NUMBER"
@@ -170,6 +171,8 @@ def review_menu(plan):
         options.append(("c", "Combine proposed contacts"))
     if plan.history:
         options.append(("u", "Undo last combination and subsequent name edits"))
+    if shared:
+        options.append(("s", "Continue to shared information"))
     options.extend(
         [
             ("r", "Reselect candidates (reset review choices)"),
@@ -181,11 +184,12 @@ def review_menu(plan):
     return [key for key, _ in options[1:]]
 
 
-def review_candidates(result, settings, *, email_label=None):
+def review_candidates(result, settings, *, email_label=None, shared_loader=None):
     if not result.candidates:
         emit("No candidates to review; no contacts saved.")
         return
     first_selection = True
+    shared_source = None
     try:
         while True:
             with ListViews():
@@ -230,12 +234,26 @@ def review_candidates(result, settings, *, email_label=None):
                         first_preview = False
                     emit("")
                     while True:
-                        options = review_menu(plan)
+                        options = review_menu(plan, shared=shared_loader is not None)
                         value = answer(
                             "Choose a contact number or option (Enter = close): "
                         ).casefold()
                         if not value:
                             raise CancelReview
+                        if value == "s" and shared_loader is not None:
+                            if any(not p.resolved for p in plan.proposals.values()):
+                                emit(
+                                    "Resolve names for proposed contacts before choosing shared information."
+                                )
+                                continue
+                            if shared_source is None:
+                                shared_source = shared_loader()
+                            if shared_source is None:
+                                raise CancelReview
+                            from .shared_information_ui import review_shared
+
+                            review_shared(plan, shared_source)
+                            break
                         if value == "r":
                             reselect = True
                             break

@@ -4,7 +4,7 @@ This is contributor documentation for [issue #12](https://github.com/stansult/co
 The `collect-contact` CLI supports discovery and local scan management. In a terminal, it
 automatically opens session-local selection, combining, and name review,
 but does not create or modify contacts. See the [command reference](command-reference.md#collect-contact-discovery)
-for usage. The full review/shared-field/save workflow is still in development.
+for usage. Shared-field assignment is available; existing-contact reconciliation and saving remain in development.
 
 The bounded query-mode probe passed on December 1, 2026; label mode passed on December 2, 2026.
 Each read two result pages and three messages' metadata without omissions. These were bounded
@@ -31,8 +31,8 @@ message HTTP 404 to an omission and an HTTP 400 explicitly naming an invalid/exp
 to a listing restart. Other errors remain failures. Existing collect-email behavior is unchanged.
 
 Candidate combining and name decisions are available in the automatic local review stage.
-Shared-field assignment, current-contact reconciliation, create/merge plans, and actual saving
-belong to subsequent stages. The CLI exposes
+Shared-field assignment follows candidate review when a source is supplied. Current-contact
+reconciliation, create/merge plans, and actual saving belong to subsequent stages. The CLI exposes
 `--list-scans`, `--resume [SCAN_ID]`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
 Management is local; resume verifies the account before message access. Effective search criteria
 are shown before scanning; new inputs are validated before authorization. No `--apply` is accepted.
@@ -228,3 +228,22 @@ hints and validation errors derive from the same available actions and retained 
 Do not repeat an unchanged proposal list after returning from name review, or insert another
 preview-only confirmation stage. Keep resume instructions at discovery exits and failures;
 transitions into partial review need no resume command.
+
+## Shared-information assignment
+
+`shared_information.py` validates the allowlisted Person fields, projects editable model data,
+and assigns entries to explicit proposal-number sets. `SharedAssignments.people()` produces detached
+Person-shaped proposals; it rejects changed candidate/source mappings and checks size limits.
+Name edits retain scopes. Leaving shared review resets choices before combining/reselection.
+
+`collect_contact.py` validates files before account access and supplies a lazy model loader to review.
+The loader reuses `resolve_single_contact`, `get_contact(..., READ_FIELDS)`, and the existing source
+validation and schema-based copy projection. It strips all metadata, including source-primary flags.
+No new endpoint, scope, or request shape is introduced. Model snapshots are cached only within the
+review session; no model information or assignments are written to discovery checkpoints.
+
+`shared_information_ui.py` has no API access. It separates ordinary model fields, per-organization
+components, and explicit phone selection, then shows shared entries once with recipient scopes.
+File entries enter this assignment stage directly. A source flag is necessary to expose the shared
+review action; all existing no-source review paths retain their behavior. The later saving stage
+must reconcile against fresh saved-contact data and obtain write consent independently.

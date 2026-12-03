@@ -303,3 +303,13 @@ must not repeat the list. Candidate headings and introductory notes use one time
 single-group headings, name-count explanations, and no extra blank line after partial-scan choice.
 Resume guidance belongs at scan exits, not transitions into review. Bare-command examples must
 use the runnable launcher, including proper quoting for paths containing spaces.
+
+## Shared-information review
+
+Set `CONTACTS_CLI_SHARED_TRANSCRIPTS` to a fresh ignored directory and run
+`tests/test_shared_information_ui.py`. Review file subsets/none, model defaults and phone opt-in,
+name edits, reset/backtracking into combining, and narrow/tall terminal scenarios. Shared entries
+appear once with explicit scopes; field numbers and contact-recipient numbers belong to separately
+named prompts. Full/page views must preserve multiline notes, addresses, all entries and recipients.
+Check that ordinary `all` does not silently include phones, component defaults are marked, and
+returning to candidate editing explains the assignment reset. This stage previews only.

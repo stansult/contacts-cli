@@ -494,8 +494,8 @@ Sources: [contact creation](https://developers.google.com/people/api/rest/v1/peo
 ## Collect-contact discovery
 
 `collect-contact` discovers Gmail participants, then opens candidate selection, combining, and
-name review. **Contact saving coming soon.** Shared company/address assignment, existing-contact
-reconciliation, and saving are subsequent stages of [issue #12](https://github.com/stansult/contacts-cli/issues/12).
+name review, with optional shared information from a file or model contact. **Contact saving coming soon.**
+Existing-contact reconciliation and saving are subsequent stages of [issue #12](https://github.com/stansult/contacts-cli/issues/12).
 Use `collect-email` to save From addresses under one existing contact today.
 
 ```sh
@@ -598,9 +598,65 @@ Invalid-input guidance lists only available actions.
 New email entries have no label by default. `--email-label LABEL` requires an interactive terminal
 and applies that label only to proposed emails in this preview; header names are not copied into email labels.
 The saved scan's settings/candidates are unchanged. Review decisions and the optional email label
-are session-local and must be supplied again after resume. No existing contacts are read or matched
-in this stage, and no review action saves contacts. Incomplete discovery and omissions remain
-explicitly identified; this preview is not authorization for future writes.
+are session-local and must be supplied again after resume. Existing contacts are read only when
+explicitly chosen as a shared-information model; candidate matching against saved contacts is still
+pending, and no review action saves contacts. Incomplete discovery and omissions remain explicitly
+identified; this preview is not authorization for future writes.
+
+### Shared information
+
+Optionally supply **one** source with a new scan or `--resume`:
+
+```sh
+./contacts-cli collect-contact --search 'from:example.com' --shared-file shared.json
+./contacts-cli collect-contact --resume --shared-from 'Example Company'
+```
+
+`--shared-file` accepts one nonempty partial Person JSON object, using the same entry format and
+validation limits as `add-field`. Supported fields are `organizations`, `addresses`, `urls`,
+`biographies`, `phoneNumbers`, and `userDefined`. Supplied entries are intentional, including
+company titles and phone numbers. Unsupported fields, generated metadata, and invalid files fail
+before account access. An empty object or empty field array is not a request to clear information.
+
+`--shared-from` resolves one existing saved contact using the normal complete identifier rules;
+ambiguous matches require a choice. The model is read only when you enter shared-information review,
+then retained as a session snapshot. Reading or selecting model data never modifies that contact.
+Names, emails, dates, nicknames, labels, photos, IDs, and metadata are not shared.
+
+After selecting/combining candidates and resolving their names, choose **Continue to shared
+information** (`s`). Without a shared source, the existing candidate-review flow is unchanged.
+Shared options require an interactive terminal and cannot be combined with local scan management.
+
+**Model selection:**
+
+- Select ordinary entries by number/range, `all`, or `none`; there is no default.
+- For each selected company entry, choose its components. Company name and office location are
+  marked defaults; title, department, and other displayed components require explicit selection.
+  A company entry must retain a name, title, or department. Entries from different organizations
+  remain separate.
+- Choose model phone numbers separately; Enter selects none. `all` in the ordinary list never
+  includes unlisted phones.
+- Addresses and notes are whole entries; websites and custom key/value pairs are individual entries.
+
+**Recipients and preview:** each selected shared entry appears once, initially assigned to all
+proposed contacts. Enter shared-entry numbers/ranges to change their recipients, then choose
+proposed-contact numbers/ranges, `all`, or `none`. The two prompts name their number spaces
+explicitly. Candidate numbers remain stable after combining. `none` means do not supply that entry;
+it never deletes saved information. Full/page views retain all fields and recipient scopes.
+
+| Choice in shared review | Effect |
+| --- | --- |
+| Shared-entry numbers/ranges | Assign recipients for those entries together |
+| `c` | View proposed contacts and their discovered emails |
+| `n` | Review/change a contact name while retaining assignments |
+| `f` | Reselect model fields, or reset file recipients to all; resets recipient choices |
+| `b` | Return to candidate review and reset shared choices; retain names/combinations |
+| Enter, `q`, or EOF | Close review |
+
+Returning to combine, undo, or reselect candidates resets shared choices explicitly, preventing
+assignments from silently expanding to new recipients. Shared choices remain session-local and
+must be repeated after resume. Existing-contact matching, conflict review, final consent, and
+saving are later stages; shared information does not establish contact identity.
 
 ### Long scans and interruption
 

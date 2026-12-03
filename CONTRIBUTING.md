@@ -68,6 +68,10 @@ synchronized with the implementation.
   writer is connected to this command. `candidate_review.py` owns session-local proposals and
   `candidate_review_ui.py` owns automatic selection, combining/undo, names, and preview; neither
   receives a contact API or writes review choices back to discovery checkpoints.
+  `shared_information.py` owns validated shared-field projection and recipient scopes;
+  `shared_information_ui.py` owns local model-field selection and assignment review. The orchestrator
+  supplies a lazy read-only model loader using the existing resolver and `READ_FIELDS` request.
+  Shared data never enters candidate identity or discovery checkpoints.
 - `quota.py` owns People API pacing/countdowns and explicit rate retries. `quota_state.py` supplies
   the persistent SQLite budget for production connections from `auth.connect`; synthetic API
   fixtures keep an injected command-local budget. Reserve before network calls, commit cooldowns

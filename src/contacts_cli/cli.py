@@ -322,6 +322,7 @@ def parser() -> argparse.ArgumentParser:
         help="Discover and review Gmail participants as proposed contacts",
         description="Discover unique From/To/Cc addresses from a Gmail label or search.\n"
         "Select participants, then combine addresses or enter contact numbers to review names.\n"
+        "Optionally assign shared information from a JSON file or an existing contact.\n"
         "Contact saving coming soon.\n"
         "Ctrl+C offers pause, incomplete review, or exit; saved scans can resume.",
     )
@@ -385,6 +386,20 @@ def parser() -> argparse.ArgumentParser:
         action=SingleValue,
         type=Path,
         help="Local scan database (default: .contacts-cli/scans/discovery.sqlite3)",
+    )
+    shared_source = collection.add_mutually_exclusive_group()
+    shared_source.add_argument(
+        "--shared-file",
+        action=SingleValue,
+        type=Path,
+        metavar="PATH",
+        help="Shared Person JSON for selected candidates; review recipients before saving",
+    )
+    shared_source.add_argument(
+        "--shared-from",
+        action=SingleValue,
+        metavar="CONTACT",
+        help="Choose shared information from one existing model contact",
     )
     listing = commands.add_parser(
         "list-email",
