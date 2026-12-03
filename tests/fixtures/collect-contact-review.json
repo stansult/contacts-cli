@@ -40,7 +40,8 @@
     "mode": "query",
     "interrupt": "m2",
     "answers": [
-      "r"
+      "r",
+      "q"
     ],
     "expected": 0
   },
@@ -68,7 +69,8 @@
     "mode": "query",
     "long": true,
     "answers": [
-      "v"
+      "v",
+      "q"
     ],
     "expected": 0
   },
@@ -89,8 +91,12 @@
     "mode": "query",
     "observed_names": true,
     "answers": [
-      "n 99",
-      "n 1",
+      "1",
+      "99",
+      "1",
+      {
+        "pages": "all"
+      },
       "q"
     ],
     "expected": 0

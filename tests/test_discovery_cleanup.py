@@ -111,7 +111,9 @@ def test_completed_scan_output_and_singular(tmp_path, capsys):
     assert source.calls == []
 
 
-def test_partial_review_has_progress_resume_and_measured_segment(tmp_path, capsys, monkeypatch):
+def test_partial_review_has_progress_and_duration_without_resume_command(
+    tmp_path, capsys, monkeypatch
+):
     source = source_with_messages(3)
     store, scan, settings = session_setup(tmp_path, source)
     now = [0.0]
@@ -138,7 +140,7 @@ def test_partial_review_has_progress_resume_and_measured_segment(tmp_path, capsy
     assert result.reason == "partial"
     assert "Discovery paused: 1 message inspected; 1 unique candidate (took" in text
     assert "took 1m 2.7s" in text
-    assert f"--resume {scan}" in text and "--scan-store" in text
+    assert "Resume:" not in text and "--scan-store" not in text
 
 
 @pytest.mark.parametrize("mixed", [False, True])

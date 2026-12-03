@@ -37,7 +37,7 @@ def test_cli_discovery_then_resume_uses_saved_queue_without_contact_access(
     output = capsys.readouterr().out
     assert "Discovered participants: 7 candidates" in output
     assert "John Smith" in output
-    assert "No contacts created or changed" in output
+    assert "Discovery saved." in output
     store = DiscoveryStore()
     rows = store.list_scans()
     assert len(rows) == 1

@@ -1,7 +1,8 @@
 # Participant discovery foundation
 
 This is contributor documentation for [issue #12](https://github.com/stansult/contacts-cli/issues/12).
-The `collect-contact` CLI now supports discovery and local scan management. It lists candidates
+The `collect-contact` CLI supports discovery and local scan management. In a terminal, it
+automatically opens session-local selection, combining, and name review,
 but does not create or modify contacts. See the [command reference](command-reference.md#collect-contact-discovery)
 for usage. The full review/shared-field/save workflow is still in development.
 
@@ -29,8 +30,9 @@ production transport, with up to three SDK retries inside that budget. It maps o
 message HTTP 404 to an omission and an HTTP 400 explicitly naming an invalid/expired page token
 to a listing restart. Other errors remain failures. Existing collect-email behavior is unchanged.
 
-Candidate combining, name decisions, shared-field assignment, current-contact reconciliation,
-create/merge plans, and actual saving belong to subsequent stages. The CLI exposes
+Candidate combining and name decisions are available in the automatic local review stage.
+Shared-field assignment, current-contact reconciliation, create/merge plans, and actual saving
+belong to subsequent stages. The CLI exposes
 `--list-scans`, `--resume [SCAN_ID]`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
 Management is local; resume verifies the account before message access. Effective search criteria
 are shown before scanning; new inputs are validated before authorization. No `--apply` is accepted.
@@ -183,3 +185,46 @@ CLI execution and the independently validated fake Gmail HTTP boundary. It cover
 single-item defaults, invalid input, cancellation, completed and incomplete routing, custom stores,
 and wrong-account rejection. `CONTACTS_CLI_PICKER_TRANSCRIPTS` exports synthetic picker scenarios
 for review; never export live account data as public fixtures.
+
+## Session-local candidate review
+
+`candidate_review.py` owns a pure proposal plan; `candidate_review_ui.py` supplies selection,
+combining/undo, and name controls on one editable preview. Neither accepts an API client or a checkpoint writer.
+The command passes a discovery result and its saved settings after account checks and either
+discovery or opening saved participants. Review follows discovery automatically in a terminal;
+`--email-label` is a preview-only input requiring that terminal. Reject invalid combinations and
+labels before authorization.
+
+Group addresses using the conservative shared query-criteria parser with From/To/Cc support.
+If safe grouping is unavailable, show one list; exclusion mode keeps its stricter preflight.
+Partitioning never filters candidates or changes stable source numbers. A proposal retains all
+source numbers and addresses; name equality is not identity. Undo restores the complete pre-combine
+proposal state. Reselection creates a fresh plan. Direct proposal numbers open name review;
+redraw the preview only after edits, combinations, or undo. Unresolved names remain visible in
+this editable plan and still block the pure plan's Person conversion. Closing review does not
+convert or save the plan. Use existing full-name validation without component inference; defaults
+do not invent labels or names. Preserve original discovery candidates and provenance unchanged.
+
+No new external request shape is introduced by review. Existing-contact consolidation and saved-name
+preservation remain responsibilities of the later reconciliation stage. Current review choices
+are not persisted or treated as write consent, including for incomplete/omitted discovery results.
+
+### Opening saved work
+
+`--resume [SCAN_ID]` opens completed scans for review. Incomplete scans offer review of saved
+participants (the default), continued scanning, or exit. Saved review does not call message
+listing/metadata or change the checkpoint; account validation still runs. Continued scanning
+uses the existing workload guard. Without a terminal, explicit resume retains scan-and-list
+behavior. Bare `collect-contact` shows short source examples, with no store or account access.
+The temporary saving limitation appears once at interactive review entry as
+“Contact saving coming soon.” rather than throughout discovery and results.
+
+### Review presentation
+
+Keep one candidate heading for a single group, and separate group headings only when both
+matching and other participants are present. Explain name alternatives once and show counts on
+individual rows. The candidate list and introductory notices form one timestamped block. Menu
+hints and validation errors derive from the same available actions and retained proposal numbers.
+Do not repeat an unchanged proposal list after returning from name review, or insert another
+preview-only confirmation stage. Keep resume instructions at discovery exits and failures;
+transitions into partial review need no resume command.

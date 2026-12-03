@@ -127,7 +127,9 @@ def test_single_scan_does_not_choose_itself(tmp_path, monkeypatch):
 def test_picker_selected_incomplete_scan_resumes_normally(discovery_api, monkeypatch):
     _, http, closed = discovery_api
     scan = saved_scan(DiscoveryStore(), http.source.data["query"], 1)
-    stream, answers = terminal(monkeypatch, ["1", "q"])  # close observed-name viewer afterward
+    stream, answers = terminal(
+        monkeypatch, ["1", "c", "q"]
+    )  # continue discovery, then close candidate review
     assert cli.main(["collect-contact", "--resume"]) == 0
     answers.assert_finished()
     with DiscoveryStore().session(scan, http.source.account) as session:

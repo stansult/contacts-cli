@@ -490,9 +490,9 @@ Sources: [contact creation](https://developers.google.com/people/api/rest/v1/peo
 
 ## Collect-contact discovery
 
-`collect-contact` currently **discovers and lists Gmail participants only**. It does not create,
-merge, label, or otherwise change contacts. Candidate identity review, shared company/address
-assignment, and saving are subsequent stages of [issue #12](https://github.com/stansult/contacts-cli/issues/12).
+`collect-contact` discovers Gmail participants, then opens candidate selection, combining, and
+name review. **Contact saving coming soon.** Shared company/address assignment, existing-contact
+reconciliation, and saving are subsequent stages of [issue #12](https://github.com/stansult/contacts-cli/issues/12).
 Use `collect-email` to save From addresses under one existing contact today.
 
 ```sh
@@ -501,11 +501,15 @@ Use `collect-email` to save From addresses under one existing contact today.
 ./contacts-cli collect-contact --list-scans
 ./contacts-cli collect-contact --resume           # Choose a saved scan interactively
 ./contacts-cli collect-contact --resume SCAN_ID
+./contacts-cli collect-contact --search 'from:example.com OR cc:example.com' --email-label work
 ./contacts-cli collect-contact --delete-scan SCAN_ID
 ```
 
 Replace `SCAN_ID` with the full ID printed by discovery or `--list-scans`. Choose exactly one
-source/action. Search and label options start new scans; they do not implicitly resume an old one.
+source/action. With no options, the command shows short search, label, and resume examples
+without opening a picker or connecting. Examples use the runnable checkout or installed command
+path, quoted when necessary. Search and label options start new scans; they do not
+implicitly resume an old one.
 Bare `--resume` opens a local numbered picker before Google access. Incomplete scans appear first,
 then **Completed scans — view saved results**, newest update first within each group. Numbers
 continue across both groups. Choose exactly one displayed number; Enter has no default, including
@@ -540,6 +544,61 @@ messages, not every message in their conversations. Spam and Trash are included 
   Missing messages are reported omissions. Results with omissions are marked incomplete and
   return status 1; they are not reported as clean discovery.
 
+### Select, combine, and name proposed contacts
+
+Review opens automatically after discovery or after choosing **Review incomplete results** at
+an interruption. Opening a completed saved scan goes directly to review. An incomplete saved scan
+offers **Review saved participants**, **Continue scanning**, or **Exit**, defaulting to review.
+Reviewing uses saved participants without listing or reading further messages or updating the
+checkpoint. Continuing retains the normal workload confirmation. Exiting leaves the scan intact.
+Account verification still occurs before opening a saved scan.
+
+In redirected/noninteractive runs, results are listed without review prompts; explicit
+`--resume SCAN_ID` continues discovery with the existing large-scan guard. Interactive review
+can be opened later with `--resume`. Local scan listing/deletion do not enter candidate review.
+
+**Selection:** supported positive `from:`/`to:`/`cc:` address/domain criteria divide candidates into
+**Matching search address/domain criteria** and **Other participants in matching messages**.
+Both groups are selectable with `all` or numbers/ranges. Original discovery numbers are retained,
+so a group can contain gaps. Grouping does not evaluate the whole Gmail query or establish company
+membership. Label-only searches and queries without safely usable criteria show one list.
+Own-address and explicit exclusions apply before this review; `--exclude-other` retains its strict
+validation and filtering behavior. Viewing full lists/pages never selects candidates.
+
+**Editable preview:** after selection, one **Proposed contacts** list shows the current plan.
+Enter a displayed contact number directly to review its name. Changes redraw that same list;
+returning from name review without changes restores only the menu. There is no separate preview
+step. A single candidate group has one heading; multiple-name rows show a count with one shared
+explanation. The review introduction uses one timestamp.
+
+**Review controls:**
+
+| Choice | Effect |
+| --- | --- |
+| `c` | Choose two or more proposed contacts to combine; retain every selected address |
+| Contact number | Review or change that proposed contact's name |
+| `u` | Undo the last combination, restoring the state before it, including names; subsequent name edits are discarded |
+| `r` | Reselect candidates; reset combining and name choices |
+| Enter, `q`, or EOF | Close without saving contacts |
+
+A combined proposal uses its lowest source candidate number and lists all combined source
+numbers. Names alone never combine addresses. One distinct observed name is proposed automatically;
+case and extra whitespace do not create distinct alternatives. An address with no usable name stays
+unnamed. Name review allows choosing an alternative, typing a full name (`t`), or leaving it blank
+(`b`); Enter returns to review without changing it. Full names use the existing name-input rules;
+first/last components are not inferred locally. Unresolved alternatives remain marked **Name needs
+review** until you choose a name or leave it blank. Closing does not force those decisions.
+Combining appears only for two or more proposals; undo appears only after a combination.
+For one proposal, the menu shows its actual retained number rather than a generic placeholder.
+Invalid-input guidance lists only available actions.
+
+New email entries have no label by default. `--email-label LABEL` requires an interactive terminal
+and applies that label only to proposed emails in this preview; header names are not copied into email labels.
+The saved scan's settings/candidates are unchanged. Review decisions and the optional email label
+are session-local and must be supplied again after resume. No existing contacts are read or matched
+in this stage, and no review action saves contacts. Incomplete discovery and omissions remain
+explicitly identified; this preview is not authorization for future writes.
+
 ### Long scans and interruption
 
 Discovery first lists message IDs, without reading headers, until the list ends or reaches
@@ -549,19 +608,18 @@ If ten preliminary listing pages still cannot establish the size, it also asks b
 headers. `--allow-large-scan` supplies this workload consent; noninteractive runs need it for
 large or undetermined scans. It never authorizes contact changes. Listed IDs are saved and reused.
 The same guard applies on resume; viewing an already completed scan does not reread its messages.
+A copyable resume command appears when discovery stops, not when moving directly into review.
 Progress shows messages inspected, unique candidates, and elapsed time, without a speculative ETA.
 When a long progress segment ends or pauses, its measured duration remains visible.
 
 During discovery, Ctrl+C offers Continue / Review incomplete results / Exit and resume later.
 A second Ctrl+C, or Ctrl+C without an interactive terminal, exits with status 130. Partial review
 lists what has been found and leaves remaining work saved. Pausing shows inspected/candidate
-counts and a copyable resume command, including when reviewing incomplete results. End-of-input
-at a pause prompt exits.
-Long result lists support the usual compact/full/page views; full viewing closes this read-only
-result viewer. Multiple observed names are shown as a short preview; `n NUMBER` opens all names
-for that candidate in pages. These are header observations, not inferred separate people. Redirected
-output includes all observed names. There is no candidate-selection or contact-saving step in this
-version, and `--apply` is not accepted.
+counts; exiting also prints a copyable resume command. End-of-input at a pause prompt exits.
+Long lists support the usual compact/full/page views, returning to the selection or editing menu.
+After selection, enter a proposed contact's number to review its observed names, with full/page
+views for long lists. These are header observations, not inferred separate people. Redirected
+output includes all observed names. Contact saving is still pending, and `--apply` is not accepted.
 
 Reads use the existing 15-second production deadline, including bounded SDK retries for transient
 responses. Unrecoverable failures stop with a resume command; failed messages stay pending. Only an

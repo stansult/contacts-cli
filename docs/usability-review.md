@@ -253,21 +253,26 @@ It covers complete scans, pause/exit/review/continue, large-scan acceptance/refu
 and malformed-header omissions. The full entry-point catalog, `collect-contact-review.json`,
 adds query/label execution, workload consent, interruption, and compact/full/paged result views.
 Run `tests/test_collect_contact_transcripts.py` with `CONTACTS_CLI_COLLECT_TRANSCRIPTS` set to an
-absolute fresh export directory. Both catalogs are discovery-only, with no contact-saving flow. Export to a fresh directory with
+absolute fresh export directory. The component catalog covers discovery; full CLI transcripts
+continue into automatic candidate review. Neither has a contact-saving flow. Export to a fresh
+directory with
 `CONTACTS_CLI_DISCOVERY_TRANSCRIPTS` as shown in the
 [foundation guide](participant-discovery.md#verification).
 
 Check that counted IDs are distinguished from inspected messages, incomplete results remain explicit, interruption
 preserves progress, and scanning never implies saved contacts. Multiple observed names remain
-unresolved for later review. Check that name alternatives align under candidates, menu rows have no timestamps, and a full
-read-only view exits instead of offering repetitive full-list output.
+unresolved until name review. Check that menu rows have no timestamps, full/page viewing returns
+to candidate selection, and viewing never selects an entry.
 
-Discovery cleanup review also covers completed-scan redisplay, copyable repository/installed resume
+Discovery cleanup review also covers completed-scan review, copyable repository/installed resume
 commands, shared-account headings, singular counts, and retained duration when progress restarts.
-Observed names use bounded previews even in full candidate lists; `n NUMBER` opens wrapped,
-paginated details without changing candidates. Check that returning restores the result menu and
-that redirected output preserves every name. Large-scan consent must precede header reads, even
-when Gmail reports a misleading small estimate; local tests cover bounded preliminary pagination.
+Candidate rows summarize multiple observed names; selecting a candidate and entering its number
+opens its name choices with full/page viewing when needed. Redirected output preserves every name.
+Large-scan consent must precede header reads, even when Gmail reports a misleading small estimate;
+local tests cover bounded preliminary pagination. Incomplete resume defaults to saved-participant
+review without message reads or checkpoint updates; only **Continue scanning** enters discovery.
+Check that “Contact saving coming soon.” appears once at review entry, with no repeated
+pre-save disclaimers in discovery or the proposed-contact preview.
 
 The resume-picker scenarios in `test_scan_picker.py` export with
 `CONTACTS_CLI_PICKER_TRANSCRIPTS` set to a fresh absolute directory. Review incomplete/completed
@@ -284,3 +289,17 @@ For picker geometry, export the `geometry-*` scenarios from `test_scan_picker.py
 24-, 40-, and 65-line terminals, including narrow terminals with wrapped queries. Both groups
 must remain visible; hidden counts exclude headings. A list fitting a tall terminal should
 remain complete rather than falling back to the shared renderer's fixed compaction threshold.
+
+## Candidate contact review
+
+Set `CONTACTS_CLI_CANDIDATE_TRANSCRIPTS` to a fresh absolute ignored directory and run
+`tests/test_candidate_review_cli.py` to capture review scenarios. Check matching/other groups,
+stable numbers, combining across groups, undo restoring prior names, blank/alternative/typed names,
+reselection resetting the plan, and full/page browsing returning to the right prompt. Include many
+observed names and incomplete discovery. Confirm a single editable proposal preview, with direct
+contact-number name review and Enter/q to close. Combining and undo controls appear only when
+available; errors must not advertise hidden actions. Returning from name review without an edit
+must not repeat the list. Candidate headings and introductory notes use one timestamp; check
+single-group headings, name-count explanations, and no extra blank line after partial-scan choice.
+Resume guidance belongs at scan exits, not transitions into review. Bare-command examples must
+use the runnable launcher, including proper quoting for paths containing spaces.

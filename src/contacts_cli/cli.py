@@ -318,12 +318,13 @@ def parser() -> argparse.ArgumentParser:
     )
     collection = commands.add_parser(
         "collect-contact",
-        help="Discover Gmail participants with resumable scans (no contact writes yet)",
+        help="Discover and review Gmail participants as proposed contacts",
         description="Discover unique From/To/Cc addresses from a Gmail label or search.\n"
-        "Discovery only: lists candidates; does not create or change contacts.\n"
+        "Select participants, then combine addresses or enter contact numbers to review names.\n"
+        "Contact saving coming soon.\n"
         "Ctrl+C offers pause, incomplete review, or exit; saved scans can resume.",
     )
-    collection_source = collection.add_mutually_exclusive_group(required=True)
+    collection_source = collection.add_mutually_exclusive_group()
     collection_source.add_argument(
         "--search", action=SingleValue, help="Gmail query for a new scan"
     )
@@ -336,7 +337,7 @@ def parser() -> argparse.ArgumentParser:
         nargs="?",
         const="",
         metavar="SCAN_ID",
-        help="Resume a saved scan; omit ID to choose interactively",
+        help="Open saved participants or continue scanning; omit ID to choose a scan",
     )
     collection_source.add_argument(
         "--list-scans", action="store_true", help="List local saved scans without Google access"
@@ -371,6 +372,12 @@ def parser() -> argparse.ArgumentParser:
         "--allow-large-scan",
         action="store_true",
         help="Allow large (500+ messages) or undetermined scans without a workload prompt",
+    )
+    collection.add_argument(
+        "--email-label",
+        action=SingleValue,
+        metavar="LABEL",
+        help="Label proposed emails; omitted by default",
     )
     collection.add_argument(
         "--scan-store",
@@ -1181,6 +1188,24 @@ def main(argv=None) -> int:
         argv[index] = aliases.get(argv[index], argv[index])
         break
     args = arguments.parse_args(argv)
+    if args.command == "collect-contact" and not (
+        args.search is not None
+        or args.label is not None
+        or args.resume is not None
+        or args.list_scans
+        or args.delete_scan is not None
+    ):
+        import shlex
+
+        from .collect_contact import command_invocation
+
+        command = shlex.join(command_invocation() + ["collect-contact"])
+        print("Choose a Gmail source or open a saved scan:\n")
+        print(f"  {command} --search 'from:example.com OR to:example.com'")
+        print(f"  {command} --label 'Work/Example'")
+        print(f"  {command} --resume")
+        print(f"\nUse {command} --help for all options.")
+        return 2
     if args.command in {"add-email", "remove-email", "add-phone", "remove-phone"}:
         action = args.command.split("-")[0]
         url = getattr(args, "from_url", None)

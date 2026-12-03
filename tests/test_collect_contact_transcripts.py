@@ -67,13 +67,7 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
         monkeypatch.setattr(sys, key, stream)
     answers = Answers(stream, case["answers"])
 
-    def answer():
-        value = answers()
-        if case.get("observed_names") and value == "n 1":
-            answers.paging = True
-        return value
-
-    monkeypatch.setattr("builtins.input", answer)
+    monkeypatch.setattr("builtins.input", answers)
     monkeypatch.setattr(
         output, "local_now", lambda: datetime.fromisoformat("2000-01-01T12:00:00+00:00")
     )
@@ -106,9 +100,9 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
     assert "Choose an option (Enter = close): Choose an option" not in text
     if case.get("long"):
         assert "person19@example.com" in text
-        assert text.count("Discovered participants:") == 2  # compact then one expanded view
+        assert text.count("Candidates:") == 2  # compact then one expanded view
     if case.get("observed_names"):
-        assert "68 more names" in text and "Observed Person 069" in text
+        assert "70 observed names" in text and "Observed Person 069" in text
         assert "Page 1 of" in text
         assert "multiple names to review" not in text
     if case.get("interrupt"):

@@ -2559,3 +2559,72 @@ Selecting an incomplete scan resumed the intended checkpoint, advanced its inspe
 from 79 to 143, and interruption/exit saved progress. Earlier checks covered invalid answers,
 cancellation, and completed-result redisplay. The final compact/page geometry is verified by
 offline terminal-size regressions; no claim of a final live paginated retest is made.
+
+### Candidate selection, combining, and names
+
+`test_candidate_review.py` covers the pure session-local plan: query criteria versus header origin,
+one-list fallbacks, case/subdomain matching, stable source numbers, explicit cross-address
+combining, name alternatives, blank/typed names, optional email labels, undo, and detached outputs.
+Same names never silently combine candidates, and plans leave source candidates/provenance intact.
+Temporary faults disabling grouping, dropping combined addresses, and bypassing unresolved-name
+checks were each detected by the intended regression, then restored.
+
+`test_candidate_review_cli.py` exercises review transcripts and the real CLI through the existing
+strict Gmail metadata fixture. It covers new discovery, completed resume and bare-picker resume,
+interrupted incomplete review, gaps, own/explicit/exclude-other filtering, option validation before
+authorization, noninteractive email-label rejection, cancellation/EOF/Ctrl+C, reselect/reset,
+and name-list pages.
+Invalid combinations, wrong source numbers, repeated viewing and viewer-letter text input are
+checked without a contact API. Completed resume performs only the sending-identity request, while
+saved discovery candidates remain unchanged and review labels/choices are not carried into reruns.
+The original CLI regression first failed because its review options were absent; the subsequent
+automatic-review simplification removes the temporary `--review` flag.
+
+Synthetic transcripts are reviewed under the ignored local transcript directory; export instructions
+are in [usability review](usability-review.md#candidate-contact-review). This is offline verification,
+not live acceptance of candidate review or evidence that the later save workflow exists.
+
+The review milestone passed 3,595 full-suite tests. Two final name-review regressions then
+covered restoring a single observed name after an override and one timestamp per name-review
+block; both failed before the correction. The final focused rerun passed 333 tests across review,
+discovery, selection/viewers, criteria, checkpoint storage, help, and global options. No new live
+Google access or contact-writing verification was performed for this local review milestone.
+
+### Automatic collect-contact review and partial-scan opening
+
+`test_collect_contact_flow.py` verifies automatic review after query/label discovery, bare-command
+examples without store/account access, removal of `--review`, and the incomplete-scan menu.
+Enter/`r`, `q`, EOF, and Ctrl+C perform only account verification, with snapshots, candidates,
+warnings, and outcomes unchanged. Picker selection reaches the same default review path.
+Explicit continuation reads only pending messages and retains workload consent; invalid menu
+answers reprompt. The strict metadata fixture rejects contact writes and unexpected requests.
+Regressions for saved review, exit without discovery, automatic review, and bare usage failed
+against the previous flow before the fix. The synthetic partial fixture contains one inspected
+and one pending message; assertions verify both the saved state and exact network-call boundary.
+
+Updated full CLI transcripts cover automatic selection after discovery, full/page return,
+name alternatives, and interrupted partial review. Focused verification passed 359 tests across
+candidate review, discovery/coordinator/storage, fixture contracts, picker/viewers, help, criteria,
+and global options. Ruff lint/format and local documentation links passed. This is offline
+verification; no live Gmail/Contacts access, full-suite rerun, commit, or push was performed for
+this simplification.
+
+### Editable candidate preview cleanup
+
+`test_candidate_cleanup.py` covers one editable proposal list, direct retained-number name review,
+Enter-to-close, available-action errors, no redraw after returning without a name edit, single-group
+headings, one shared name-alternative explanation, and quoted runnable usage examples. Narrow,
+normal, and tall terminal cases retain all candidate numbers and name choices through pages.
+The initial five regressions failed against the previous review flow before implementation.
+
+CLI partial-scan tests assert one timestamp for the candidate introduction and no extra blank line
+on entry. Interruption review retains progress/duration but omits the exit-only resume command.
+Temporary faults restoring the extra blank line and the partial-review resume command were each
+detected, restored, and rerun successfully. Existing exit/failure resume guidance remains covered.
+Updated synthetic transcripts exercise combining, undo, name alternatives, typed/blank names,
+reselection, cancellation, pages, and interruption without a separate preview step.
+
+The final focused run passed 368 tests across review, discovery, checkpoint storage, metadata
+fixture contracts, selection/viewers, help, criteria, and global options. Ruff lint/format,
+documentation links, and whitespace checks passed. Transcript inspection confirmed the shorter
+flow. These are offline checks, not a full-suite/package rerun or live account acceptance test.

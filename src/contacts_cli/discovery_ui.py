@@ -19,7 +19,7 @@ from .progress import DURATION_AFTER, StageProgress
 from .timing import read_input
 
 
-def _choice(options, prompt, default):
+def _choice(options, prompt, default, *, trailing_blank=True):
     while True:
         emit("")
         for key, text in options.items():
@@ -29,8 +29,9 @@ def _choice(options, prompt, default):
             answer = read_input().strip().casefold() or default
         except EOFError:
             return "q"
-        emit("")
         if answer in options:
+            if trailing_blank:
+                emit("")
             return answer
         emit("Choose " + ", ".join(options) + ".")
 
@@ -124,7 +125,8 @@ def review_discovery(session, source, *, allow_large=False, interactive=None, in
                     if kind == "partial"
                     else "Discovery stopped; no contacts saved."
                 )
-                emit(f"Resume: {resume_command(session, invocation)}", primary=False)
+                if kind == "paused":
+                    emit(f"Resume: {resume_command(session, invocation)}", primary=False)
 
         def confirm_large(count):
             if not interactive:

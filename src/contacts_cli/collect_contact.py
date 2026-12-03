@@ -1,4 +1,4 @@
-"""Discovery-only collect-contact CLI and private local scan management."""
+"""Participant discovery, automatic candidate review, and local scan management."""
 
 import json
 import re
@@ -7,17 +7,19 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from .candidate_review_ui import review_candidates
+from .contact_inputs import text_value
 from .discovery_store import DiscoveryStore
 from .discovery_ui import (
     _choice,
     review_discovery,
-    review_observed_names,
     show_discovered_candidates,
 )
 from .errors import SyncError
 from .gmail_discovery import GmailParticipantSource
 from .list_view import DetailRow, ListViews, RepeatedNote, list_pages, numbered_lines, wrap_lines
 from .output import emit, emit_list, preview_block
+from .participant_discovery import DiscoveryResult
 from .participants import DiscoverySettings
 from .progress import StageProgress
 from .timing import read_input
@@ -45,6 +47,13 @@ def is_interactive():
 
 def prepare(args, file_exclusions):
     management = args.list_scans or args.delete_scan is not None
+    if args.email_label is not None:
+        if management:
+            raise SyncError("--email-label requires --search, --label, or --resume.")
+        text_value(args.email_label, "--email-label")
+        if not is_interactive():
+            raise SyncError("--email-label requires an interactive terminal for contact review.")
+
     if (management or args.resume is not None) and (
         args.exclude or args.exclude_file or args.exclude_other
     ):
@@ -310,13 +319,34 @@ def run_collect_contact(args, connect_account, file_exclusions):
         with store.session(scan_id, source.account) as session:
             emit(f"Saved scan: {scan_id}")
             describe_settings(session.settings)
-            emit("Discovery only: no contacts will be created or changed.", primary=False)
             invocation = command_invocation()
             if args.token is not None:
                 invocation += ["--token", str(Path(args.token).resolve())]
-            result = review_discovery(
-                session, source, allow_large=args.allow_large_scan, invocation=invocation
-            )
+            result = None
+            if args.resume is not None and not session.snapshot()["complete"] and is_interactive():
+                emit("Saved discovery is incomplete.")
+                choice = _choice(
+                    {"r": "Review saved participants", "c": "Continue scanning", "q": "Exit"},
+                    "Choose an option (Enter = review saved participants): ",
+                    "r",
+                    trailing_blank=False,
+                )
+                if choice == "q":
+                    emit("Closed; discovery remains saved.")
+                    return 0
+                if choice == "r":
+                    result = DiscoveryResult(
+                        session.scan_id,
+                        "partial",
+                        session.snapshot(),
+                        session.candidates(),
+                        session.warnings(),
+                        session.outcomes(),
+                    )
+            if result is None:
+                result = review_discovery(
+                    session, source, allow_large=args.allow_large_scan, invocation=invocation
+                )
             if result.reason != "paused":
                 with preview_block():
                     if result.warnings:
@@ -329,9 +359,12 @@ def run_collect_contact(args, connect_account, file_exclusions):
                             numbered=False,
                             unit=("message", "messages"),
                         )
-                    show_discovered_candidates(result)
-                emit("No contacts created or changed. Discovery is saved for later review.")
-                review_observed_names(result)
+                    if not is_interactive():
+                        show_discovered_candidates(result)
+                if is_interactive():
+                    review_candidates(result, session.settings, email_label=args.email_label)
+                else:
+                    emit("Discovery saved. Use --resume in a terminal to review participants.")
             return result.exit_code or (1 if result.snapshot["gaps"] else 0)
     finally:
         api.close()

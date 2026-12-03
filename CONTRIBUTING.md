@@ -62,10 +62,12 @@ synchronized with the implementation.
   confirmation. Commands supply rows and wording, then map selected numbers to their write plans.
 - The [participant discovery foundation](docs/participant-discovery.md) uses
   `participants.py`, `discovery_store.py`, and `participant_discovery.py` for extraction and
-  resumable scans. `collect_contact.py` owns discovery-only CLI and local management;
+  resumable scans. `collect_contact.py` owns discovery/review CLI and local management;
   `gmail_discovery.py` supplies the independently probed live metadata adapter using existing
   bounded reads. `discovery_ui.py` has component and full CLI transcript coverage. No contact
-  writer is connected to this command.
+  writer is connected to this command. `candidate_review.py` owns session-local proposals and
+  `candidate_review_ui.py` owns automatic selection, combining/undo, names, and preview; neither
+  receives a contact API or writes review choices back to discovery checkpoints.
 - `quota.py` owns People API pacing/countdowns and explicit rate retries. `quota_state.py` supplies
   the persistent SQLite budget for production connections from `auth.connect`; synthetic API
   fixtures keep an injected command-local budget. Reserve before network calls, commit cooldowns
