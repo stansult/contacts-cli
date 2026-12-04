@@ -100,7 +100,9 @@ def test_collect_contact_transcript(case, tmp_path, monkeypatch):
     assert "Choose an option (Enter = close): Choose an option" not in text
     if case.get("long"):
         assert "person19@example.com" in text
-        assert text.count("Candidates:") == 2  # compact then one expanded view
+        assert text.count("Candidates:") == (1 if case["id"] == "long-pages" else 2)
+        if case["id"] == "long-pages":
+            assert "Matching search address/domain criteria" in text.split("Page 2 of", 1)[1]
     if case.get("observed_names"):
         assert "70 observed names" in text and "Observed Person 069" in text
         assert "Page 1 of" in text

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from googleapiclient.discovery_cache import get_static_doc
 
 from .contact_inputs import SINGLETONS, invalid, load_json_file, validate_entry, validate_schema
-from .contact_merge import guard_size
+from .contact_merge import entry_key, guard_size
 from .core import validate_contact
 from .duplicate import copy_body
 
@@ -109,7 +109,22 @@ class SharedAssignments:
         for number, entry in self.entries.items():
             for recipient in self.recipients[number]:
                 people[recipient].setdefault(entry.field, []).append(deepcopy(entry.value))
-        for person in people.values():
+        for number, person in people.items():
+            company = plan.proposals[number].company
+            if company:
+                # The first organization is the bare company chosen in name review.
+                # Replace only that placeholder with selected model/file details for the
+                # same company. Preserve distinct roles and other explicitly selected companies.
+                key = entry_key("organizations", {"name": company})
+                supplied = person["organizations"][1:]
+                if any(entry_key("organizations", entry) == key for entry in supplied):
+                    organizations = []
+                    for entry in supplied:
+                        if entry_key("organizations", entry) == key:
+                            entry = {**entry, "name": company}
+                        if entry not in organizations:
+                            organizations.append(entry)
+                    person["organizations"] = organizations
             guard_size(person)
         return people
 

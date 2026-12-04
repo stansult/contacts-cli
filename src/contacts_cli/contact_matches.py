@@ -264,10 +264,12 @@ def display_matches(number, person, matches, summaries=None):
             )
 
 
-def choose_duplicate(*, allow_merge=False):
+def choose_duplicate(
+    *, allow_merge=False, merge_label="Merge and resolve differences", separate_response=True
+):
     emit("", primary=False)
     if allow_merge:
-        emit("  m   Merge and resolve differences", primary=False, menu=True)
+        emit(f"  m   {merge_label}", primary=False, menu=True)
     emit(
         "  s   Skip this input\n  c   Create separately\n  q   Cancel command",
         primary=False,
@@ -280,7 +282,8 @@ def choose_duplicate(*, allow_merge=False):
         except EOFError:
             return "q"
         finally:
-            emit("", primary=False)
+            if separate_response:
+                emit("", primary=False)
         if answer in ("", "s", "skip"):
             return "s"
         if allow_merge and answer in ("m", "merge"):

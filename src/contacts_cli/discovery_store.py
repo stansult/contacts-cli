@@ -348,7 +348,10 @@ class DiscoverySession:
 
         This journal is evidence, never consent to replay a mutation. No contact data lives here.
         """
-        if status not in {"pending", "verified", "failed", "unverified"} or not operation:
+        if (
+            status not in {"pending", "verified", "failed", "unverified", "reconciled"}
+            or not operation
+        ):
             raise SyncError("Invalid save-outcome record.")
         with self.transaction() as db:
             db.execute(

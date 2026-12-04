@@ -4,7 +4,7 @@ import shutil
 
 from .candidate_review import CandidatePlan, candidate_groups, name_alternatives
 from .errors import SyncError
-from .list_view import DetailRow, ListViews, list_pages, numbered_lines, wrap_lines
+from .list_view import DetailRow, GroupHeading, ListViews, list_pages, numbered_lines, wrap_lines
 from .output import emit, emit_list, preview_block
 from .selection import select_numbers
 from .timing import read_input
@@ -39,7 +39,12 @@ def show_candidates(candidates, settings):
     for heading, items in groups:
         if len(groups) > 1:
             rows.append(
-                ("", f"{heading}: {len(items)} {'candidate' if len(items) == 1 else 'candidates'}")
+                (
+                    "",
+                    GroupHeading(
+                        f"{heading}: {len(items)} {'candidate' if len(items) == 1 else 'candidates'}"
+                    ),
+                )
             )
         rows.extend((item["number"], candidate_row(item)) for item in items)
     list_heading = groups[0][0] if len(groups) == 1 else "Candidates"
@@ -90,7 +95,11 @@ def show_candidates(candidates, settings):
 def proposal_rows(plan):
     rows = []
     for number, proposal in plan.proposals.items():
-        title = proposal.name or ("Name needs review" if not proposal.resolved else "No name")
+        title = (
+            f"Company: {proposal.company}"
+            if proposal.company
+            else proposal.name or ("Name needs review" if not proposal.resolved else "No name")
+        )
         details = [
             f"\t- {plan.candidates[n]['email']}"
             + (f" — {plan.email_label}" if plan.email_label is not None else "")
@@ -120,12 +129,15 @@ def choose_name(plan, number, *, leading_blank=True):
                     list(enumerate(proposal.alternatives, 1)),
                     unit=("name", "names"),
                 )
-            if proposal.resolved:
+            if proposal.company:
+                emit(f"Current company: {proposal.company}; no personal name", primary=False)
+            elif proposal.resolved:
                 emit(f"Current name: {proposal.name or '(no name)'}", primary=False)
         emit("")
         while True:
             emit(
-                "  t   Type another name\n  b   Leave name blank\n  q   Cancel review",
+                "  t   Type another name\n  o   Use a company instead of a contact name\n"
+                "  b   Leave name blank\n  q   Cancel review",
                 primary=False,
                 menu=True,
             )
@@ -139,6 +151,17 @@ def choose_name(plan, number, *, leading_blank=True):
             if value.casefold() == "b":
                 plan.choose_name(number, None)
                 return True
+            if value.casefold() == "o":
+                with ListViews():
+                    emit("Enter the company name; q cancels review.", primary=False)
+                    while True:
+                        company = answer("Company name: ")
+                        try:
+                            plan.choose_company(number, company)
+                        except SyncError as exc:
+                            emit(str(exc))
+                            continue
+                        return True
             if value.casefold() == "t":
                 with ListViews():
                     # Names such as 'v' and 'p' are text, not viewer shortcuts here.
@@ -159,20 +182,73 @@ def choose_name(plan, number, *, leading_blank=True):
             if value in choices:
                 plan.choose_name(number, choices[value])
                 return True
-            emit("Choose a displayed name number, t, b, or q; Enter returns to review.")
+            emit("Choose a displayed name number, t, o, b, or q; Enter returns to review.")
 
 
-def review_menu(plan, *, shared=False):
+def choose_model(loader, *, replacing=False):
+    from .contact_inputs import text_value
+    from .contact_resolution import identifier_kind
+
+    with ListViews():
+        emit("")
+        emit("Choose an existing contact to copy shared information from.")
+        if replacing:
+            emit(
+                "Choosing a model replaces the previous shared source and resets its assignments.",
+                primary=False,
+            )
+        while True:
+            value = answer(
+                "Model contact (name, email, full phone, ID or URL; Enter = return; q = cancel): "
+            )
+            if not value:
+                return None
+            try:
+                text_value(value, "Model contact")
+                identifier_kind(value)
+            except SyncError as exc:
+                emit(str(exc))
+                continue
+            source = loader(value)
+            if source is None:
+                raise CancelReview
+            return source
+
+
+def resolve_pending_names(plan):
+    """Advance through unresolved proposals; Enter returns with earlier decisions retained."""
+    changed = False
+    for number, proposal in plan.proposals.items():
+        if proposal.resolved:
+            continue
+        if not choose_name(plan, number):
+            return False, changed
+        changed = True
+    return True, changed
+
+
+def review_menu(plan, *, shared=False, saving=False, model=False):
     """Return exactly the controls available for the current proposal state."""
     numbers = list(plan.proposals)
     number_hint = str(numbers[0]) if len(numbers) == 1 else "NUMBER"
-    options = [(number_hint, "Review or change a name")]
+    options = [(number_hint, "Review name or company")]
     if len(numbers) > 1:
-        options.append(("c", "Combine proposed contacts"))
+        options.append(("c", "Combine selected proposals into one contact"))
     if plan.history:
-        options.append(("u", "Undo last combination and subsequent name edits"))
+        options.append(("u", "Undo last combination and subsequent name/company edits"))
+    if model:
+        options.append(("m", "Use information from an existing contact"))
     if shared:
         options.append(("s", "Continue to shared information"))
+    elif saving:
+        options.append(
+            (
+                "s",
+                "Continue with this 1 proposed contact"
+                if len(numbers) == 1
+                else f"Continue with these {len(numbers)} proposed contacts",
+            )
+        )
     options.extend(
         [
             ("r", "Reselect candidates (reset review choices)"),
@@ -184,7 +260,9 @@ def review_menu(plan, *, shared=False):
     return [key for key, _ in options[1:]]
 
 
-def review_candidates(result, settings, *, email_label=None, shared_loader=None):
+def review_candidates(
+    result, settings, *, email_label=None, shared_loader=None, save_plan=None, model_loader=None
+):
     if not result.candidates:
         emit("No candidates to review; no contacts saved.")
         return
@@ -197,7 +275,8 @@ def review_candidates(result, settings, *, email_label=None, shared_loader=None)
                 with preview_block():
                     show_candidates(result.candidates, settings)
                     if first_selection:
-                        emit("Contact saving coming soon.", primary=False)
+                        if save_plan is None:
+                            emit("Contact saving coming soon.", primary=False)
                         if not result.snapshot["complete"]:
                             emit(
                                 "Discovery is incomplete; these are saved participants.",
@@ -230,29 +309,65 @@ def review_candidates(result, settings, *, email_label=None, shared_loader=None)
                         unit=("contact", "contacts"),
                     )
                     if first_preview:
+                        if save_plan is not None:
+                            emit(
+                                "Each proposal is a separate contact unless you combine them.",
+                                primary=False,
+                            )
+                            emit("Existing contacts will be checked before saving.", primary=False)
                         emit("Review choices last only for this session.", primary=False)
                         first_preview = False
                     emit("")
                     while True:
-                        options = review_menu(plan, shared=shared_loader is not None)
+                        options = review_menu(
+                            plan,
+                            shared=shared_loader is not None or shared_source is not None,
+                            saving=save_plan is not None,
+                            model=model_loader is not None,
+                        )
                         value = answer(
                             "Choose a contact number or option (Enter = close): "
                         ).casefold()
                         if not value:
                             raise CancelReview
-                        if value == "s" and shared_loader is not None:
-                            if any(not p.resolved for p in plan.proposals.values()):
-                                emit(
-                                    "Resolve names for proposed contacts before choosing shared information."
-                                )
+                        if (
+                            value == "s"
+                            and (
+                                shared_loader is not None
+                                or shared_source is not None
+                                or save_plan is not None
+                            )
+                        ) or (value == "m" and model_loader is not None):
+                            ready, changed = resolve_pending_names(plan)
+                            if not ready:
+                                if changed:
+                                    break  # Refresh edited names once when returning to proposals.
                                 continue
+                            if value == "m":
+                                selected_source = choose_model(
+                                    model_loader,
+                                    replacing=shared_loader is not None
+                                    or shared_source is not None,
+                                )
+                                if selected_source is None:
+                                    if changed:
+                                        break
+                                    continue
+                                shared_source = selected_source
+                            if shared_loader is None and shared_source is None:
+                                code = save_plan(plan, plan.people())
+                                if code is not None:
+                                    return code
+                                break
                             if shared_source is None:
                                 shared_source = shared_loader()
                             if shared_source is None:
                                 raise CancelReview
                             from .shared_information_ui import review_shared
 
-                            review_shared(plan, shared_source)
+                            code = review_shared(plan, shared_source, save_plan=save_plan)
+                            if code is not None:
+                                return code
                             break
                         if value == "r":
                             reselect = True
@@ -287,3 +402,4 @@ def review_candidates(result, settings, *, email_label=None, shared_loader=None)
                         emit(f"Choose {number_hint}, or {', '.join(options)}.")
     except CancelReview:
         emit("Review closed; no contacts saved. Discovery remains available to resume.")
+        return 0

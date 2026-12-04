@@ -264,7 +264,7 @@ def selected_changes(people, bodies, plans, *, choices=None, selected=None):
     return question, action
 
 
-def confirm(question, action, *, can_reselect):
+def confirm(question, action, *, can_reselect, return_to="selection"):
     emit("", primary=False)
     if not can_reselect:
         emit(question + " [y/N] ", end="")
@@ -273,9 +273,9 @@ def confirm(question, action, *, can_reselect):
         except EOFError:
             return "q"
     emit(question)
-    emit(f"  y   {action}\n  n   Return to selection\n  q   Cancel", primary=False, menu=True)
+    emit(f"  y   {action}\n  n   Return to {return_to}\n  q   Cancel", primary=False, menu=True)
     while True:
-        emit("Choose an option (Enter = return to selection): ", end="", primary=False)
+        emit(f"Choose an option (Enter = return to {return_to}): ", end="", primary=False)
         try:
             answer = read_input().strip().casefold()
         except EOFError:

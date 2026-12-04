@@ -62,7 +62,7 @@ def test_open_partial_without_reading_messages(discovery_api, monkeypatch, choic
             maxsplit=1,
         )[0]
         assert len(re.findall(r"\[\d{2}:\d{2}:\d{2}\]", block)) == 1
-        assert block.count("Contact saving coming soon.") == 1
+        assert block.count("Contact saving coming soon.") == 0
 
 
 def test_continue_partial_retains_workload_gate(discovery_api, monkeypatch):
@@ -89,7 +89,7 @@ def test_new_scan_enters_review_automatically(discovery_api, monkeypatch, source
     replies.assert_finished()
     text = screen_text(stream.getvalue())
     assert "Choose candidates:" in text
-    assert text.count("Contact saving coming soon.") == 1
+    assert text.count("Contact saving coming soon.") == 0
     assert "Discovery only:" not in text
     assert "no contacts will be created" not in text
 

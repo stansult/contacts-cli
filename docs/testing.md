@@ -84,8 +84,10 @@ field projection, label caching, metadata omission, and incomplete-read behavior
 | --- | --- | --- |
 | Fixtures and core | `test_fixture_contract.py`, `test_core.py` | Transport semantics, parsing, preservation, limits, and verification |
 | Gmail participant discovery | `test_collect_contact.py`, `test_gmail_discovery.py`, `test_discovery_store.py`, `test_collect_contact_transcripts.py` | Discovery-only CLI, bounded reads, private resume state, local management, and transcript review |
+| Matching saved scans | `test_scan_reuse.py` | Effective-settings identity, fresh/review/continue choices, filtered picker, local-year dates and no accidental scan mutation |
 | Candidate contact review | `test_candidate_review.py`, `test_candidate_review_cli.py`, `test_collect_contact_flow.py` | Provisional selection, combining/undo, names, no checkpoint changes or contact writes, and transcript review |
 | Shared information | `test_shared_information.py`, `test_shared_information_ui.py`, `test_shared_information_cli.py` | Field allowlist, model projection, scoped recipients, backtracking, lazy reads and no writes |
+| Collection matching and saving | `test_collection_reconcile.py`, `test_collection_saving.py` | Identity-only matching, existing merge reviews, explicit consent, verified writes, durable outcomes and safe resume through real CLI/SQLite/fake HTTP |
 | Routing and options | `test_cli.py`, `test_global_options.py` | Command routing, required options, help order, and global flags |
 | Request pacing | `test_people_quota.py`, `test_persistent_quota.py`, `test_quota_countdown.py` | Shared on-disk budget, real process contention, expiration, cooldowns, and interruptible waits |
 | Authorization | `test_auth.py`, `test_reauthorization.py` | OAuth setup, consent, scope upgrades, token storage, and failures |

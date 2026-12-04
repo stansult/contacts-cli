@@ -2652,3 +2652,129 @@ this milestone does not implement contact saving or claim live model-contact acc
 Final local verification passed 3,679 tests, lint/format and documentation checks, plus 30
 installed-package tests and clean archive/install checks. Live acceptance is deferred by the user
 until after the next collect-contact milestone, so assignment and saving can be tested together.
+
+
+## Collection matching and saving
+
+`test_collection_reconcile.py` and `test_collection_saving.py` cover the saving continuation of
+`collect-contact`, using the real CLI and SQLite journal with strict fake Google transports:
+
+- Match by candidate email/full name, excluding shared phone/company identity; handle ambiguous
+  targets, create-separately decisions and multiple proposals consolidated into one saved target.
+- Reuse grouped additions and email-label review; preserve saved names, email spelling/display
+  names, unrelated fields and shared-information recipient scopes.
+- Select a subset, cancel or return before writing, repeat a successful save as a no-op, and
+  require explicit final consent for incomplete discovery or omitted messages even with `--apply`.
+- Allow clean noninteractive new contacts/shared-file defaults and already-complete results;
+  reject unresolved names or changed existing targets requiring review.
+- Preflight size and current target state before label creation; continue after contact-specific
+  rejection or verification mismatch while reporting only verified successes.
+- Record intent before writes and created target IDs before verification. Stop after unknown
+  writes, interrupts or journal failures; reconcile uncertain contact/label results without
+  automatic retry, then rebuild decisions from current saved data.
+- Resume partial success without duplicating created contacts, retain target ownership if its
+  email changed, and refuse to recreate a missing prior target automatically.
+- Exercise compact/full final previews in narrow, normal and tall terminals without saving
+  through viewer actions; scan deletion explains loss of save/recovery evidence and cancellation
+  preserves it.
+
+Fixture checks independently verify candidate extraction/checkpoint completeness and transport
+create/read/update behavior. Controlled faults allowing shared identity into matching, suppressing
+the created-target journal callback, and bypassing incomplete-scan consent each failed the intended
+regression, were restored, and passed afterward. Transcript review is documented in
+[the usability guide](usability-review.md#collection-matching-and-saving).
+
+This milestone reuses established Google request shapes and guarded writers. Local verification
+is not live Google acceptance; shared assignment and saving still need the combined live retest.
+
+Final local verification passed 3,724 tests, lint/format and documentation checks, plus 30
+installed-CLI tests and clean archive/install checks. The 45 new tests include identity isolation,
+end-to-end saving, independent fixture contracts and the scan-deletion evidence wording.
+The singular unchanged-contact summary and scan-deletion wording assertions also failed against
+the previous wording before their corrections, then passed. No live Google writes were performed.
+
+## Matching saved discovery scans
+
+`test_scan_reuse.py` covers the interactive new-search suggestion, using real CLI routing,
+SQLite records and the existing metadata-only fake HTTP transport:
+
+- Account, sending identities, exact query/resolved label ID, normalized exclusion patterns and
+  exclusion mode determine matching. Label renames retain identity; different query spellings
+  do not imply equivalence. Latest update wins regardless of completion state.
+- Review reads saved participants without message reads or checkpoint changes; continue uses
+  the original scan without a second resume-choice prompt; Enter/new starts fresh and preserves
+  the older record. Cancel/EOF, including cancellation from the filtered picker, make no scan.
+- Completed scans cannot continue. Terminal `--apply` still asks; redirected runs start fresh.
+  Older choices expose only matching records with stable numbering and normal viewer controls.
+- Dates use the local year boundary, omit the current year and show other years. Summaries retain
+  singular counts and omission notices, and use one timestamp per block.
+- Narrow, normal and tall terminal captures retain all matching scan IDs through full views.
+  Fixture checks independently establish completed/incomplete records and ordering; populated
+  saved-result review preserves the seven candidates independently produced by discovery.
+
+Initial CLI/date/matching regressions failed before implementation. Controlled faults ignoring
+exclusions, omitting noncurrent years, and changing Enter from fresh to saved review each failed
+the intended tests. All faults were restored and the 26-test file passed. Transcript review checked
+matching-only picker groups, compact counts, menu choices and return behavior. No live account
+access was needed; existing sending-identity and label-resolution request shapes are unchanged.
+
+Verification passed 3,750 full-suite tests, lint/format/documentation checks and 30 installed-CLI
+checks with clean archive/install validation. Final transcript review then removed a duplicate
+cancellation message when leaving the matching-only picker. Its assertion failed before the fix;
+all 49 scan-reuse/picker tests passed afterward, as did lint, formatting and documentation checks.
+That last output-only correction was verified with focused checks, not another complete rebuild.
+
+## Continue through unresolved collection names
+
+`test_candidate_continue.py` exercises the actual name picker from Continue: combined proposals,
+multiple unresolved proposals in displayed order, skipping resolved names, observed/typed/blank
+choices, returning with and without prior edits, retrying only unresolved names, cancellation/EOF,
+and automatic transition to shared information or the save coordinator. Direct-number editing
+keeps its existing return-to-preview behavior. Source discovery observations remain unchanged.
+Seven new interaction regressions failed against the prior warning-loop implementation, then
+passed after the change. Existing shared-model tests now verify entry into name review before
+loading model data, rather than the removed warning. Real CLI tests in `test_collection_saving.py`
+verify that cancellation during names or final consent leaves both Google fixture writes and the
+save-outcome journal empty.
+
+Representative combined/return/shared transcripts were inspected. Final focused verification
+passed 146 tests across candidate review, shared-information and collection saving/flow, plus lint,
+formatting, local documentation links and whitespace checks. This is focused local evidence;
+no full-suite/package rerun or live Google access was performed for this interaction change.
+
+### Company-only collection and interactive model selection
+
+- `test_candidate_company.py` covers organization-only proposals, validation before mutation,
+  company changes/undo, identity isolation, scoped shared data, same-company augmentation, and
+  model/name prompt cancellation. Its initial 11 cases failed before implementation and passed
+  afterward; detached materialization and recipient-scope cases additionally protect shared state.
+- `test_collection_saving.py` exercises company-only creation through CLI, strict fake HTTP and
+  readback: interactive model choice, the existing `--shared-from` shortcut, replacement of a JSON
+  source, phone exclusion by default, unchanged model data, and cancellation without journal/write.
+  Existing fixture-contract tests independently validate the fake service boundary.
+
+Local verification: `make check` passed 3,781 tests plus lint, formatting, and documentation links.
+A final focused run passed 103 tests, including three additional cancellation/scope cases added
+while the full suite ran. `make check-package` passed all 30 installed tests and clean archive/wheel
+checks. No live Google writes were used for this change.
+
+### Collection transcript-review findings
+
+Five strengthened full-CLI assertions failed on the baseline for review-return wording, ambiguous
+merge intent, merge block spacing/timestamps, and uncertain-save descriptions; all passed after the
+fixes. Candidate group pagination failed at narrow and normal terminal sizes before explicit group
+context was added; the tall-terminal case remained complete. Tests preserve every candidate address
+exactly once across pages. `test_collection_review_paths.py` adds three fixture-driven cross-stage
+cancellation/backtracking cases with model, journal, and write assertions. Existing transcript,
+strict HTTP, and saved-scan fixture-contract tests remain the independent supporting checks.
+
+The full local check passed 3,790 tests plus lint, formatting and documentation links.
+A final transcript regeneration passed 143 focused tests. A subsequent save-preview alignment
+check failed at all three terminal sizes before the correction; final focused verification covers
+that correction separately from the full-suite result. All account writes were synthetic.
+
+Before the December 4 sync, `make check` passed all 3,790 tests on the final code, including
+the spacing and alignment corrections, plus lint, formatting and documentation links.
+`make check-package` passed 30 installed CLI tests, archive inspection and clean wheel installation.
+This supersedes the earlier focused-only qualification for those final presentation changes;
+live account acceptance remains separate.

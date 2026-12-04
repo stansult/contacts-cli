@@ -64,14 +64,21 @@ synchronized with the implementation.
   `participants.py`, `discovery_store.py`, and `participant_discovery.py` for extraction and
   resumable scans. `collect_contact.py` owns discovery/review CLI and local management;
   `gmail_discovery.py` supplies the independently probed live metadata adapter using existing
-  bounded reads. `discovery_ui.py` has component and full CLI transcript coverage. No contact
-  writer is connected to this command. `candidate_review.py` owns session-local proposals and
+  bounded reads. `discovery_ui.py` has component and full CLI transcript coverage.
+  `candidate_review.py` owns session-local proposals and
   `candidate_review_ui.py` owns automatic selection, combining/undo, names, and preview; neither
   receives a contact API or writes review choices back to discovery checkpoints.
   `shared_information.py` owns validated shared-field projection and recipient scopes;
   `shared_information_ui.py` owns local model-field selection and assignment review. The orchestrator
   supplies a lazy read-only model loader using the existing resolver and `READ_FIELDS` request.
   Shared data never enters candidate identity or discovery checkpoints.
+  `scan_reuse.py` offers matching discovery records before fresh interactive scans; it never
+  silently resumes or treats saved results as a refreshed mailbox search.
+  `collection_reconcile.py` isolates name/email identity and reuses import grouped/field review;
+  `collection_save.py` owns final consent and invokes the existing create/merge writers.
+  `collection_outcomes.py` records source-number/target evidence and reconciles uncertain writes.
+  Journal intent before requests and known creation IDs before readback; storage failures stop
+  further saves. Reconciliation never means field verification or approval replay.
 - `quota.py` owns People API pacing/countdowns and explicit rate retries. `quota_state.py` supplies
   the persistent SQLite budget for production connections from `auth.connect`; synthetic API
   fixtures keep an injected command-local budget. Reserve before network calls, commit cooldowns

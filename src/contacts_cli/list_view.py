@@ -11,6 +11,10 @@ PREVIEW_ITEMS = 2
 COMPACT_LINES = 20
 
 
+class GroupHeading(str):
+    """A row introducing a candidate group; keep its context on paginated rows."""
+
+
 class RepeatedNote(str):
     """Shared change context that must accompany each page of its entries."""
 
@@ -127,6 +131,21 @@ def list_pages(views, width, height, *, context=None, separate_context=False):
             current = []
 
     for title, rows, note in views:
+        if any(isinstance(text, GroupHeading) for _, text in rows):
+            flush()
+            groups = []
+            group_title, group_rows = title, []
+            for number, text in rows:
+                if isinstance(text, GroupHeading):
+                    if group_rows:
+                        groups.append((group_title, group_rows, RepeatedNote("")))
+                    group_title, group_rows = str(text), []
+                else:
+                    group_rows.append((number, text))
+            if group_rows:
+                groups.append((group_title, group_rows, RepeatedNote("")))
+            pages.extend(list_pages(groups, width, height))
+            continue
         if isinstance(note, RepeatedNote):
             # Render each group independently to preserve its repeated context and entry
             # boundaries, then fit complete group pages beside preceding small groups.

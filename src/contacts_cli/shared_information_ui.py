@@ -1,7 +1,7 @@
 """Local shared-field selection and scoped previews; no account access or writes."""
 
 from .candidate_review_ui import CancelReview, answer, choose_name, proposal_rows
-from .contact_create import FIELD_NAMES, human_key, readable
+from .contact_create import FIELD_NAMES, contact_preview, human_key, readable
 from .contact_inputs import validate_entry
 from .contact_listing import display_address
 from .errors import SyncError
@@ -132,7 +132,10 @@ def recipient_text(numbers, plan):
             if count == 1
             else f"all {count} proposed contacts"
         )
-    return "; ".join(f"#{n} {plan.proposals[n].name or '(no name)'}" for n in numbers)
+    return "; ".join(
+        f"#{n} {plan.proposals[n].company or plan.proposals[n].name or '(no name)'}"
+        for n in numbers
+    )
 
 
 def assignment_rows(assignments, plan):
@@ -158,7 +161,7 @@ def choose_recipients(plan):
         )
 
 
-def review_shared(plan, source):
+def review_shared(plan, source, *, save_plan=None):
     """Return to candidate editing only after discarding assignments; q closes all review."""
     entries = select_model(source) if source.model else shared_entries(source.data)
     assignments = SharedAssignments(entries, plan)
@@ -184,8 +187,9 @@ def review_shared(plan, source):
                         if assignments.entries
                         else ""
                     )
+                    + ("  s          Continue to matching and saving\n" if save_plan else "")
                     + "  c          View proposed contacts\n"
-                    "  n          Review or change a contact name\n"
+                    "  n          Review a contact name or company\n"
                     + (
                         "  f          Reselect shared information (reset recipients)\n"
                         if source.model
@@ -199,8 +203,15 @@ def review_shared(plan, source):
                 value = answer("Choose an option (Enter = close): ").casefold()
                 if not value:
                     raise CancelReview
+                if value == "s" and save_plan is not None:
+                    code = save_plan(plan, assignments.people(plan))
+                    if code is not None:
+                        return code
+                    break
                 if value == "b":
-                    emit("Shared choices reset; candidate names and combinations are retained.")
+                    emit(
+                        "Shared choices reset; candidate names, companies and combinations are retained."
+                    )
                     return
                 if value == "f":
                     entries = select_model(source) if source.model else shared_entries(source.data)
@@ -210,7 +221,9 @@ def review_shared(plan, source):
                     with ListViews() as views:
                         emit("")
                         emit_list(
-                            "Proposed contacts", proposal_rows(plan), unit=("contact", "contacts")
+                            "Proposed contacts",
+                            [(n, contact_preview(p)) for n, p in assignments.people(plan).items()],
+                            unit=("contact", "contacts"),
                         )
                         views.finish(close_after_full=True)
                     emit("", primary=False)
@@ -226,8 +239,11 @@ def review_shared(plan, source):
                             raise CancelReview
                         changed = choose_name(plan, number, leading_blank=False)
                     if changed:
+                        proposal = plan.proposals[number]
                         emit(
-                            f"Name for proposed contact #{number}: {plan.proposals[number].name or '(no name)'}"
+                            f"Company for proposed contact #{number}: {proposal.company}"
+                            if proposal.company
+                            else f"Name for proposed contact #{number}: {proposal.name or '(no name)'}"
                         )
                         break
                     continue

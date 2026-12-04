@@ -48,12 +48,18 @@ def is_interactive():
 def prepare(args, file_exclusions):
     management = args.list_scans or args.delete_scan is not None
     args.shared_data = None
+    if management and (args.apply or args.contact_label):
+        raise SyncError("Saving options require --search, --label, or --resume.")
+    if args.contact_label and not is_interactive() and not args.apply:
+        raise SyncError("--contact-label requires interactive review or --apply.")
+    for label in args.contact_label:
+        text_value(label, "--contact-label")
     if args.shared_file is not None or args.shared_from is not None:
         if management:
             raise SyncError("Shared information requires --search, --label, or --resume.")
-        if not is_interactive():
+        if not is_interactive() and (args.shared_from is not None or not args.apply):
             raise SyncError(
-                "Shared information requires an interactive terminal for contact review."
+                "Shared information requires interactive review, or --shared-file with --apply."
             )
         if args.shared_file is not None:
             from .shared_information import load_shared_file
@@ -68,8 +74,8 @@ def prepare(args, file_exclusions):
         if management:
             raise SyncError("--email-label requires --search, --label, or --resume.")
         text_value(args.email_label, "--email-label")
-        if not is_interactive():
-            raise SyncError("--email-label requires an interactive terminal for contact review.")
+        if not is_interactive() and not args.apply:
+            raise SyncError("--email-label requires interactive review or --apply.")
 
     if (management or args.resume is not None) and (
         args.exclude or args.exclude_file or args.exclude_other
@@ -102,8 +108,8 @@ def scan_complete(row):
     return bool(row["enumerated"] and row["listed"] == row["inspected"] + row["missing"])
 
 
-def scan_rows(store, *, picker=False):
-    rows = store.list_scans()
+def scan_rows(store, *, picker=False, records=None):
+    rows = store.list_scans() if records is None else records
     if picker:
         rows = sorted(rows, key=lambda row: (scan_complete(row), -row["updated"], row["id"]))
     rendered = []
@@ -147,13 +153,13 @@ def scan_rows(store, *, picker=False):
     return rows, rendered
 
 
-def pick_scan(store):
+def pick_scan(store, *, records=None, announce_cancel=True):
     """Select exactly one local record before authorization; never choose a default."""
     if not is_interactive():
         raise SyncError(
             "Use --resume SCAN_ID without an interactive terminal; use --list-scans to find IDs."
         )
-    records, rows = scan_rows(store, picker=True)
+    records, rows = scan_rows(store, picker=True, records=records)
     if not records:
         emit("No saved discovery scans. Start one with --search or --label; no Google access.")
         return None
@@ -220,7 +226,8 @@ def pick_scan(store):
             except EOFError:
                 answer = "q"
             if answer == "q":
-                emit("Cancelled; no scan resumed.")
+                if announce_cancel:
+                    emit("Cancelled; no scan resumed.")
                 return None
             if answer.isascii() and answer.isdigit() and 1 <= int(answer) <= len(records):
                 return records[int(answer) - 1]["id"]
@@ -245,7 +252,7 @@ def local_command(args, store):
         raise SyncError("Scan not found; use --list-scans.")
     emit(f"Delete saved discovery scan {args.delete_scan}?")
     emit(
-        "This deletes local discovery progress and candidates only. Google data is not affected.",
+        "This deletes local discovery progress, candidates, and save/recovery evidence. Google data is not affected.",
         primary=False,
     )
     if (
@@ -314,6 +321,7 @@ def run_collect_contact(args, connect_account, file_exclusions):
     if api is None:
         return 1
     try:
+        reuse_action = None
         with StageProgress() as progress:
             progress.start("Checking Gmail sending identities")
             source = GmailParticipantSource(api)
@@ -332,6 +340,24 @@ def run_collect_contact(args, connect_account, file_exclusions):
                     exclusions=exclusions,
                     exclude_other=args.exclude_other,
                 )
+        if scan_id is None:
+            if is_interactive():
+                from .scan_reuse import matching_scans, offer_scan
+
+                matches = matching_scans(store, settings)
+                if matches:
+                    record, reuse_action = offer_scan(
+                        matches,
+                        lambda records: pick_scan(store, records=records, announce_cancel=False),
+                        scan_complete,
+                    )
+                    if reuse_action == "q":
+                        emit("Cancelled; no scan started or resumed.")
+                        return 0
+                    if reuse_action in {"r", "c"}:
+                        scan_id = record["id"]
+                        args.resume = scan_id
+            if scan_id is None:
                 scan_id = store.create(settings)
         with store.session(scan_id, source.account) as session:
             emit(f"Saved scan: {scan_id}")
@@ -342,7 +368,7 @@ def run_collect_contact(args, connect_account, file_exclusions):
             result = None
             if args.resume is not None and not session.snapshot()["complete"] and is_interactive():
                 emit("Saved discovery is incomplete.")
-                choice = _choice(
+                choice = reuse_action or _choice(
                     {"r": "Review saved participants", "c": "Continue scanning", "q": "Exit"},
                     "Choose an option (Enter = review saved participants): ",
                     "r",
@@ -385,9 +411,49 @@ def run_collect_contact(args, connect_account, file_exclusions):
                         def loader():
                             return load_shared_source(args, api)
 
-                    review_candidates(
-                        result, session.settings, email_label=args.email_label, shared_loader=loader
+                    from .collection_save import collect_save
+
+                    code = review_candidates(
+                        result,
+                        session.settings,
+                        email_label=args.email_label,
+                        shared_loader=loader,
+                        model_loader=lambda identifier: load_shared_source(
+                            args, api, identifier=identifier
+                        ),
+                        save_plan=lambda plan, people: collect_save(
+                            args, api, session, result, plan, people
+                        ),
                     )
+                    if code is not None:
+                        return code or result.exit_code or (1 if result.snapshot["gaps"] else 0)
+                elif args.apply:
+                    from .candidate_review import CandidatePlan
+                    from .collection_save import collect_save
+                    from .shared_information import SharedAssignments, shared_entries
+
+                    if not result.automatic_save_allowed:
+                        raise SyncError(
+                            "Incomplete or uncertain discovery requires interactive review; no contacts saved."
+                        )
+                    if not result.candidates:
+                        emit("No candidates to save.")
+                        return 0
+                    plan = CandidatePlan(
+                        result.candidates,
+                        [c["number"] for c in result.candidates],
+                        email_label=args.email_label,
+                    )
+                    if any(not p.resolved for p in plan.proposals.values()):
+                        raise SyncError(
+                            "Name alternatives require interactive review; no contacts saved."
+                        )
+                    people = plan.people()
+                    if args.shared_data is not None:
+                        people = SharedAssignments(shared_entries(args.shared_data), plan).people(
+                            plan
+                        )
+                    return collect_save(args, api, session, result, plan, people, interactive=False)
                 else:
                     emit("Discovery saved. Use --resume in a terminal to review participants.")
             return result.exit_code or (1 if result.snapshot["gaps"] else 0)
@@ -395,15 +461,17 @@ def run_collect_contact(args, connect_account, file_exclusions):
         api.close()
 
 
-def load_shared_source(args, api):
+def load_shared_source(args, api, *, identifier=None):
     """Lazy model reads reuse the established resolver and full contact read contract."""
     from .contact_resolution import describe_contact, resolve_single_contact
     from .duplicate import READ_FIELDS
     from .shared_information import SharedSource, model_information
 
-    if args.shared_file is not None:
+    if args.shared_file is not None and identifier is None:
         return SharedSource(args.shared_data, f"Shared file: {args.shared_file}", False)
-    resource = resolve_single_contact(api, args.shared_from)
+    resource = resolve_single_contact(
+        api, identifier if identifier is not None else args.shared_from
+    )
     if resource is None:
         return None
     with StageProgress() as progress:

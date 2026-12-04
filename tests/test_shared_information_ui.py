@@ -89,7 +89,7 @@ def test_unresolved_names_block_loading_model(monkeypatch):
         result(), settings(), shared_loader=lambda: pytest.fail("model read before names resolved")
     )
     replies.assert_finished()
-    assert "Resolve names" in screen_text(stream.getvalue())
+    assert "Name for proposed contact #3" in screen_text(stream.getvalue())
 
 
 @pytest.mark.parametrize(

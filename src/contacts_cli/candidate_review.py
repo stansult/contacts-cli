@@ -42,6 +42,7 @@ class Proposal:
     alternatives: tuple[str, ...]
     name: str | None
     resolved: bool
+    company: str | None = None
 
 
 class CandidatePlan:
@@ -85,14 +86,34 @@ class CandidatePlan:
                 names[proposal.name] = None
         same = (
             all(p.resolved for p in chosen)
-            and len({p.name.casefold() if p.name else None for p in chosen}) == 1
+            and len(
+                {
+                    (
+                        p.name.casefold() if p.name else None,
+                        p.company.casefold() if p.company else None,
+                    )
+                    for p in chosen
+                }
+            )
+            == 1
         )
         alternatives = tuple(names)
-        name = chosen[0].name if same else alternatives[0] if len(alternatives) == 1 else None
+        company_review = any(p.company for p in chosen) and not same
+        name = (
+            chosen[0].name
+            if same
+            else alternatives[0]
+            if len(alternatives) == 1 and not company_review
+            else None
+        )
         self.history.append(self.proposals.copy())
         remaining = {n: p for n, p in self.proposals.items() if n not in numbers}
         remaining[sources[0]] = Proposal(
-            sources, alternatives, name, same or len(alternatives) <= 1
+            sources,
+            alternatives,
+            name,
+            same or (len(alternatives) <= 1 and not company_review),
+            chosen[0].company if same else None,
         )
         self.proposals = dict(sorted(remaining.items()))
 
@@ -106,7 +127,15 @@ class CandidatePlan:
         if name is not None:
             inline_name(name=name)
             name = name.strip()
-        self.proposals[number] = replace(self.proposals[number], name=name, resolved=True)
+        self.proposals[number] = replace(
+            self.proposals[number], name=name, resolved=True, company=None
+        )
+
+    def choose_company(self, number, company):
+        text_value(company, "Company name")
+        self.proposals[number] = replace(
+            self.proposals[number], name=None, company=company.strip(), resolved=True
+        )
 
     def people(self):
         """Return editable Person-shaped previews, never saved targets or approved writes."""
@@ -125,5 +154,7 @@ class CandidatePlan:
             }
             if proposal.name is not None:
                 person["names"] = inline_name(name=proposal.name)
+            if proposal.company is not None:
+                person["organizations"] = [{"name": proposal.company}]
             people.append(person)
         return people

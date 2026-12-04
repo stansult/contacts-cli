@@ -174,7 +174,7 @@ class CreationState:
     location: str = ""
 
 
-def create_label(api, name, state=None):
+def create_label(api, name, state=None, *, on_created=None):
     state = state or CreationState()
     state.phase = "writing"
     result = api.write(
@@ -188,6 +188,8 @@ def create_label(api, name, state=None):
     state.phase, state.location = "created", resource
     emit(f"Created label: {name}")
     try:
+        if on_created is not None:
+            on_created(resource)
         saved = execute(api.people.contactGroups().get(resourceName=resource))
         if saved.get("name") != name or saved.get("groupType") != "USER_CONTACT_GROUP":
             raise SyncError("Saved label does not match the requested name and label type.")
@@ -236,7 +238,7 @@ def verify_created(body, saved):
             )
 
 
-def create_contact(api, body, state=None):
+def create_contact(api, body, state=None, *, on_created=None):
     body = deepcopy(body)
     state = state or CreationState()
     state.phase = "writing"
@@ -253,8 +255,10 @@ def create_contact(api, body, state=None):
         resource = result["resourceName"]
         state.location = "https://contacts.google.com/person/" + resource.removeprefix("people/")
         state.phase = "created"
-        emit(f"Created contact: {state.location}")
         reading = True
+        if on_created is not None:
+            on_created(resource)
+        emit(f"Created contact: {state.location}")
         saved = api.get_contact(resource, READ_FIELDS)
         reading = False
         if contact_source(saved)["id"] != contact_source(result)["id"]:

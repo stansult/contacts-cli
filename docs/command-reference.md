@@ -494,9 +494,9 @@ Sources: [contact creation](https://developers.google.com/people/api/rest/v1/peo
 ## Collect-contact discovery
 
 `collect-contact` discovers Gmail participants, then opens candidate selection, combining, and
-name review, with optional shared information from a file or model contact. **Contact saving coming soon.**
-Existing-contact reconciliation and saving are subsequent stages of [issue #12](https://github.com/stansult/contacts-cli/issues/12).
-Use `collect-email` to save From addresses under one existing contact today.
+name review, with optional shared information from a file or model contact. Continue to match
+existing contacts, review differences, and confirm creation or updates. Use `collect-email` when
+you already know the one contact that should receive sender addresses.
 
 ```sh
 ./contacts-cli collect-contact --search 'from:example.com OR to:example.com OR cc:example.com'
@@ -511,8 +511,33 @@ Use `collect-email` to save From addresses under one existing contact today.
 Replace `SCAN_ID` with the full ID printed by discovery or `--list-scans`. Choose exactly one
 source/action. With no options, the command shows short search, label, and resume examples
 without opening a picker or connecting. Examples use the runnable checkout or installed command
-path, quoted when necessary. Search and label options start new scans; they do not
-implicitly resume an old one.
+path, quoted when necessary.
+
+### Matching saved scans
+
+In a terminal, a search or label first offers the most recently updated matching scan, after
+checking the Gmail account and resolving the label. A match requires the same account, exact
+query text or resolved label ID, own sending addresses, normalized exclusions, and `--exclude-other`
+setting. Equivalent query spellings are not inferred; renamed labels can match their unchanged ID.
+Shared information and output contact/email labels are current review inputs, not scan identity.
+
+- `r`: Review saved results without listing or rereading messages.
+- `c`: Continue scanning, offered only for an incomplete scan.
+- `n` or Enter: Start a fresh scan, keeping the older scan intact.
+- `o`: Choose another matching scan, offered when more than one exists. The existing picker shows
+  only matching scans, with incomplete/completed groups and full/page views.
+- `q` or end-of-input: Cancel without starting or resuming a scan.
+
+The summary shows counts, completion state, omissions if present, and the last update date.
+Dates omit the year only when it is the current local year: `December 2` versus `December 2, 2026`.
+The timestamp is the last update, not a separately recorded completion date. Saved results do not
+refresh already-inspected messages; start fresh when new mail or changed relative dates matter.
+Selecting review or continue goes directly to that action without another resume-choice prompt.
+`--apply` does not choose a saved scan for you. Without an interactive terminal, search/label runs
+start fresh without this prompt. Explicit `--resume` behavior is unchanged.
+
+### Open a saved scan
+
 Bare `--resume` opens a local numbered picker before Google access. Incomplete scans appear first,
 then **Completed scans — view saved results**, newest update first within each group. Numbers
 continue across both groups. Choose exactly one displayed number; Enter has no default, including
@@ -574,38 +599,67 @@ returning from name review without changes restores only the menu. There is no s
 step. A single candidate group has one heading; multiple-name rows show a count with one shared
 explanation. The review introduction uses one timestamp.
 
+Each proposal represents a separate contact unless explicitly combined. The preview explains this
+default and that existing contacts will be checked before saving. Without shared information, the
+Continue choice names the current number of proposals, including after combining or undo.
+
 **Review controls:**
 
 | Choice | Effect |
 | --- | --- |
 | `c` | Choose two or more proposed contacts to combine; retain every selected address |
-| Contact number | Review or change that proposed contact's name |
-| `u` | Undo the last combination, restoring the state before it, including names; subsequent name edits are discarded |
-| `r` | Reselect candidates; reset combining and name choices |
+| Contact number | Review that proposed contact's name or use a company instead |
+| `m` | Choose an existing model contact and select shared information to copy |
+| `u` | Undo the last combination, restoring the state before it, including names and companies; subsequent name/company edits are discarded |
+| `r` | Reselect candidates; reset combining and name/company choices |
+| `s` | Resolve any pending names, then continue to shared information or existing-contact matching |
 | Enter, `q`, or EOF | Close without saving contacts |
 
 A combined proposal uses its lowest source candidate number and lists all combined source
 numbers. Names alone never combine addresses. One distinct observed name is proposed automatically;
 case and extra whitespace do not create distinct alternatives. An address with no usable name stays
-unnamed. Name review allows choosing an alternative, typing a full name (`t`), or leaving it blank
-(`b`); Enter returns to review without changing it. Full names use the existing name-input rules;
+unnamed. Name review allows choosing an alternative, typing a full name (`t`), leaving it blank
+(`b`), or using a company instead (`o`). Enter returns without changing it. Full names use the existing name-input rules;
 first/last components are not inferred locally. Unresolved alternatives remain marked **Name needs
-review** until you choose a name or leave it blank. Closing does not force those decisions.
+review** until you choose a name, leave it blank, or use a company. Continue opens those name choices directly,
+in displayed proposal order, skipping names already resolved. After the last decision it advances
+automatically; another `s` is not needed. Enter in a name picker returns to the proposal menu,
+retaining prior decisions; the preview refreshes once only if names changed. A later Continue
+resumes with the still-unresolved names. `q` or EOF closes the whole review without saving.
+Direct contact-number name editing remains optional and returns to the proposal preview after an
+edit. Closing does not force name decisions.
 Combining appears only for two or more proposals; undo appears only after a combination.
 For one proposal, the menu shows its actual retained number rather than a generic placeholder.
 Invalid-input guidance lists only available actions.
 
-New email entries have no label by default. `--email-label LABEL` requires an interactive terminal
-and applies that label only to proposed emails in this preview; header names are not copied into email labels.
-The saved scan's settings/candidates are unchanged. Review decisions and the optional email label
-are session-local and must be supplied again after resume. Existing contacts are read only when
-explicitly chosen as a shared-information model; candidate matching against saved contacts is still
-pending, and no review action saves contacts. Incomplete discovery and omissions remain explicitly
-identified; this preview is not authorization for future writes.
+New email entries have no label by default. `--email-label LABEL` supplies an email-entry label;
+header names are not copied into email labels. Omission preserves existing labels, and differences
+require review. Review choices, shared assignments, and supplied labels are session-local and
+must be supplied again after resume. No review choice writes a contact before final consent,
+unless eligible final confirmation was explicitly bypassed with `--apply`.
+
+Company choice leaves the personal name empty and adds a company entry. For example, combine
+several addresses, choose `o`, and enter `Example Company` to propose one company-only contact.
+Choosing a personal name or blank name later removes that proposal-level company choice; separately
+assigned shared fields remain. Combining proposals with the same company retains it; different
+companies or a mixture of personal names and companies require a fresh choice. Company names
+never establish person identity when matching existing contacts: discovered emails still do.
+
+When several saved contacts match a proposal, **Choose a saved contact to review** selects the
+target first. The following merge review shows its proposed additions and differences before any
+save. Merge preview sections share one timestamp. Final confirmation offers **Return to review**:
+this returns to shared assignments when present, otherwise to the proposals; matching and conflict
+decisions are rebuilt on the next Continue. Cancelling performs no new saves.
+
+Candidate pages keep each matching/other group heading with its candidates and repeat that context
+on continued pages. Informational save-failure rows use bullets and identify the proposal/contact
+or contact label. Completion summaries omit zero counts and distinguish unverified writes from
+confirmed failures; an unverified result does not mean that Google saved nothing.
 
 ### Shared information
 
-Optionally supply **one** source with a new scan or `--resume`:
+Choose `m` in the proposed-contact menu, including after combining, to select a model interactively.
+Alternatively, supply **one** source with a new scan or `--resume`:
 
 ```sh
 ./contacts-cli collect-contact --search 'from:example.com' --shared-file shared.json
@@ -622,10 +676,15 @@ before account access. An empty object or empty field array is not a request to 
 ambiguous matches require a choice. The model is read only when you enter shared-information review,
 then retained as a session snapshot. Reading or selecting model data never modifies that contact.
 Names, emails, dates, nicknames, labels, photos, IDs, and metadata are not shared.
+The interactive `m` choice uses the same resolver and field picker as `--shared-from`. Enter at the
+model prompt returns without changing the source; `q` cancels review. Choosing another model
+replaces the previous model or JSON source and resets shared assignments, with a notice before
+selection. The source snapshot lasts only for the current session.
 
 After selecting/combining candidates and resolving their names, choose **Continue to shared
-information** (`s`). Without a shared source, the existing candidate-review flow is unchanged.
-Shared options require an interactive terminal and cannot be combined with local scan management.
+information** (`s`). Without a shared source, `s` continues directly to matching and saving.
+Model selection requires a terminal. A noninteractive `--shared-file` requires `--apply` and uses
+all-recipient defaults. Shared options cannot be combined with local scan management.
 
 **Model selection:**
 
@@ -633,7 +692,9 @@ Shared options require an interactive terminal and cannot be combined with local
 - For each selected company entry, choose its components. Company name and office location are
   marked defaults; title, department, and other displayed components require explicit selection.
   A company entry must retain a name, title, or department. Entries from different organizations
-  remain separate.
+  remain separate. When a proposal already has a company-only name, selected details for that
+  same company augment its bare company entry instead of adding a duplicate. Distinct selected
+  roles remain separate; the company chosen for the proposal retains its spelling.
 - Choose model phone numbers separately; Enter selects none. `all` in the ordinary list never
   includes unlisted phones.
 - Addresses and notes are whole entries; websites and custom key/value pairs are individual entries.
@@ -647,16 +708,67 @@ it never deletes saved information. Full/page views retain all fields and recipi
 | Choice in shared review | Effect |
 | --- | --- |
 | Shared-entry numbers/ranges | Assign recipients for those entries together |
-| `c` | View proposed contacts and their discovered emails |
-| `n` | Review/change a contact name while retaining assignments |
+| `c` | View proposed contacts with their assigned fields |
+| `s` | Continue to existing-contact matching, conflict review, and final saving |
+| `n` | Review a contact name or company while retaining assignments |
 | `f` | Reselect model fields, or reset file recipients to all; resets recipient choices |
-| `b` | Return to candidate review and reset shared choices; retain names/combinations |
+| `b` | Return to candidate review and reset shared choices; retain names/companies/combinations |
 | Enter, `q`, or EOF | Close review |
 
 Returning to combine, undo, or reselect candidates resets shared choices explicitly, preventing
 assignments from silently expanding to new recipients. Shared choices remain session-local and
-must be repeated after resume. Existing-contact matching, conflict review, final consent, and
-saving are later stages; shared information does not establish contact identity.
+must be repeated after resume. Shared information does not establish contact identity.
+
+### Match existing contacts and save
+
+Matching uses selected emails and reviewed complete names, never assigned shared company, phone,
+or address information. Email matches take precedence over unrelated name-only matches. Addresses
+unambiguously belonging to one saved contact form one proposed update. Ambiguous matches require
+an explicit target choice; complete-name-only matches never merge automatically. Combining
+candidates does not merge two existing saved contacts with one another.
+
+Reuse the import review choices: Skip, Merge, or Create separately; independent label-only,
+email-label, and conflict-free additions may be reviewed in groups. Differences use Keep, Replace,
+or Keep both where supported. Saved names remain unless explicitly replaced. Omitted fields
+preserve saved data. Several proposals aimed at one target resolve their differences against the
+accumulated plan, then produce one update. Already-complete proposals need no write. When every
+proposal is already complete, one summary reports that nothing changed.
+
+Use repeatable `--contact-label LABEL` for labels on resulting Google contacts. Gmail `--label`
+and discovered-entry `--email-label` remain separate. Existing memberships are preserved; missing
+contact labels appear in the final plan and are created only after approval. Labels can be the
+only change to an existing contact. Model contact labels are not inherited.
+
+The final preview shows new contacts, existing-contact changes, and requested labels. Confirm to
+save, return to review to edit the plan, or cancel. Returning rebuilds matching and conflicts;
+returning farther to candidate selection also resets shared assignments. Writes reuse existing
+creation, fresh-contact checks, source-etag protection, and independent readback verification.
+Contact-specific failures allow independent operations to continue; shared-label failures,
+connection/authentication failures, and interruption stop the batch. Completed writes are not
+rolled back. Only verified successes count as saved and verified.
+
+`--apply` skips final confirmation only for clean, completed discovery without unresolved save
+outcomes. Interactive selection and conflict choices still happen. Without a terminal, it accepts
+resolved names, new or already-complete contacts, and explicit shared-file defaults; existing
+matches needing changes or other unresolved choices stop before writes. Without `--apply`, redirected execution remains discovery/listing only.
+Incomplete or omitted discovery always requires interactive review and explicit final approval.
+
+### Resume after saving or interruption
+
+The local scan records each write's intent, source candidate numbers, operation digest, known target,
+and outcome. It stores evidence, not approval or interactive drafts. Resume reads current contacts
+and rebuilds review; verified prior results remain associated with their source candidates even if
+saved names or addresses changed. A missing previously saved target stops review rather than silently
+recreating it. Completing discovery after a partial save reconciles newly found candidates with
+contacts already saved.
+
+Pending or unverified writes require explicit reconciliation before further writes. The CLI shows
+possible existing results and offers to use one for fresh review, or to record that you checked
+Google Contacts and the operation did not save. Enter/q cancels. An unknown create response is
+never automatically retried. Reconciliation identifies the result; it does not claim the earlier
+field values were verified. Uncertain label creation can be matched by its exact requested name.
+Storage failures stop further operations, retaining any committed evidence. Preserve the scan for
+recovery; deleting it also deletes its save evidence.
 
 ### Long scans and interruption
 
@@ -678,7 +790,8 @@ counts; exiting also prints a copyable resume command. End-of-input at a pause p
 Long lists support the usual compact/full/page views, returning to the selection or editing menu.
 After selection, enter a proposed contact's number to review its observed names, with full/page
 views for long lists. These are header observations, not inferred separate people. Redirected
-output includes all observed names. Contact saving is still pending, and `--apply` is not accepted.
+output includes all observed names. Incomplete discovery or omissions always require interactive
+review and final confirmation, including when `--apply` was supplied.
 
 Reads use the existing 15-second production deadline, including bounded SDK retries for transient
 responses. Unrecoverable failures stop with a resume command; failed messages stay pending. Only an

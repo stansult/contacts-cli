@@ -60,7 +60,7 @@ def test_cli_discovery_then_resume_uses_saved_queue_without_contact_access(
         ["--list-scans", "--allow-large-scan"],
         ["--label", "Example", "--exclude-other"],
         ["--search", "cc:Jane", "--exclude-other"],
-        ["--search", "x", "--apply"],
+        ["--list-scans", "--apply"],
         ["--search", "x", "--search", "y"],
     ],
 )

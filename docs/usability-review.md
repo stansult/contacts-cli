@@ -271,8 +271,8 @@ opens its name choices with full/page viewing when needed. Redirected output pre
 Large-scan consent must precede header reads, even when Gmail reports a misleading small estimate;
 local tests cover bounded preliminary pagination. Incomplete resume defaults to saved-participant
 review without message reads or checkpoint updates; only **Continue scanning** enters discovery.
-Check that “Contact saving coming soon.” appears once at review entry, with no repeated
-pre-save disclaimers in discovery or the proposed-contact preview.
+Check that candidate review offers continuing to matching and saving, without obsolete
+coming-soon notices or repeated pre-save disclaimers.
 
 The resume-picker scenarios in `test_scan_picker.py` export with
 `CONTACTS_CLI_PICKER_TRANSCRIPTS` set to a fresh absolute directory. Review incomplete/completed
@@ -312,4 +312,111 @@ name edits, reset/backtracking into combining, and narrow/tall terminal scenario
 appear once with explicit scopes; field numbers and contact-recipient numbers belong to separately
 named prompts. Full/page views must preserve multiline notes, addresses, all entries and recipients.
 Check that ordinary `all` does not silently include phones, component defaults are marked, and
-returning to candidate editing explains the assignment reset. This stage previews only.
+returning to candidate editing explains the assignment reset. Continuing opens existing-contact
+matching and a separate final save decision; viewing shared assignments does not save them.
+
+
+## Collection matching and saving
+
+Set `CONTACTS_CLI_SAVE_TRANSCRIPTS` to a fresh absolute ignored directory and run
+`tests/test_collection_saving.py`. Review creation, existing matches, two proposals aimed at one
+saved contact, shared-field subsets, grouped additions/email-label changes, cancellation and
+return to review. Include partial success, uncertain saves and their resume reconciliation.
+
+Check that matching uses candidate identity rather than shared information; proposals remain
+identifiable after target consolidation. The final preview distinguishes new contacts from updates,
+shows assigned information and requested contact labels, and never treats viewing as consent.
+Interrupted or uncertain writes must identify available evidence and require a fresh decision,
+without promising rollback or silently creating a replacement. Check compact/full views in
+38×12, 90×24 and 140×65 terminals. Raw transcripts remain disposable ignored artifacts.
+
+The initial offline review checked shared subsets, consolidated targets, creation and resume,
+conflict cancellation, grouped choices and uncertain-create reconciliation. It led to shorter
+nonzero completion counts and existing-target update headings instead of a misleading new-contact
+heading. These are synthetic observations; live account acceptance remains separate.
+
+
+## Matching saved scans
+
+Run `tests/test_scan_reuse.py` with `CONTACTS_CLI_SCAN_REUSE_TRANSCRIPTS` pointing to a fresh
+absolute ignored directory to capture the matching-scan picker in narrow, normal and tall terminals.
+Check one summary before scanning, explicit fresh as the Enter default, no continue choice for
+completed scans, older choices restricted to matching settings, accurate hidden counts, and
+full/page return to selection. Saved-result review must not repeat the incomplete-resume choice.
+Check local-year dates, singular counts and omission notices. The last-updated timestamp must not
+be described as completion time. Cancelling either prompt must leave existing scans intact.
+
+
+### Continue through pending names
+
+Set `CONTACTS_CLI_CONTINUE_TRANSCRIPTS` to a fresh ignored directory and run
+`tests/test_candidate_continue.py`. Check a combined proposal and multiple unresolved names:
+Continue opens name review directly, skips resolved names, then advances without a repeated
+proposal list or another Continue. Enter returns once and retains previous decisions; returning
+before any edit restores only the menu. Direct-number editing still refreshes its edited preview.
+Check typed, observed and blank names, EOF/cancellation, and transition into shared information.
+No callback or shared-model read may occur while a name remains unresolved.
+
+### Company-only proposals and interactive model selection
+
+Reviewed synthetic company/model save transcripts exported with
+`CONTACTS_CLI_SAVE_TRANSCRIPTS` from `test_collection_saving.py` (the `company_only` cases).
+The candidate menu exposes model selection after combining; company selection explicitly leaves
+personal names empty. Model component and phone prompts preserve their existing defaults, source
+replacement announces its reset, and final previews show selected company details once. Cancelled
+confirmation performs no writes. Photo/logo copying is deferred in the
+[discovery design](participant-discovery.md#deferred-model-photologo-copying).
+These are offline transcripts; live acceptance remains separate.
+
+## Collection cross-stage review
+
+Use the existing discovery, candidate, shared, continue, scan-reuse and save exporters together.
+For example, choose a fresh absolute directory (never reuse a prior baseline or final collection):
+
+```sh
+review_dir="$PWD/.contacts-cli/transcripts/collect-contact-$(date +%Y%m%d-%H%M%S)"
+CONTACTS_CLI_COLLECT_TRANSCRIPTS="$review_dir/discovery" \
+CONTACTS_CLI_CANDIDATE_TRANSCRIPTS="$review_dir/candidate" \
+CONTACTS_CLI_SHARED_TRANSCRIPTS="$review_dir/shared" \
+CONTACTS_CLI_CONTINUE_TRANSCRIPTS="$review_dir/continue" \
+CONTACTS_CLI_SCAN_REUSE_TRANSCRIPTS="$review_dir/reuse" \
+CONTACTS_CLI_SAVE_TRANSCRIPTS="$review_dir/saving" \
+  .venv/bin/pytest -q tests/test_collect_contact_transcripts.py \
+  tests/test_candidate_review_cli.py tests/test_shared_information_ui.py \
+  tests/test_candidate_continue.py tests/test_scan_reuse.py \
+  tests/test_collection_saving.py tests/test_collection_review_paths.py
+```
+
+These existing exporters have different artifact formats: saving scenarios append successive
+invocations to one readable transcript; component exporters also retain raw text and metadata.
+Record the revision/fingerprint and reviewed subset in the collection's review notes. Component
+scenarios without a saving callback are isolated UI tests, not complete command demonstrations;
+their disabled-saving notice is not shown by the production CLI. Use full CLI saving transcripts
+to assess the actual transition to matching and final confirmation.
+
+`tests/fixtures/collection-review-paths.json` specifies intentional cross-stage combinations:
+company-only combining followed by final-confirmation return and undo; model recipient exclusion
+followed by backtracking and combining; and abandoning model selection while preserving a file
+source and its recipient scope. Outcome assertions verify no writes, preserved model data, empty
+save journals on cancellation, and model reads only when requested. They complement existing
+creation, merge, uncertainty, resume, shared-data and geometry tests instead of generating every
+possible permutation.
+
+### Findings from the expanded offline review
+
+| Finding | Change and regression evidence |
+| --- | --- |
+| Final confirmation offered “Return to selection” but reopened proposal/shared review | Collection-specific return wording; existing field commands retain their selection wording |
+| Blank lines accumulated between duplicate/conflict review and final preview | Collection coordinator owns block separation; creation, merge and label-conflict regressions |
+| One merge preview had several timestamps | One timestamp for the target, selected proposals and available additions |
+| Ambiguous matches offered the same merge action before and after choosing a target | First action explicitly chooses a saved contact to review; the following review still shows its changes |
+| Failure summaries used bare proposal numbers, zero counts and “Import failures” | Proposal number plus name/email (or contact label), nonzero save counts, unnumbered results and accurate uncertainty guidance |
+| Full save-preview details drifted left with two-digit numbering | Creation and update details align with their contact names; three terminal-size regressions fail before the fix |
+| A candidate group heading could be stranded on the preceding page | Explicit group-heading rows reuse repeated page context; 38×12, 90×24 and 140×65 regression cases preserve all addresses |
+
+The review also checked unchanged flows: complete/no-op scans, partial discovery, cancellation,
+separate creation, combined company/model creation, recipient subsets, name alternatives, undo,
+matching-scan selection, and uncertain-save reconciliation. Full edited-field values in the final
+merge preview remain intentional readback context. Tiny terminals may split a large field across
+pages; continued headings and all data remain available. This is a representative interaction
+review, not exhaustive combinatorial coverage or live Google/terminal verification.

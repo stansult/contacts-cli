@@ -244,7 +244,7 @@ def test_review_option_help_is_explicit(capsys):
     assert exc.value.code == 0
     help_text = capsys.readouterr().out
     assert "--review" not in help_text and "--email-label LABEL" in help_text
-    assert "Contact saving coming soon." in help_text
+    assert "confirm before creating or updating contacts" in help_text
 
 
 def test_bare_resume_picker_can_open_review(discovery_api, monkeypatch):
@@ -257,7 +257,7 @@ def test_bare_resume_picker_can_open_review(discovery_api, monkeypatch):
     assert "Proposed contacts: 1 contact" in text
     assert "Observed or previously chosen names: 1 name" not in text
     assert "Current name: Team" in text
-    assert "Combine proposed contacts" not in text
+    assert "Combine selected proposals into one contact" not in text
 
 
 def test_changed_name_can_return_to_single_observed_name(monkeypatch):

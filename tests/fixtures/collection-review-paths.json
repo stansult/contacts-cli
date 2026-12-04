@@ -1,0 +1,23 @@
+[
+  {
+    "id": "combine-company-return-undo",
+    "description": "Combine, choose a company, return from final confirmation, undo, then cancel separate proposals",
+    "answers": ["all", "c", "all", "s", "o", "Example Company", "n", "u", "s", "q"],
+    "expected_text": ["Company: Example Company", "Return to review", "Ready to save: 2 contacts to create."],
+    "shared_file": false
+  },
+  {
+    "id": "model-scope-backtrack-combine",
+    "description": "Select model fields, exclude their recipients, go back and combine, then rebuild shared scopes and cancel",
+    "answers": ["all", "m", "c123", "all", "", "", "1", "none", "b", "c", "all", "s", "b", "all", "", "", "s", "q"],
+    "expected_text": ["Recipients: none", "Shared choices reset", "Recipients: the proposed contact (#1)", "Ready to save: 1 contact to create."],
+    "shared_file": false
+  },
+  {
+    "id": "blank-model-preserves-file-return",
+    "description": "Back out of model selection, scope the original file to one contact, then return from saving to shared review",
+    "answers": ["all", "m", "", "s", "1", "2", "s", "n", "q"],
+    "expected_text": ["Recipients: #2 Bob Example", "Returning to review", "Shared file:"],
+    "shared_file": true
+  }
+]
