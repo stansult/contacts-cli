@@ -2,9 +2,9 @@
 
 This is contributor documentation for [issue #12](https://github.com/stansult/contacts-cli/issues/12).
 The `collect-contact` CLI supports discovery and local scan management. In a terminal, it
-automatically opens session-local selection, combining, name review, shared assignment, and
+automatically opens session-local selection, combining, name/company editing, optional copying, and
 existing-contact reconciliation before guarded creation or updates. See the [command reference](command-reference.md#collect-contact-discovery)
-for usage. End-to-end live acceptance of shared assignment and saving remains separate from offline verification.
+for usage. End-to-end live acceptance of draft editing and saving remains separate from offline verification.
 
 The bounded query-mode probe passed on December 1, 2026; label mode passed on December 2, 2026.
 Each read two result pages and three messages' metadata without omissions. These were bounded
@@ -30,10 +30,8 @@ production transport, with up to three SDK retries inside that budget. It maps o
 message HTTP 404 to an omission and an HTTP 400 explicitly naming an invalid/expired page token
 to a listing restart. Other errors remain failures. Existing collect-email behavior is unchanged.
 
-Candidate combining and name decisions are available in the automatic local review stage.
-Shared-field assignment follows candidate review when a source is supplied or selected interactively.
-Current-contact reconciliation and guarded saving follow shared assignment (or candidate review
-when no shared source is selected). The CLI exposes
+Candidate combining, name/company edits, and optional copying share one local draft review.
+Current-contact reconciliation and guarded saving follow Review save changes. The CLI exposes
 `--list-scans`, `--resume [SCAN_ID]`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
 Management is local; resume verifies the account before message access. Effective search criteria
 are shown before scanning; new inputs are validated before authorization. `--apply` bypasses only eligible final save confirmation; it does not bypass review decisions.
@@ -129,7 +127,7 @@ automatic saving. Later final confirmation remains mandatory for partial or inco
 even with `--apply`.
 
 Resume restores discovery and save-outcome evidence, not interactive review drafts. Combining,
-names, shared assignments, and conflicts are reviewed again against current contacts. The outcome
+names, copied information, and conflicts are reviewed again against current contacts. The outcome
 journal stores operation identity, known target and pending/verified/failed/unverified/reconciled state; it
 stores no approval. The saving coordinator records intent before a mutation and reconciles uncertain
 creation results, never replaying them automatically.
@@ -189,29 +187,22 @@ for review; never export live account data as public fixtures.
 
 ## Session-local candidate review
 
-`candidate_review.py` owns a pure proposal plan; `candidate_review_ui.py` supplies selection,
-combining/undo, and name controls on one editable preview. Neither accepts an API client or a checkpoint writer.
-The command passes a discovery result and its saved settings after account checks and either
-discovery or opening saved participants. Review follows discovery automatically in a terminal;
-`--email-label` supplies discovered-entry labels; noninteractive use requires `--apply`. Reject invalid combinations and
-labels before authorization.
+`collection_flow.py` owns one draft home screen; `collection_editor.py` owns name/company and
+optional-copy dialogs. `CollectionDraft` in `collection_draft.py` extends the pure candidate plan
+with atomic copied-field edits. `candidate_review_ui.py` keeps candidate grouping and the public
+review entry point. Review receives read-only loaders and a saving callback, never a checkpoint
+writer. All selected addresses can be combined, or separated again with explicit edit-reset consent.
+Names do not establish address identity. Reselecting unchanged addresses retains drafts.
 
-Group addresses using the conservative shared query-criteria parser with From/To/Cc support.
-If safe grouping is unavailable, show one list; exclusion mode keeps its stricter preflight.
-Partitioning never filters candidates or changes stable source numbers. A proposal retains all
-source numbers and addresses; name equality is not identity. Undo restores the complete pre-combine
-proposal state. Reselection creates a fresh plan. Direct proposal numbers open name review;
-redraw the preview only after edits, combinations, or undo. Unresolved names remain visible in
-this editable plan and still block the pure plan's Person conversion. Continue uses the existing
-name picker for unresolved proposals in displayed order, then advances automatically. Returning
-without a decision keeps earlier choices and restores the proposal menu; only actual edits require
-a refreshed preview. Cancellation must not invoke shared loaders or saving callbacks. Closing review does not
-convert or save the plan. An explicit Continue passes detached proposals to the save coordinator. Use existing full-name validation without component inference; defaults
-do not invent labels or names. Preserve original discovery candidates and provenance unchanged.
+Company suggestions deduplicate names across exact email matches. Selecting one changes only the
+company name. Interactive saved-contact copying projects company name/location; explicit JSON
+preserves intentional supported role fields. `copy_information` stages all destination changes before
+committing them, so cancellation or Back during conflicts leaves drafts untouched. Draft information
+is excluded from identity matching and never stored in discovery checkpoints. The flat field list
+uses the shared viewer, with explicit phones and custom fields. Back returns to the preceding step.
 
-No new external request shape is introduced by review. Existing-contact consolidation and saved-name
-preservation belong to `collection_reconcile.py`, using the existing import helpers. Current review choices
-are not persisted or treated as write consent, including for incomplete/omitted discovery results.
+The [redesign contract](collect-contact-redesign.md) records navigation and acceptance rules.
+No new request shapes, scopes, or Google write operations are introduced by this UI replacement.
 
 ### Opening saved work
 
@@ -220,7 +211,7 @@ participants (the default), continued scanning, or exit. Saved review does not c
 listing/metadata or change the checkpoint; account validation still runs. Continued scanning
 uses the existing workload guard. Without a terminal, explicit resume retains scan-and-list
 behavior. Bare `collect-contact` shows short source examples, with no store or account access.
-Candidate review exposes Continue to matching/saving, or shared assignment when supplied.
+Draft review exposes optional copying and Review save changes.
 
 `scan_reuse.py` compares effective discovery settings before interactive new-scan creation.
 It excludes the descriptive label name from identity, but includes the resolved ID, exact query,
@@ -241,32 +232,19 @@ Do not repeat an unchanged proposal list after returning from name review, or in
 preview-only confirmation stage. Keep resume instructions at discovery exits and failures;
 transitions into partial review need no resume command.
 
-## Shared-information assignment
+## Shared-information validation
 
-`shared_information.py` validates the allowlisted Person fields, projects editable model data,
-and assigns entries to explicit proposal-number sets. `SharedAssignments.people()` produces detached
-Person-shaped proposals; it rejects changed candidate/source mappings and checks size limits.
-Name edits retain scopes. Leaving shared review resets choices before combining/reselection.
-
-`collect_contact.py` validates files before account access and supplies a lazy model loader to review.
-The loader reuses `resolve_single_contact`, `get_contact(..., READ_FIELDS)`, and the existing source
-validation and schema-based copy projection. It strips all metadata, including source-primary flags.
-No new endpoint, scope, or request shape is introduced. Model snapshots are cached only within the
-review session; no model information or assignments are written to discovery checkpoints.
-
-`shared_information_ui.py` has no API access. It separates ordinary model fields, per-organization
-components, and explicit phone selection, then shows shared entries once with recipient scopes.
-File entries enter this assignment stage directly. Candidate review also exposes an interactive model choice, reusing the same resolver and field
-picker as `--shared-from`. Enter preserves the current source; selecting a replacement model resets
-assignments. Source reads remain lazy and never authorize writes. The saving stage
-reconciles against fresh saved-contact data and obtains write consent independently.
+`shared_information.py` retains the allowlist, schema projection, and noninteractive file assembly.
+`shared_information_ui.py` renders individual copied entries. The previous interactive recipient
+matrix and company-component/phone submenus are retired. Source reads remain lazy and read only.
+Source snapshots last for the session; current saved targets are read again before writing.
 
 ## Matching, saving, and outcome evidence
 
 `collection_reconcile.py` keeps identity (reviewed names and discovered emails) separate from
 assigned shared fields. It reads established matching fields and full possible targets, rechecks
-identity, consolidates unambiguous email ownership, and reuses grouped label/addition reviews,
-duplicate choices, and `merge_values`/`choose_conflict`. Sparse candidate numbers survive every
+identity, consolidates unambiguous email ownership, and reuses `merge_values` while
+`collection_decisions.py` supplies collection-specific target/conflict choices. Sparse candidate numbers survive every
 stage. Saved targets receive one accumulated plan; unrelated saved records are never merged.
 
 `collection_save.py` owns final consent and uses `create_label`, `create_contact`, and `apply_merge`
@@ -280,21 +258,18 @@ an attempt ID, source candidate numbers, operation kind, and a digest, not a cop
 Statuses are pending, verified, failed, unverified, and reconciled. Reconciled means the user
 identified an existing result, not that the prior fields were verified. Never infer absence from
 an uncertain response; only explicit user reconciliation can authorize treating that attempt as
-not saved. Known targets survive changing saved identity fields. Unknown journal formats or missing
+not saved. Known targets survive changing saved identity fields. A confirmed not-found result for a
+verified historical target removes its association only from the current matching plan, including
+any stale list entry; the journal remains unchanged. Current contacts are matched again and normal
+save consent applies. `ContactNotFound` distinguishes explicit absence from all other read failures.
+This exception does not release pending, unverified, or merely reconciled targets automatically.
+Unknown journal formats or missing
 candidate references stop rather than discard evidence. No schema migration or approval replay is
 needed. Previously recorded opaque experimental outcome identities fail with diagnostic guidance.
 
 Existing People request shapes are reused throughout; no new live account probe was run for this
 integration. Offline fake-HTTP and real SQLite tests verify orchestration, while account-specific
 end-to-end acceptance remains user-run.
-
-### Company-only proposals and model reuse
-
-Name review can explicitly choose a company instead of a personal name. This emits an organization
-entry and no `names` field. Company choices are session-local, participate in combine/undo, and
-remain outside person-identity matching. Different companies require a fresh choice when combined.
-Selected model/file organization details with the same normalized company name augment the bare
-proposal company; distinct roles and other companies remain separate. Model data stays unchanged.
 
 ### Deferred: model photo/logo copying
 

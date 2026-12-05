@@ -26,12 +26,12 @@ def result(items=None, *, complete=True, gaps=False):
 @pytest.mark.parametrize(
     "case,answers",
     [
-        ("combine-name-preview", ["all", "c", "1,3", "1", "t", "Company team", "q"]),
-        ("undo-and-blank", ["all", "c", "1,2", "1", "t", "Edited", "u", "3", "b", "q"]),
-        ("reselect", ["1,2", "c", "all", "r", "4", "q"]),
+        ("combine-name-preview", ["all", "c", "e", "t", "Company team", "q"]),
+        ("undo-and-blank", ["all", "c", "e", "t", "Edited", "x", "y", "3", "l", "q"]),
+        ("reselect", ["1,2", "c", "b", "4", "q"]),
         ("cancel-name", ["3", "3", "q"]),
-        ("invalid-combine", ["1,2", "c", "1", "c", "1,2", "q"]),
-        ("return-name", ["3", "3", "", "3", "2", "r", "q"]),
+        ("invalid-combine", ["1,2", "invalid", "c", "c", "q"]),
+        ("return-name", ["3", "3", "", "3", "2", "b", "q"]),
     ],
 )
 def test_review_transcript(case, answers, monkeypatch):
@@ -46,17 +46,17 @@ def test_review_transcript(case, answers, monkeypatch):
     assert "Other participants in matching messages" in text
     assert "no contacts saved" in text
     if case == "combine-name-preview":
-        assert "Company team" in text and "Combined candidates: 1, 3" in text
+        assert "Company team" in text and "shared@company.example — work" in text
         assert "jane@outside.example — work" in text
     if case == "reselect":
-        final = text.rsplit("Proposed contacts:", 1)[1]
+        final = text.rsplit("Contact to save:", 1)[1]
         assert "empty@other.example" in final and "jane@" not in final
     save_capture(os.environ.get("CONTACTS_CLI_CANDIDATE_TRANSCRIPTS"), case, stream.getvalue(), {})
 
 
 def test_cli_review_new_scan_then_resume_has_no_writes_or_saved_review(discovery_api, monkeypatch):
     api, http, _ = discovery_api
-    stream, replies = terminal(monkeypatch, ["1,6", "c", "all", "1", "1", "q"])
+    stream, replies = terminal(monkeypatch, ["1,6", "c", "1", "1", "q"])
     assert (
         cli.main(
             [
@@ -111,9 +111,9 @@ def test_partial_and_gap_review_stays_explicit(partial, gaps, monkeypatch):
     replies.assert_finished()
     text = screen_text(stream.getvalue())
     if partial:
-        assert "Proposed contacts from incomplete discovery" in text
+        assert "Discovery is incomplete" in text
     if gaps:
-        assert "Discovery has omissions" in text
+        assert "Discovery is incomplete" in text
     assert "no contacts saved" in text
 
 
@@ -146,8 +146,8 @@ def test_long_groups_and_names_keep_all_numbers(monkeypatch):
     replies.assert_finished()
     text = screen_text(stream.getvalue())
     assert "  14." in text and "25. Observed Person 24" in text
-    assert "Proposed contacts: 1 contact" in text
-    assert "Observed Person 24" in text.rsplit("Proposed contacts:", 1)[1]
+    assert "Contact to save: 1 contact" in text
+    assert "Observed Person 24" in text.rsplit("Contact to save:", 1)[1]
     save_capture(
         os.environ.get("CONTACTS_CLI_CANDIDATE_TRANSCRIPTS"),
         "pages-and-names",
@@ -157,11 +157,11 @@ def test_long_groups_and_names_keep_all_numbers(monkeypatch):
 
 
 def test_typed_name_can_be_viewer_letter(monkeypatch):
-    stream, replies = terminal(monkeypatch, ["1", "1", "t", "", "bad\x00name", "v", "q"])
+    stream, replies = terminal(monkeypatch, ["1", "1", "t", "", "t", "bad\x00name", "v", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "expected nonblank text" in text
+    assert "Enter = back; q = cancel" in text
     assert "unsupported control character" in text
     assert "  1. v\n" in text
 
@@ -182,7 +182,7 @@ def test_cli_partial_review_keeps_checkpoint(discovery_api, monkeypatch):
     assert cli.main(["collect-contact", "--search", http.source.data["query"]]) == 0
     replies.assert_finished()
     assert interrupted
-    assert "Proposed contacts from incomplete discovery" in screen_text(stream.getvalue())
+    assert "Discovery is incomplete" in screen_text(stream.getvalue())
     scan = DiscoveryStore().list_scans()[0]["id"]
     with DiscoveryStore().session(scan, http.source.account) as session:
         assert session.snapshot()["inspected"] == 1
@@ -219,7 +219,7 @@ def test_empty_review_does_not_prompt(monkeypatch):
         SimpleNamespace(candidates=[], snapshot={"complete": True, "gaps": False}), settings()
     )
     replies.assert_finished()
-    assert "No candidates to review" in screen_text(stream.getvalue())
+    assert "No email addresses to review" in screen_text(stream.getvalue())
 
 
 def test_ctrl_c_during_cli_review_retains_discovery(discovery_api, monkeypatch):
@@ -254,9 +254,9 @@ def test_bare_resume_picker_can_open_review(discovery_api, monkeypatch):
     assert cli.main(["collect-contact", "--resume"]) == 0
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "Proposed contacts: 1 contact" in text
-    assert "Observed or previously chosen names: 1 name" not in text
-    assert "Current name: Team" in text
+    assert "Contact to save: 1 contact" in text
+    assert "Observed names: 1 name" not in text
+    assert "Team" in text
     assert "Combine selected proposals into one contact" not in text
 
 
@@ -264,7 +264,7 @@ def test_changed_name_can_return_to_single_observed_name(monkeypatch):
     stream, replies = terminal(monkeypatch, ["1", "1", "t", "Replacement", "1", "1", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
-    final = screen_text(stream.getvalue()).rsplit("Proposed contacts:", 1)[1]
+    final = screen_text(stream.getvalue()).rsplit("Contact to save:", 1)[1]
     assert "Jane Doe" in final and "Replacement" not in final
 
 
@@ -276,7 +276,5 @@ def test_cli_name_review_is_one_timestamped_block(discovery_api, monkeypatch):
     assert cli.main(["collect-contact", "--search", http.source.data["query"]]) == 0
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    name_block = text.split("Name for proposed contact #1", 1)[1].split("Choose a name number", 1)[
-        0
-    ]
+    name_block = text.split("Edit contact: 1 contact", 1)[1].split("Choose an option", 1)[0]
     assert not re.search(r"\[\d{2}:\d{2}:\d{2}\]", name_block)

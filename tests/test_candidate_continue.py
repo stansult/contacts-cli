@@ -52,54 +52,57 @@ def review(monkeypatch, replies, *, shared=False):
 
 
 def test_combined_proposal_resolves_then_advances_without_second_continue(monkeypatch):
-    text, saved, _ = review(monkeypatch, ["all", "c", "all", "s", "t", "Example Team"])
+    text, saved, _ = review(monkeypatch, ["all", "c", "s", "t", "Example Team"])
     assert len(saved) == 1
     plan, people = saved[0]
     assert len(plan.proposals) == 1 and plan.proposals[1].name == "Example Team"
     assert len(people[0]["emailAddresses"]) == 3
-    assert text.count("Proposed contacts:") == 2  # Initial and combined, no redraw after name.
-    assert text.count("Name for proposed contact #1") == 1
+    assert (
+        text.count("contacts to save:") + text.count("Contact to save:") == 2
+    )  # Initial and combined, no redraw after name.
+    assert text.count("Edit contact: 1 contact") == 1
 
 
 def test_only_unresolved_names_are_reviewed_in_display_order(monkeypatch):
-    text, saved, _ = review(monkeypatch, ["all", "s", "1", "b"])
+    text, saved, _ = review(monkeypatch, ["all", "s", "1", "l"])
     assert len(saved) == 1
     plan, _ = saved[0]
     assert plan.proposals[1].name == "Known Name"
     assert plan.proposals[7].resolved and plan.proposals[7].name is None
-    assert "Name for proposed contact #1" not in text
-    assert text.index("Name for proposed contact #3") < text.index("Name for proposed contact #7")
-    assert text.count("Proposed contacts:") == 1
+    assert text.count("Edit contact:") == 2
+    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
 
 
 def test_return_without_choice_restores_only_menu(monkeypatch):
     text, saved, _ = review(monkeypatch, ["all", "s", "", "q"])
     assert not saved
-    assert text.count("Proposed contacts:") == 1
-    assert text.count("Continue with these 3 proposed contacts") == 2
-    assert "Name for proposed contact #7" not in text
+    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
+    assert text.count("Review save changes") == 2
+    assert text.count("Edit contact:") == 1
 
 
 def test_return_retains_prior_decisions_and_retry_skips_resolved_names(monkeypatch):
-    text, saved, _ = review(monkeypatch, ["all", "s", "t", "Chosen Name", "", "s", "b"])
+    text, saved, _ = review(monkeypatch, ["all", "s", "t", "Chosen Name", "", "s", "l"])
     assert len(saved) == 1 and saved[0][0].proposals[3].name == "Chosen Name"
-    assert text.count("Name for proposed contact #3") == 1
-    assert text.count("Name for proposed contact #7") == 2
-    assert text.count("Proposed contacts:") == 2  # One refreshed preview on return after edits.
+    assert text.count("Edit contact:") == 3
+    assert saved[0][0].proposals[7].resolved
+    assert (
+        text.count("contacts to save:") + text.count("Contact to save:") == 2
+    )  # One refreshed preview on return after edits.
 
 
 @pytest.mark.parametrize("cancel", ["q", {"eof": True}])
 def test_cancel_name_review_never_advances(monkeypatch, cancel):
     text, saved, loaded = review(monkeypatch, ["all", "s", cancel], shared=True)
     assert not saved and not loaded
-    assert "Review closed" in text
+    assert "Cancelled" in text
 
 
 def test_shared_information_opens_after_last_name_choice(monkeypatch):
-    text, saved, loaded = review(monkeypatch, ["all", "s", "b", "b", "q"], shared=True)
+    text, saved, loaded = review(monkeypatch, ["all", "s", "l", "l", "a", "all", "q"], shared=True)
     assert loaded == [True] and not saved
-    assert text.index("Name for proposed contact #7") < text.index("Shared information for")
-    assert text.count("Proposed contacts:") == 1
+    assert text.index("Edit contact:") < text.index("Information to copy")
+    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
 
 
 def test_resolved_proposal_advances_without_name_prompt(monkeypatch):
@@ -108,7 +111,7 @@ def test_resolved_proposal_advances_without_name_prompt(monkeypatch):
 
 
 def test_direct_name_edit_still_returns_to_proposal_preview(monkeypatch):
-    text, saved, _ = review(monkeypatch, ["3", "3", "b", "q"])
+    text, saved, _ = review(monkeypatch, ["3", "3", "l", "q"])
     assert not saved
-    assert text.count("Proposed contacts:") == 2
-    assert "No name" in text
+    assert text.count("contacts to save:") + text.count("Contact to save:") == 2
+    assert "No personal name" in text

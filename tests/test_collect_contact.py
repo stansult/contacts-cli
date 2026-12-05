@@ -277,3 +277,47 @@ def test_second_interrupt_exits_and_releases_scan_lock(discovery_api, monkeypatc
     with DiscoveryStore().session(scan, http.source.account) as session:
         assert session.pending() == "m1"
     assert closed == [True]
+
+
+@pytest.mark.parametrize(
+    "mode,expected", [("success", 0), ("failure", 1), ("interrupt", 130), ("storage", 0)]
+)
+def test_collection_diagnostic_lifecycle(discovery_api, monkeypatch, tmp_path, mode, expected):
+    import json
+
+    from contacts_cli import error_logs
+    from contacts_cli.metrics import ACTIVE, default_path
+
+    _, http, closed = discovery_api
+    original = http.request
+    attempts = []
+
+    def request(*args, **kwargs):
+        attempts.append(True)
+        if mode != "storage":
+            paths = list(error_logs.log_directory().glob("run-*.jsonl"))
+            rows = [json.loads(line) for line in paths[0].read_text().splitlines()]
+            assert rows[-1]["event"] == "attempt_start"
+        if mode == "failure":
+            raise ValueError("Synthetic transport failure")
+        if mode == "interrupt":
+            raise KeyboardInterrupt
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(http, "request", request)
+    if mode == "storage":
+        blocked = tmp_path / "blocked"
+        blocked.write_text("file")
+        monkeypatch.setenv("CONTACTS_CLI_ERROR_LOG_DIR", str(blocked))
+    assert (
+        cli.main(["collect-contact", "--search", http.source.data["query"], "--diagnostics"])
+        == expected
+    )
+    assert attempts
+    if mode != "storage":
+        path = next(error_logs.log_directory().glob("run-*.jsonl"))
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        assert rows[-1]["event"] == "command_exit"
+        assert rows[-1]["exit_code"] == expected
+    assert error_logs.TRACE.get() is None and ACTIVE.get() is None
+    assert not default_path().exists()

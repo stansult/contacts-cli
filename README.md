@@ -12,7 +12,7 @@ is useful when the work starts from a file, a Gmail search, or the same change a
 | Task | What contacts-cli provides |
 | --- | --- |
 | Collect an organization's sending addresses | Search a Gmail label or query, exclude unwanted senders, and add selected addresses to one contact |
-| Discover people mentioned in Gmail | Discover unique From/To/Cc addresses with pause/resume; select, combine, name, assign shared information, then create or merge contacts after review |
+| Discover people mentioned in Gmail | Discover unique From/To/Cc addresses with pause/resume; keep separate or combine, edit names/companies, optionally copy fields, then review and save |
 | Import information from another tool | Validate Person JSON, compare possible matches, and review additions or conflicts before creating or merging |
 | Update a set of contacts | Find them by name, email, phone, company, or label; select changes and confirm once |
 | Clean up email and phone entries | Remove extra occurrences within each contact, retain primary entries, or standardize phone formatting |
@@ -109,7 +109,8 @@ See the [JSON format](docs/contact-input.md) and [import guide](docs/importing-c
 Reads From, To, and Cc, excludes your sending addresses, and saves discovery progress locally.
 Select participants to create separate contacts, or combine selected addresses into one contact.
 Review personal names or choose a company-only contact; optionally copy selected company,
-address, and other shared information from an existing model contact or JSON file. Existing
+address, and other information from a saved contact or JSON file. Company-name selection
+does not copy unrelated fields. All edits return to one preview. Existing
 contacts are checked before creating or merging; review the changes and confirm before saving.
 
 Ctrl+C offers pause/resume or incomplete results. Scans with 500+ listed messages or an

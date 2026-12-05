@@ -55,7 +55,7 @@ def test_file_partial_review_does_not_read_messages_or_change_checkpoint(
     store, scan, before = partial_scan(http)
     path = tmp_path / "shared.json"
     path.write_text(json.dumps(source()))
-    stream, replies = terminal(monkeypatch, ["r", "2", "s", "3", "none", "q"])
+    stream, replies = terminal(monkeypatch, ["r", "2", "a", "", "q"])
     assert cli.main(["collect-contact", "--resume", scan, "--shared-file", str(path)]) == 0
     replies.assert_finished()
     assert len(http.calls) == 1 and not api.write_started
@@ -66,7 +66,7 @@ def test_file_partial_review_does_not_read_messages_or_change_checkpoint(
             session.warnings(),
             session.outcomes(),
         ) == before
-    assert "Recipients: none" in screen_text(stream.getvalue())
+    assert "Information to copy" in screen_text(stream.getvalue())
 
 
 @pytest.mark.parametrize("cancel_early", [True, False])
@@ -76,7 +76,7 @@ def test_model_is_read_only_and_lazy(discovery_api, api, server, monkeypatch, ca
     server.person.update(source())
     original = deepcopy(server.person)
     monkeypatch.setattr(cli, "connect", lambda _: api)
-    replies_list = ["q"] if cancel_early else ["2", "s", "all", "", "all", "q"]
+    replies_list = ["q"] if cancel_early else ["2", "a", "all", "q"]
     stream, replies = terminal(monkeypatch, replies_list)
     assert (
         cli.main(
@@ -92,9 +92,7 @@ def test_model_is_read_only_and_lazy(discovery_api, api, server, monkeypatch, ca
         assert reads[0][2]["sources"] == ["READ_SOURCE_TYPE_CONTACT"]
     assert server.writes == 0 and server.person == original
     if not cancel_early:
-        final = screen_text(stream.getvalue()).split("Shared information for 1 proposed contact:")[
-            1
-        ]
+        final = screen_text(stream.getvalue()).rsplit("Contact to save:", 1)[1]
         assert "+1 202-555-0142 ext. 42" in final
         assert "Manager" not in final
 
@@ -116,7 +114,7 @@ def test_model_ambiguity_uses_explicit_choice(discovery_api, api, server, monkey
     server.created["people/c456"] = other
     monkeypatch.setattr(cli, "connect", lambda _: api)
     # Sort places the first contact before the second by the shared identity formatter.
-    stream, replies = terminal(monkeypatch, ["2", "s", "2", "all", "", "q"])
+    stream, replies = terminal(monkeypatch, ["2", "a", "2", "all", "q"])
     code = cli.main(
         ["collect-contact", "--search", http.source.data["query"], "--shared-from", "Model Example"]
     )
@@ -137,7 +135,7 @@ def test_cancel_model_ambiguity_does_not_read_details(discovery_api, api, server
     second["resourceName"] = "people/c456"
     server.connections = [first, second]
     monkeypatch.setattr(cli, "connect", lambda _: api)
-    stream, replies = terminal(monkeypatch, ["2", "s", "q"])
+    stream, replies = terminal(monkeypatch, ["2", "a", "q"])
     assert (
         cli.main(
             [
@@ -171,7 +169,7 @@ def test_missing_model_reports_failure_without_writes(discovery_api, api, server
     original_close = api.close
     monkeypatch.setattr(api, "close", lambda: (closed.append(True), original_close()))
     monkeypatch.setattr(cli, "connect", lambda _: api)
-    stream, replies = terminal(monkeypatch, ["2", "s"])
+    stream, replies = terminal(monkeypatch, ["2", "a"])
     assert (
         cli.main(
             ["collect-contact", "--search", http.source.data["query"], "--shared-from", "c999"]

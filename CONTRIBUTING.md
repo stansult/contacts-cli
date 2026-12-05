@@ -65,16 +65,15 @@ synchronized with the implementation.
   resumable scans. `collect_contact.py` owns discovery/review CLI and local management;
   `gmail_discovery.py` supplies the independently probed live metadata adapter using existing
   bounded reads. `discovery_ui.py` has component and full CLI transcript coverage.
-  `candidate_review.py` owns session-local proposals and
-  `candidate_review_ui.py` owns automatic selection, combining/undo, names, and preview; neither
-  receives a contact API or writes review choices back to discovery checkpoints.
-  `shared_information.py` owns validated shared-field projection and recipient scopes;
-  `shared_information_ui.py` owns local model-field selection and assignment review. The orchestrator
-  supplies a lazy read-only model loader using the existing resolver and `READ_FIELDS` request.
-  Shared data never enters candidate identity or discovery checkpoints.
+  `candidate_review.py` owns pure candidate identity; `collection_draft.py` owns editable fields.
+  `collection_flow.py` supplies the draft home screen, `collection_editor.py` its local editors,
+  and `candidate_review_ui.py` candidate grouping. `shared_information.py` validates copyable data
+  and noninteractive file assembly; copied fields never establish identity or enter checkpoints.
+  Source loaders are lazy, read only, and reuse the existing resolver and field masks.
   `scan_reuse.py` offers matching discovery records before fresh interactive scans; it never
   silently resumes or treats saved results as a refreshed mailbox search.
-  `collection_reconcile.py` isolates name/email identity and reuses import grouped/field review;
+  `collection_reconcile.py` isolates name/email identity and reuses merge computation;
+  `collection_decisions.py` owns target and conflict choices;
   `collection_save.py` owns final consent and invokes the existing create/merge writers.
   `collection_outcomes.py` records source-number/target evidence and reconciles uncertain writes.
   Journal intent before requests and known creation IDs before readback; storage failures stop

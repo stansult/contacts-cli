@@ -1,150 +1,160 @@
-"""Company-only proposals remain separate from person identity and model data."""
+"""Company identity and copied fields share one draft, without implicit cross-effects."""
 
 from copy import deepcopy
 
 import pytest
 
-from contacts_cli.candidate_review import CandidatePlan
-from contacts_cli.candidate_review_ui import review_candidates
+from contacts_cli.candidate_review_ui import CancelReview, review_candidates
+from contacts_cli.collection_draft import CollectionDraft
+from contacts_cli.collection_editor import company_name, edit_contact
 from contacts_cli.collection_reconcile import find_matches
 from contacts_cli.errors import SyncError
-from contacts_cli.shared_information import SharedAssignments, SharedSource, shared_entries
+from contacts_cli.shared_information import SharedSource
 from tests.test_candidate_review import candidates, settings
 from tests.test_candidate_review_cli import result
 from tests.test_scan_picker import terminal
 from tests.transcript_capture import screen_text
 
 
-def test_company_choice_emits_no_person_name_and_preserves_emails():
-    plan = CandidatePlan(candidates(), [1, 2])
+def test_company_choice_is_not_person_identity():
+    plan = CollectionDraft(candidates(), [1, 2])
     plan.combine([1, 2])
-    plan.choose_company(1, " Example Company ")
+    plan.set_company(1, "Example", company_only=True)
     person = plan.people()[0]
-    assert "names" not in person
-    assert person["organizations"] == [{"name": "Example Company"}]
-    assert len(person["emailAddresses"]) == 2 and plan.proposals[1].resolved
+    assert "names" not in person and len(person["emailAddresses"]) == 2
+    assert person["organizations"] == [{"name": "Example"}]
     assert (
         find_matches(
-            person, [{"resourceName": "people/c1", "organizations": [{"name": "Example Company"}]}]
+            person, [{"resourceName": "people/c1", "organizations": [{"name": "Example"}]}]
         )
         == []
     )
 
 
 @pytest.mark.parametrize("invalid", ["", "   ", "bad\ncompany"])
-def test_company_choice_validates_before_changing_plan(invalid):
-    plan = CandidatePlan(candidates(), [1])
+def test_invalid_company_cannot_mutate_draft(invalid):
+    plan = CollectionDraft(candidates(), [1])
     before = deepcopy(plan.proposals)
     with pytest.raises(SyncError):
-        plan.choose_company(1, invalid)
+        plan.set_company(1, invalid)
     assert plan.proposals == before
 
 
-def test_person_or_blank_choice_replaces_proposal_company():
-    plan = CandidatePlan(candidates(), [1])
-    for name in ["Person Name", None]:
-        plan.choose_company(1, "Company")
-        plan.choose_name(1, name)
-        assert "organizations" not in plan.people()[0]
+@pytest.mark.parametrize("name", ["Person Name", None])
+def test_name_edits_preserve_company_and_copied_fields(name):
+    plan = CollectionDraft(candidates(), [1])
+    plan.set_company(1, "Company", company_only=True)
+    plan.copy_information([1], {"urls": [{"value": "https://example.com"}]})
+    plan.choose_name(1, name)
+    person = plan.people()[0]
+    assert person["organizations"] == [{"name": "Company"}]
+    assert person["urls"] == [{"value": "https://example.com"}]
+    assert ("names" in person) == (name is not None)
 
 
-def test_combine_same_company_and_undo_preserve_choice():
-    plan = CandidatePlan(candidates(), [1, 2])
-    plan.choose_company(1, "Company")
-    plan.choose_company(2, "company")
-    plan.combine([1, 2])
-    assert plan.people()[0]["organizations"] == [{"name": "Company"}]
-    plan.choose_name(1, "Other Name")
-    plan.undo()
-    assert all(
-        p.company.casefold() == "company" and p.name is None for p in plan.proposals.values()
+def test_person_company_does_not_clear_name():
+    plan = CollectionDraft(candidates(), [1])
+    before = plan.proposals[1].name
+    plan.set_company(1, "Company")
+    assert plan.proposals[1].name == before
+
+
+def test_company_menu_back_invalid_text_and_preview(monkeypatch):
+    stream, replies = terminal(
+        monkeypatch,
+        ["1", "e", "o", "t", "", "b", "o", "t", "bad\x00company", "Example Company", "q"],
     )
-
-
-def test_combine_different_companies_requires_fresh_choice():
-    plan = CandidatePlan(candidates(), [1, 2])
-    plan.choose_company(1, "One")
-    plan.choose_company(2, "Two")
-    plan.combine([1, 2])
-    assert not plan.proposals[1].resolved
-    assert "One" not in plan.proposals[1].alternatives
-
-
-def test_same_shared_company_augments_once_and_retains_distinct_roles():
-    plan = CandidatePlan(candidates(), [1])
-    plan.choose_company(1, "Company")
-    data = {
-        "organizations": [
-            {"name": "company", "title": "First"},
-            {"name": "Company", "title": "Second"},
-        ]
-    }
-    assignments = SharedAssignments(shared_entries(data), plan)
-    assert assignments.people(plan)[1]["organizations"] == [
-        {"name": "Company", "title": "First"},
-        {"name": "Company", "title": "Second"},
-    ]
-    materialized = assignments.people(plan)
-    materialized[1]["organizations"][0]["title"] = "Changed outside plan"
-    assert assignments.people(plan)[1]["organizations"][0]["title"] == "First"
-    assert data["organizations"][0]["title"] == "First"
-    assert plan.people()[0]["organizations"] == [{"name": "Company"}]
-    assignments.assign([1, 2], [])
-    assert assignments.people(plan)[1]["organizations"] == [{"name": "Company"}]
-
-
-def test_company_menu_and_preview(monkeypatch):
-    stream, replies = terminal(monkeypatch, ["1", "1", "o", "", "Example Company", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "Use a company instead of a contact name" in text
-    assert "Company: Example Company" in text
-    assert "expected nonblank text" in text
+    assert "Company: Example Company" in text and "unsupported control character" in text
+    assert "Company components" not in text
 
 
-def test_interactive_model_selection_after_combining(monkeypatch):
+def test_interactive_copy_after_combining(monkeypatch):
     calls = []
-    source = SharedSource({"organizations": [{"name": "Model Company"}]}, "Model contact", True)
-    stream, replies = terminal(
-        monkeypatch, ["1,2", "c", "all", "m", "Model Example", "all", "", "q"]
-    )
+    source = SharedSource({"organizations": [{"name": "Model Company"}]}, "Saved contact", True)
+    stream, replies = terminal(monkeypatch, ["1,2", "c", "a", "Model Example", "all", "q"])
     review_candidates(
         result(), settings(), model_loader=lambda value: calls.append(value) or source
     )
     replies.assert_finished()
-    text = screen_text(stream.getvalue())
     assert calls == ["Model Example"]
-    assert "Shared information for 1 proposed contact" in text
-    assert "Recipients: the proposed contact (#1)" in text
+    text = screen_text(stream.getvalue())
+    assert "Model Company" in text and "Shared information for" not in text
 
 
-def test_interactive_model_enter_returns_without_loading(monkeypatch):
-    _, replies = terminal(monkeypatch, ["1", "m", "", "q"])
-    review_candidates(
-        result(), settings(), model_loader=lambda _: pytest.fail("blank model loaded")
-    )
+def test_copy_blank_lookup_returns_without_loading(monkeypatch):
+    _, replies = terminal(monkeypatch, ["1", "a", "", "q"])
+    review_candidates(result(), settings(), model_loader=lambda _: pytest.fail("blank lookup"))
     replies.assert_finished()
 
 
-def test_other_shared_company_preserves_proposal_company_and_recipient_scope():
-    plan = CandidatePlan(candidates(), [1, 2])
-    plan.choose_company(1, "Company")
-    plan.choose_company(2, "Company")
-    assignments = SharedAssignments(shared_entries({"organizations": [{"name": "Other"}]}), plan)
-    assignments.assign([1], [1])
-    assert assignments.people(plan)[1]["organizations"] == [{"name": "Company"}, {"name": "Other"}]
-    assert assignments.people(plan)[2]["organizations"] == [{"name": "Company"}]
-
-
-@pytest.mark.parametrize("point", ["company", "model"])
-def test_new_prompt_cancellation_never_saves(monkeypatch, point):
-    answers = ["1", "1", "o", "q"] if point == "company" else ["1", "m", "q"]
+@pytest.mark.parametrize("option", ["t", "o"])
+def test_typed_back_keeps_combination_and_information(monkeypatch, option):
+    plan = CollectionDraft(candidates(), [1, 2])
+    plan.combine([1, 2])
+    plan.set_company(1, "Old", company_only=True)
+    before = deepcopy(plan.proposals)
+    answers = ["t", "", ""] if option == "t" else ["o", "t", "", "b", ""]
     _, replies = terminal(monkeypatch, answers)
-    review_candidates(
-        result(),
-        settings(),
-        model_loader=lambda _: pytest.fail("cancelled model loaded"),
-        save_plan=lambda *_: pytest.fail("cancelled review saved"),
-    )
+    assert not edit_contact(plan, 1)
     replies.assert_finished()
+    assert plan.proposals == before
+
+
+@pytest.mark.parametrize("choice", ["", "b", "q"])
+def test_company_suggestion_back_or_cancel_preserves_plan(monkeypatch, choice):
+    plan = CollectionDraft(candidates(), [1, 2])
+    plan.combine([1, 2])
+    before = deepcopy(plan.proposals)
+    source = SharedSource({"organizations": [{"name": "Company"}]}, "Person (c1)", True)
+    received = []
+
+    def suggestions(emails):
+        received.extend(emails)
+        return [(source, source.data["organizations"][0])]
+
+    _, replies = terminal(monkeypatch, [choice])
+    if choice == "q":
+        with pytest.raises(CancelReview):
+            company_name(plan, 1, suggestions, None)
+    else:
+        assert company_name(plan, 1, suggestions, None) is None
+    replies.assert_finished()
+    assert received == ["jane@outside.example", "jane@company.example"]
+    assert plan.proposals == before
+
+
+def test_source_failure_propagates_without_mutating(monkeypatch):
+    plan = CollectionDraft(candidates(), [1])
+    before = deepcopy(plan.proposals)
+    _, replies = terminal(monkeypatch, ["s", "company"])
+
+    def loader(_):
+        raise SyncError("Authorization failed")
+
+    with pytest.raises(SyncError, match="Authorization failed"):
+        company_name(plan, 1, None, loader)
+    replies.assert_finished()
+    assert plan.proposals == before
+
+
+@pytest.mark.parametrize("choice", ["q", {"eof": True}])
+def test_search_results_cancel_does_not_mean_back(monkeypatch, choice):
+    from contacts_cli.collection_editor import manual_source, search_result
+
+    calls = []
+    _, replies = terminal(monkeypatch, ["Example", choice])
+
+    def loader(query):
+        calls.append(query)
+        return search_result(
+            [{"resourceName": "people/c1", "organizations": [{"name": "Example"}]}],
+            company_only=True,
+        )
+
+    with pytest.raises(CancelReview):
+        manual_source(loader)
+    replies.assert_finished()
+    assert calls == ["Example"]

@@ -13,24 +13,24 @@ from tests.transcript_capture import screen_text
 
 
 def test_selected_contacts_have_one_preview_and_enter_closes(monkeypatch):
-    stream, replies = terminal(monkeypatch, ["1,2", ""])
+    stream, replies = terminal(monkeypatch, ["1,2", "", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert text.count("Proposed contacts:") == 1
+    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
     assert "Contacts in review:" not in text
     assert "Preview proposed contacts" not in text
     assert "no contacts saved" in text
 
 
 def test_number_opens_name_and_unavailable_actions_are_not_suggested(monkeypatch):
-    stream, replies = terminal(monkeypatch, ["2", "1", "d", "2", "t", "Chosen name", ""])
+    stream, replies = terminal(monkeypatch, ["2", "1", "u", "2", "t", "Chosen name", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "Name for proposed contact #2" in text
+    assert "Edit contact: 1 contact" in text
     assert "Chosen name" in text
-    assert "Choose displayed contact number 2, or r, q." in text
+    assert "Choose a displayed contact number or an available option." in text
     assert "Choose c," not in text
     assert "Combine selected proposals into one contact" not in text
     assert "Undo last" not in text
@@ -47,7 +47,7 @@ def test_one_group_has_one_heading_and_one_names_explanation(monkeypatch):
     assert text.count("2 candidates") == 1
     assert "review after selection" not in text
     assert text.count("2 observed names") == 2
-    assert text.count("Choose names after selecting candidates.") == 1
+    assert "Choose names after selecting candidates." not in text
 
 
 @pytest.mark.parametrize(
@@ -64,10 +64,10 @@ def test_usage_examples_use_runnable_quoted_launcher(monkeypatch, capsys, launch
 
 
 def test_returning_from_name_review_does_not_repeat_unchanged_preview(monkeypatch):
-    stream, replies = terminal(monkeypatch, ["2", "2", "", ""])
+    stream, replies = terminal(monkeypatch, ["2", "2", "", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
-    assert screen_text(stream.getvalue()).count("Proposed contacts:") == 1
+    assert screen_text(stream.getvalue()).count("Contact to save:") == 1
 
 
 @pytest.mark.parametrize("columns,lines", [(45, 16), (90, 24), (120, 65)])
@@ -76,7 +76,7 @@ def test_single_group_pages_keep_heading_numbers_and_names(monkeypatch, columns,
         {"number": i, "email": f"person{i}@example.com", "names": ["First", "Second"]}
         for i in range(1, 15)
     ]
-    answers = [{"pages": "all"}, "14", "14", "2", ""] if lines < 65 else ["14", "14", "2", ""]
+    answers = [{"pages": "all"}, "14", "14", "2", "q"] if lines < 65 else ["14", "14", "2", "q"]
     stream, replies = terminal(monkeypatch, answers)
     monkeypatch.setenv("COLUMNS", str(columns))
     monkeypatch.setenv("LINES", str(lines))
@@ -86,27 +86,20 @@ def test_single_group_pages_keep_heading_numbers_and_names(monkeypatch, columns,
     assert "Discovered candidates:" not in text
     assert "14. person14@example.com" in text
     assert "14. Second" in text
-    assert "Name for proposed contact #14" in text
-    assert text.count("Choose names after selecting candidates.") == 1
+    assert "Edit contact: 1 contact" in text
+    assert "Choose names after selecting candidates." not in text
 
 
 @pytest.mark.parametrize("combined", [False, True])
-def test_continue_menu_counts_separate_or_combined_proposals(capsys, combined):
-    from contacts_cli.candidate_review import CandidatePlan
-    from contacts_cli.candidate_review_ui import review_menu
-    from tests.test_candidate_review import candidates
-
-    plan = CandidatePlan(candidates(), [1, 2])
-    if combined:
-        plan.combine([1, 2])
-    review_menu(plan, saving=True)
-    text = capsys.readouterr().out
-    assert (
-        "Continue with this 1 proposed contact"
-        if combined
-        else "Continue with these 2 proposed contacts"
-    ) in text
-    assert ("Combine selected proposals into one contact" in text) == (not combined)
+def test_layout_controls_are_contextual(monkeypatch, combined):
+    stream, replies = terminal(monkeypatch, ["1,2"] + (["c"] if combined else []) + ["q"])
+    review_candidates(result(), settings(), save_plan=lambda *_: pytest.fail("save"))
+    replies.assert_finished()
+    text = screen_text(stream.getvalue())
+    final = text.rsplit("Contact to save:", 1)[-1] if combined else text
+    assert "Review save changes" in final
+    assert ("Use separate contacts" in final) == combined
+    assert "Undo last" not in text
 
 
 def test_separate_default_explained_once_before_menu(monkeypatch):
@@ -114,11 +107,8 @@ def test_separate_default_explained_once_before_menu(monkeypatch):
     review_candidates(result(), settings(), save_plan=lambda *_: pytest.fail("unexpected save"))
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert text.count("Each proposal is a separate contact unless you combine them.") == 1
-    assert text.count("Existing contacts will be checked before saving.") == 1
-    assert text.index("Each proposal is a separate contact") < text.index(
-        "Continue with these 2 proposed contacts"
-    )
+    assert text.count("Separate contacts to save:") == 1
+    assert text.index("Separate contacts to save:") < text.index("Review save changes")
 
 
 @pytest.mark.parametrize("columns,lines", [(38, 12), (90, 24), (140, 65)])

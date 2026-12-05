@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 from .candidate_review_ui import CancelReview
+from .collection_decisions import BackToDraft
 from .collection_outcomes import operation_key, reconcile_outcomes
 from .collection_reconcile import read_saved, reconcile
 from .contact_create import (
@@ -18,8 +19,7 @@ from .contact_create import (
 from .contact_matches import contact_title
 from .contact_merge import add_memberships, apply_merge, changed_fields, guard_size
 from .duplicate import READ_FIELDS
-from .errors import ContactFailure, SyncError, WriteUnverified
-from .field_edit_ui import confirm
+from .errors import ContactFailure, ContactNotFound, SyncError, WriteUnverified
 from .import_failures import ImportFailures, contact_specific
 from .list_view import ListViews
 from .output import emit, emit_list, preview_block
@@ -247,9 +247,22 @@ def save_summary(failures, created, updated, *, unchanged=0, remaining=0):
 def collect_save(args, api, session, result, plan, people, *, interactive=True):
     saved = read_saved(api)
     pins = reconcile_outcomes(api, session, saved, interactive=interactive)
-    # Journal ownership survives changing mailbox names, combinations, and saved email edits.
-    for resource in {r for values in pins.values() for r in values}:
-        current = api.get_contact(resource, READ_FIELDS)
+    # Verified history is evidence, not permanent ownership of a deleted contact.
+    # Reconciled/uncertain outcomes retain their stricter handling.
+    rows = session.outcomes()
+    verified_targets = {r["target"] for r in rows if r["status"] == "verified"}
+    verified_targets -= {r["target"] for r in rows if r["status"] not in {"verified", "failed"}}
+    for resource in sorted({r for values in pins.values() for r in values}):
+        try:
+            current = api.get_contact(resource, READ_FIELDS)
+        except ContactNotFound:
+            if resource not in verified_targets:
+                raise
+            for values in pins.values():
+                values.discard(resource)
+            # Also remove a stale list result; matching must use current contacts.
+            saved = [p for p in saved if p["resourceName"] != resource]
+            continue
         saved = [p for p in saved if p["resourceName"] != resource] + [current]
     try:
         labels, missing = resolve_labels(api, args.contact_label, option="--contact-label")
@@ -257,17 +270,20 @@ def collect_save(args, api, session, result, plan, people, *, interactive=True):
         raise CancelReview from None
     auto = args.apply and result.automatic_save_allowed
     with ListViews():
-        review = reconcile(
-            api,
-            plan,
-            people,
-            saved,
-            labels,
-            missing,
-            interactive=interactive,
-            apply=auto,
-            pins=pins,
-        )
+        try:
+            review = reconcile(
+                api,
+                plan,
+                people,
+                saved,
+                labels,
+                missing,
+                interactive=interactive,
+                apply=auto,
+                pins=pins,
+            )
+        except BackToDraft:
+            return None
         emit("")
         updates = preview(review, labels, missing, api.people._rootDesc["schemas"])
         if not review.creates and not updates:
@@ -290,15 +306,20 @@ def collect_save(args, api, session, result, plan, people, *, interactive=True):
                 emit(
                     "Discovery is incomplete, has omissions, or needs save review. Confirm only the results shown."
                 )
-            choice = confirm(
-                "Save these contact changes?",
-                "Save selected contacts",
-                can_reselect=True,
-                return_to="review",
-            )
-            if choice == "q":
-                raise CancelReview
-            if choice == "n":
-                emit("Returning to review; matching and conflict decisions will be rebuilt.")
-                return None
+            from .candidate_review_ui import answer
+
+            while True:
+                emit("")
+                emit(
+                    "  y   Save these changes\n  b   Back to edit\n  q   Cancel",
+                    primary=False,
+                    menu=True,
+                )
+                choice = answer("Save contact changes (Enter = back to edit): ").casefold()
+                if choice == "y":
+                    break
+                if choice in {"", "b", "n"}:
+                    emit("Returning to review; draft edits are retained.")
+                    return None
+                emit("Choose y, b, or q; Enter returns to editing.")
         return save(api, session, plan, review, updates, labels, missing)

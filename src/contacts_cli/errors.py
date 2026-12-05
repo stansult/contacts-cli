@@ -25,5 +25,13 @@ class ContactFailure(SyncError):
     """A rejected or stale individual contact; independent contacts may continue."""
 
 
+class ContactNotFound(ContactFailure):
+    """Google explicitly reported that the requested contact does not exist."""
+
+
 class ContactVerificationFailure(WriteUnverified):
     """A contact-specific content mismatch after submission, not a transport failure."""
+
+
+class CompanySourceNotFound(SyncError):
+    """A saved-source lookup miss; interactive search may retry."""

@@ -51,13 +51,13 @@ def test_open_partial_without_reading_messages(discovery_api, monkeypatch, choic
             session.outcomes(),
         ) == before
     text = screen_text(stream.getvalue())
-    assert ("Choose candidates:" in text) == reviewing
+    assert ("Choose email addresses" in text) == reviewing
     assert "Continue scanning" in text
     assert "Matching messages listed" not in text
     if reviewing:
         assert "\n\n\n" not in text
         block = re.split(
-            r"\n\[\d{2}:\d{2}:\d{2}\] Choose candidates:",
+            r"Choose email addresses",
             text.split("Enter = review saved participants):", 1)[1],
             maxsplit=1,
         )[0]
@@ -88,7 +88,7 @@ def test_new_scan_enters_review_automatically(discovery_api, monkeypatch, source
     assert cli.main(["collect-contact", "--" + source, value]) == 0
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "Choose candidates:" in text
+    assert "Choose email addresses" in text
     assert text.count("Contact saving coming soon.") == 0
     assert "Discovery only:" not in text
     assert "no contacts will be created" not in text
@@ -117,7 +117,7 @@ def test_continue_reads_only_pending_message_then_reviews(discovery_api, monkeyp
         assert session.snapshot()["inspected"] == 2
     text = screen_text(stream.getvalue())
     assert "Choose r, c, q." in text
-    assert "Choose candidates:" in text
+    assert "Choose email addresses" in text
 
 
 def test_partial_picker_defaults_to_review(discovery_api, monkeypatch):
@@ -129,7 +129,7 @@ def test_partial_picker_defaults_to_review(discovery_api, monkeypatch):
     assert len(http.calls) == 1
     with store.session(scan, http.source.account) as session:
         assert session.snapshot() == before[0]
-    assert "Discovery is incomplete; these are saved participants." in screen_text(
+    assert "Discovery is incomplete; review only the available addresses." in screen_text(
         stream.getvalue()
     )
 

@@ -307,14 +307,12 @@ use the runnable launcher, including proper quoting for paths containing spaces.
 ## Shared-information review
 
 Set `CONTACTS_CLI_SHARED_TRANSCRIPTS` to a fresh ignored directory and run
-`tests/test_shared_information_ui.py`. Review file subsets/none, model defaults and phone opt-in,
-name edits, reset/backtracking into combining, and narrow/tall terminal scenarios. Shared entries
-appear once with explicit scopes; field numbers and contact-recipient numbers belong to separately
-named prompts. Full/page views must preserve multiline notes, addresses, all entries and recipients.
-Check that ordinary `all` does not silently include phones, component defaults are marked, and
-returning to candidate editing explains the assignment reset. Continuing opens existing-contact
-matching and a separate final save decision; viewing shared assignments does not save them.
-
+`tests/test_shared_information_ui.py`. Review destination subsets, explicit field selection,
+name edits preserving copied information, reset consent, and narrow/tall terminals. The one flat
+field list includes phones; `all` explicitly includes them. Field and destination numbers belong to
+separately named prompts. Full/page views preserve multiline notes, addresses and all entries.
+Back returns locally without applying an unfinished bundle. Continuing opens existing-contact
+matching and final save review. See the simplified-flow findings below for current scenario paths.
 
 ## Collection matching and saving
 
@@ -357,7 +355,7 @@ before any edit restores only the menu. Direct-number editing still refreshes it
 Check typed, observed and blank names, EOF/cancellation, and transition into shared information.
 No callback or shared-model read may occur while a name remains unresolved.
 
-### Company-only proposals and interactive model selection
+### Historical review: company-only proposals and interactive model selection
 
 Reviewed synthetic company/model save transcripts exported with
 `CONTACTS_CLI_SAVE_TRANSCRIPTS` from `test_collection_saving.py` (the `company_only` cases).
@@ -368,7 +366,7 @@ confirmation performs no writes. Photo/logo copying is deferred in the
 [discovery design](participant-discovery.md#deferred-model-photologo-copying).
 These are offline transcripts; live acceptance remains separate.
 
-## Collection cross-stage review
+## Historical collection cross-stage review
 
 Use the existing discovery, candidate, shared, continue, scan-reuse and save exporters together.
 For example, choose a fresh absolute directory (never reuse a prior baseline or final collection):
@@ -420,3 +418,63 @@ matching-scan selection, and uncertain-save reconciliation. Full edited-field va
 merge preview remain intentional readback context. Tiny terminals may split a large field across
 pages; continued headings and all data remain available. This is a representative interaction
 review, not exhaustive combinatorial coverage or live Google/terminal verification.
+
+### Historical company source selection in collection review
+
+The collection-saving scenarios `test_existing_company_choice_is_scoped_and_source_unchanged`,
+`test_existing_company_return_preserves_proposal`, and
+`test_company_choice_ambiguous_lookup_and_multiple_organizations` cover proposal-local company
+copying, field defaults, existing shared assignments, return without changes, and explicit source
+selection. Export their readable interactions with `CONTACTS_CLI_SAVE_TRANSCRIPTS` and a focused
+pytest selection. Review that the local company acceptance is distinct from final Google saving,
+that the source is clearly read-only, and that other proposals retain their assignments.
+
+For company-source follow-ups, include combined proposals with multiple company entries, different
+source contacts sharing a company, manual search after suggestions, and lookup misses followed by
+a successful retry. Confirm that source identities and office differences remain visible, blank
+typed name/company input returns locally, and back/cancel never changes proposal information.
+Include existing shared assignments to confirm proposal-local copying remains isolated.
+
+## Simplified collection draft flow
+
+This redesign supersedes the interactive shared-assignment, company-component, subset-combining,
+and undo-menu walkthroughs above. Their historical findings remain useful; current controls are
+in the [command reference](command-reference.md#collect-contact-discovery) and
+[redesign contract](collect-contact-redesign.md).
+
+Review current transcripts from `test_collection_review_paths.py`, `test_collection_saving.py`,
+`test_collection_redesign.py`, and `test_shared_information_ui.py`. Export with
+`CONTACTS_CLI_SAVE_TRANSCRIPTS` and `CONTACTS_CLI_SHARED_TRANSCRIPTS` to a fresh ignored or temporary
+folder. The intentional path file covers combined-company → Back → separate, copied subset →
+reset declined/accepted → combined, and supplied-file → cancelled source lookup → final Back.
+
+The offline review checks separate creation and repeat no-ops, company-only selection without
+unrelated fields, optional copying, explicit targets, conflicts, final cancellation, deleted
+results, uncertain writes, and compact/full/pages at 38×12, 90×24, and 140×65. It found and corrected:
+
+- Field-selection Back skipped the source step. It now retains destinations and returns to source
+  selection; backing out of source selection returns to destinations when there are several.
+- Back during a copied-field conflict now returns to field selection with no partial draft edits.
+- Action menus ran directly into detail lists. A single blank separates them, with aligned keys;
+  no-company-suggestion screens avoid adding a second blank.
+- The copying geometry fixture reset requested sizes to 90×24. It now verifies effective dimensions;
+  captures were regenerated and inspected at actual narrow, typical, and tall sizes.
+- Generic copying still described source reads as company/model reads. They now say source contact.
+
+Company selection now returns directly to the draft; it never opens the field picker. A complete
+separate-contact draft goes directly from Continue to matching and the final save preview.
+Full edited-field values at final confirmation remain intentional verification context. These
+are synthetic terminal reviews, not live Google acceptance or exhaustive option permutations.
+
+### Saved-source search Back and prompt clarity
+
+The live follow-up entered `t` at a saved-contact lookup after using it as a menu action, producing
+a broad company search with no route back. The lookup now introduces **Search saved contacts** and
+labels its input **Search text**. Result selection offers **Back to search** (also Enter), preserves
+the draft, and keeps cancellation distinct. This adds no mandatory step and does not interpret
+ordinary search text as an editor shortcut.
+
+`test_source_search_results_back_retry_preserves_combined_draft` exercises company-name and copying
+searches, twelve results, pages/full view, invalid selections, Back/Enter, a retry by ID, and unchanged
+source/discovery/save state. Review these with `CONTACTS_CLI_SAVE_TRANSCRIPTS`; cancellation/EOF
+coverage lives in `test_candidate_company.py`.

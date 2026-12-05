@@ -1,7 +1,7 @@
 # Diagnostic logs
 
 The CLI records HTTP errors, malformed message headers, email-verification failures, and
-collect-email run traces separately.
+collection-command run traces separately.
 The sections below describe when each is written and how long it is kept.
 
 ## Google API HTTP errors
@@ -70,10 +70,11 @@ Cleanup failures can temporarily leave more than 20 files. Successful verificati
 verification log.
 
 
-## Collect-email run diagnostics
+## Collection run diagnostics
 
-`collect-email --diagnostics` creates a private `run-<unique>.jsonl` file in the same
-log directory. Normal runs do not create these traces. The terminal prints its path at startup and prints
+`collect-email --diagnostics` or `collect-contact --diagnostics` creates a private
+`run-<unique>.jsonl` file in the same log directory. Normal runs do not create these traces.
+The terminal prints its path at startup and prints
 `Run finished (exit code N). Diagnostics: <path>` when the command returns. This is separate
 from the HTTP-error and verification logs above, and includes successful runs.
 
@@ -93,12 +94,31 @@ client transport boundary; internal credential refreshes or redirects are not se
 
 Non-HTTP failures include exception types, messages, errno, chained causes, and stack locations,
 without stack locals. URLs and common credential values are redacted. Arguments, request headers,
-request/response bodies, filter contents, and contact data are not deliberately recorded. Exception
+request/response bodies and filter contents are not deliberately recorded. Exception
 messages can still contain contextual details; keep these files local.
 
 While a request is stalled, its attempt-start event is already on disk. An exit event distinguishes
 a completed command from an unfinished log; its absence can also mean forced termination or a
 logging failure. These logs cannot explain text entered or printed by the shell after CLI exit.
+
+When a contact read fails, a `contact_read_failure` event identifies the requested contact resource
+ID and the failure category: request failure, missing contact, unexpected response count,
+resource mismatch, malformed status, per-contact status error, or contact validation failure.
+Per-contact errors include numeric status codes even when the overall HTTP request succeeded.
+Validation failures include the local validation reason. These events do not include contact
+names, email addresses, field values, or the raw response. Expected absence during deletion
+verification is not reported as a failure. Contact IDs are private account data; keep logs local.
+Without `--diagnostics`, these extra events are not saved. Existing HTTP error logs remain automatic.
+
+For example, to diagnose matching or saving from a saved scan:
+
+```sh
+./contacts-cli collect-contact --resume SCAN_ID --diagnostics
+```
+
+Tracing does not add requests, change confirmation or retry rules, or enable writes. Collect-contact
+traces do not enter the collect-email aggregate metrics file. Argument parsing failures occur
+before tracing begins. This option records evidence; it does not repair a failed contact read.
 
 The current file and 19 newest previous `run-*.jsonl` files are retained; other log types are
 untouched. Storage/cleanup failures report a warning without changing the command result. There

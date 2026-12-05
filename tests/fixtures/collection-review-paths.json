@@ -1,23 +1,71 @@
 [
   {
-    "id": "combine-company-return-undo",
-    "description": "Combine, choose a company, return from final confirmation, undo, then cancel separate proposals",
-    "answers": ["all", "c", "all", "s", "o", "Example Company", "n", "u", "s", "q"],
-    "expected_text": ["Company: Example Company", "Return to review", "Ready to save: 2 contacts to create."],
+    "id": "combine-company-back-separate",
+    "description": "Combine, set company, back from saving, reset into separate contacts and cancel",
+    "answers": [
+      "all",
+      "c",
+      "s",
+      "o",
+      "t",
+      "Example Company",
+      "b",
+      "x",
+      "y",
+      "s",
+      "q"
+    ],
+    "expected_text": [
+      "Company: Example Company",
+      "Back to edit",
+      "Ready to save: 2 contacts to create."
+    ],
     "shared_file": false
   },
   {
-    "id": "model-scope-backtrack-combine",
-    "description": "Select model fields, exclude their recipients, go back and combine, then rebuild shared scopes and cancel",
-    "answers": ["all", "m", "c123", "all", "", "", "1", "none", "b", "c", "all", "s", "b", "all", "", "", "s", "q"],
-    "expected_text": ["Recipients: none", "Shared choices reset", "Recipients: the proposed contact (#1)", "Ready to save: 1 contact to create."],
+    "id": "copy-backtrack-combine",
+    "description": "Copy company to one draft, decline reset once, then combine with explicit reset and cancel",
+    "answers": [
+      "all",
+      "a",
+      "1",
+      "c123",
+      "2",
+      "c",
+      "b",
+      "c",
+      "y",
+      "s",
+      "l",
+      "q"
+    ],
+    "expected_text": [
+      "Company: Model Company",
+      "Reset these draft edits",
+      "Ready to save: 1 contact to create."
+    ],
     "shared_file": false
   },
   {
-    "id": "blank-model-preserves-file-return",
-    "description": "Back out of model selection, scope the original file to one contact, then return from saving to shared review",
-    "answers": ["all", "m", "", "s", "1", "2", "s", "n", "q"],
-    "expected_text": ["Recipients: #2 Bob Example", "Returning to review", "Shared file:"],
+    "id": "blank-source-preserves-file",
+    "description": "Copy file to one contact, back out of another source, back from saving without losing fields",
+    "answers": [
+      "all",
+      "a",
+      "2",
+      "all",
+      "a",
+      "1",
+      "",
+      "b",
+      "s",
+      "b",
+      "q"
+    ],
+    "expected_text": [
+      "Company: File Company",
+      "Back to edit"
+    ],
     "shared_file": true
   }
 ]

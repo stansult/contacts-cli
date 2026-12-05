@@ -23,8 +23,14 @@ from .core import (
 )
 from .deadline import DeadlineHTTP, read_budget
 from .duplicate import READ_FIELDS, download_photo, verify_duplicate
-from .error_logs import save_http_error, save_malformed_message, save_verification_error
-from .errors import ContactFailure, ContactVerificationFailure, SyncError, WriteUnverified
+from .error_logs import TRACE, save_http_error, save_malformed_message, save_verification_error
+from .errors import (
+    ContactFailure,
+    ContactNotFound,
+    ContactVerificationFailure,
+    SyncError,
+    WriteUnverified,
+)
 from .metrics import ACTIVE, counts, execute_measured
 from .quota import PeopleQuota, with_quota
 
@@ -339,43 +345,76 @@ class GoogleAPI:
 
     def _read_contact(self, resource, fields):
         """Return a raw Person, or None only for an explicit per-resource not-found."""
-        batch = execute(
-            self.people.people().getBatchGet(
-                resourceNames=[resource],
-                personFields=fields,
-                sources=["READ_SOURCE_TYPE_CONTACT"],
+
+        def evidence(reason, **details):
+            trace = TRACE.get()
+            if trace is not None:
+                trace.event(
+                    "contact_read_failure", resource_name=resource, reason=reason, **details
+                )
+
+        try:
+            batch = execute(
+                self.people.people().getBatchGet(
+                    resourceNames=[resource],
+                    personFields=fields,
+                    sources=["READ_SOURCE_TYPE_CONTACT"],
+                )
             )
-        )
+        except SyncError:
+            evidence("request_failed")
+            raise
         responses = batch.get("responses") if isinstance(batch, dict) else None
         if not isinstance(responses, list) or len(responses) != 1:
+            evidence(
+                "response_count",
+                response_count=len(responses) if isinstance(responses, list) else None,
+            )
             raise SyncError("Incomplete contact batch response.")
         response = responses[0]
         if not isinstance(response, dict) or response.get("requestedResourceName") != resource:
+            evidence("requested_resource_mismatch")
             raise SyncError("Incomplete contact batch response.")
         status = response.get("status", {})
         if not isinstance(status, dict):
+            evidence("invalid_status")
             raise SyncError("Incomplete contact batch response.")
         code, http = status.get("code", 0), response.get("httpStatusCode", 200)
         if not isinstance(code, int) or not isinstance(http, int):
+            evidence("invalid_status_codes")
             raise SyncError("Incomplete contact batch response.")
         if code in {0, 5} and http in {200, 404} and (code == 5 or http == 404):
             return None
         if code != 0 or http != 200:
+            evidence("per_resource_status", status_code=code, http_status=http)
             raise SyncError(
                 "Contact could not be read completely; check its URL and authorized account."
             )
         person = response.get("person")
         if not isinstance(person, dict) or person.get("resourceName") != resource:
+            evidence("person_resource_mismatch")
             raise SyncError("Incomplete contact response.")
         return person
 
     def get_contact(self, resource: str, fields: str = CONTACT_FIELDS) -> dict:
         person = self._read_contact(resource, fields)
         if person is None:
-            raise ContactFailure(
+            if (trace := TRACE.get()) is not None:
+                trace.event("contact_read_failure", resource_name=resource, reason="not_found")
+            raise ContactNotFound(
                 "Contact could not be read completely; check its URL and authorized account."
             )
-        validate_contact(person)
+        try:
+            validate_contact(person)
+        except SyncError as exc:
+            if (trace := TRACE.get()) is not None:
+                trace.event(
+                    "contact_read_failure",
+                    resource_name=resource,
+                    reason="contact_validation",
+                    detail=str(exc),
+                )
+            raise
         return person
 
     def remove_contact(self, person):

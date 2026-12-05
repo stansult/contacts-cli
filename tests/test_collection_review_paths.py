@@ -40,7 +40,7 @@ def test_cross_stage_review(case, collection, monkeypatch, tmp_path):
     for expected in case["expected_text"]:
         assert expected in text
     if case["shared_file"]:
-        assert "Reading model contact" not in text
-        assert text.count("Shared information for 2 proposed contacts") == 3
-    if case["id"] == "model-scope-backtrack-combine":
-        assert text.count("Reading model contact") == 1
+        assert "Reading source contact" not in text
+        assert text.count("Company: File Company") >= 2
+    if case["id"] == "copy-backtrack-combine":
+        assert text.count("Reading source contact") == 1

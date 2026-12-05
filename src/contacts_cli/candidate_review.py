@@ -43,6 +43,7 @@ class Proposal:
     name: str | None
     resolved: bool
     company: str | None = None
+    information: dict | None = None
 
 
 class CandidatePlan:
@@ -128,14 +129,25 @@ class CandidatePlan:
             inline_name(name=name)
             name = name.strip()
         self.proposals[number] = replace(
-            self.proposals[number], name=name, resolved=True, company=None
+            self.proposals[number], name=name, resolved=True, company=None, information=None
         )
 
     def choose_company(self, number, company):
         text_value(company, "Company name")
         self.proposals[number] = replace(
-            self.proposals[number], name=None, company=company.strip(), resolved=True
+            self.proposals[number],
+            name=None,
+            company=company.strip(),
+            resolved=True,
+            information=None,
         )
+
+    def choose_company_information(self, number, company, data):
+        from .shared_information import validate_shared
+
+        checked = validate_shared(data)
+        self.choose_company(number, company)
+        self.proposals[number] = replace(self.proposals[number], information=checked)
 
     def people(self):
         """Return editable Person-shaped previews, never saved targets or approved writes."""
@@ -156,5 +168,7 @@ class CandidatePlan:
                 person["names"] = inline_name(name=proposal.name)
             if proposal.company is not None:
                 person["organizations"] = [{"name": proposal.company}]
+            if proposal.information is not None:
+                person.update(deepcopy(proposal.information))
             people.append(person)
         return people

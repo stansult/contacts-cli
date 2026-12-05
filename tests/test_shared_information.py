@@ -136,3 +136,31 @@ def test_empty_model_projects_no_fields(server):
         person.pop(field, None)
     schemas = json.loads(get_static_doc("people", "v1"))["schemas"]
     assert model_information(person, schemas) == {}
+
+
+def test_company_information_is_scoped_and_overrides_shared_defaults():
+    plan = CandidatePlan(candidates(), [1, 2])
+    selected = {
+        "organizations": [{"name": "Chosen", "location": "West"}],
+        "urls": [{"value": "https://example.com"}],
+    }
+    plan.choose_company_information(1, "Chosen", selected)
+    assignments = SharedAssignments(shared_entries(source()), plan)
+    people = assignments.people(plan)
+    assert people[1]["organizations"] == selected["organizations"]
+    assert people[1]["urls"] == selected["urls"]
+    assert "addresses" not in people[1] and "names" not in people[1]
+    assert people[2]["organizations"] == source()["organizations"]
+    selected["organizations"][0]["name"] = "Mutated"
+    assert plan.people()[0]["organizations"][0]["name"] == "Chosen"
+
+
+def test_company_information_combine_undo_and_name_edit():
+    plan = CandidatePlan(candidates(), [1, 2])
+    plan.choose_company_information(1, "Chosen", {"organizations": [{"name": "Chosen"}]})
+    plan.combine([1, 2])
+    assert plan.proposals[1].information is None
+    plan.undo()
+    assert plan.proposals[1].information is not None
+    plan.choose_name(1, "Someone")
+    assert plan.proposals[1].information is None

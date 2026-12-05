@@ -418,9 +418,12 @@ def run_collect_contact(args, connect_account, file_exclusions):
                         session.settings,
                         email_label=args.email_label,
                         shared_loader=loader,
-                        model_loader=lambda identifier: load_shared_source(
-                            args, api, identifier=identifier
+                        company_loader=lambda identifier: load_company_source(api, identifier),
+                        company_suggestions=lambda emails: suggested_company_sources(api, emails),
+                        model_loader=lambda identifier: load_company_source(
+                            api, identifier, company_only=False
                         ),
+                        copy_suggestions=lambda emails: suggested_copy_sources(api, emails),
                         save_plan=lambda plan, people: collect_save(
                             args, api, session, result, plan, people
                         ),
@@ -475,7 +478,82 @@ def load_shared_source(args, api, *, identifier=None):
     if resource is None:
         return None
     with StageProgress() as progress:
-        progress.start("Reading model contact")
+        progress.start("Reading source contact")
         person = api.get_contact(resource, READ_FIELDS)
     data = model_information(person, api.people._rootDesc["schemas"])
-    return SharedSource(data, "Model contact: " + describe_contact(person), True)
+    return SharedSource(data, "Source contact: " + describe_contact(person), True)
+
+
+def company_source(api, resource):
+    from .contact_resolution import describe_contact
+    from .duplicate import READ_FIELDS
+    from .shared_information import SharedSource, model_information
+
+    with StageProgress() as progress:
+        progress.start("Reading source contact")
+        person = api.get_contact(resource, READ_FIELDS)
+    return SharedSource(
+        model_information(person, api.people._rootDesc["schemas"]),
+        "Source contact: " + describe_contact(person),
+        True,
+    )
+
+
+def suggested_copy_sources(api, emails):
+    """Suggest saved sources from exact email matches, never inferred companies."""
+    from .contact_matches import read_match_contacts
+    from .core import address_key
+
+    keys = {address_key(value) for value in emails}
+    with StageProgress() as progress:
+        progress.start("Finding saved contacts for selected emails")
+        matches = [
+            person
+            for person in read_match_contacts(api)
+            if any(
+                address_key(e.get("value", "")) in keys for e in person.get("emailAddresses", [])
+            )
+        ]
+    return [company_source(api, person["resourceName"]) for person in matches]
+
+
+def suggested_company_sources(api, emails):
+    return [
+        (source, organization)
+        for source in suggested_copy_sources(api, emails)
+        for organization in source.data.get("organizations", [])
+        if organization.get("name", "").strip()
+    ]
+
+
+def load_company_source(api, identifier, *, company_only=True):
+    """Search company text or exact identifiers; distinguish lookup misses from API failures."""
+    from .collection_editor import search_result
+    from .contact_matches import read_match_contacts
+    from .contact_resolution import contact_filters, identifier_kind, matches
+    from .contact_search import find_contacts
+    from .errors import CompanySourceNotFound, ContactNotFound
+
+    kind, value = identifier_kind(identifier)
+    if kind == "id":
+        resource = value
+    else:
+        if kind == "identity" and company_only:
+            found = find_contacts(api, contact_filters(company=identifier))
+        else:
+            with StageProgress() as progress:
+                progress.start("Finding matching contacts")
+                found = [p for p in read_match_contacts(api) if matches(p, kind, value)]
+        if not found:
+            raise CompanySourceNotFound("No saved contacts match that lookup. Try another contact.")
+        if kind == "identity" or len(found) > 1:
+            selected = search_result(found, company_only=company_only)
+            if selected is None:
+                return None
+        else:
+            selected = 1
+        resource = found[selected - 1]["resourceName"]
+    try:
+        return company_source(api, resource)
+    except ContactNotFound as exc:
+        raise CompanySourceNotFound("That contact no longer exists. Try another contact.") from exc

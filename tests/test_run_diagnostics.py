@@ -1,4 +1,4 @@
-"""Opt-in collect-email diagnostics reach disk before a stalled transport returns."""
+"""Opt-in collection diagnostics capture transport and contact-read failures privately."""
 
 import json
 
@@ -135,3 +135,91 @@ def test_default_run_has_no_trace(api, monkeypatch, capsys):
     output = capsys.readouterr().err
     assert "diagnostics" not in output.lower()
     assert "Run finished" not in output
+
+
+@pytest.mark.parametrize(
+    "batch,reason",
+    [
+        ({}, "response_count"),
+        ({"responses": [{}]}, "requested_resource_mismatch"),
+        (
+            {"responses": [{"requestedResourceName": "people/c123", "status": None}]},
+            "invalid_status",
+        ),
+        (
+            {"responses": [{"requestedResourceName": "people/c123", "status": {"code": "bad"}}]},
+            "invalid_status_codes",
+        ),
+        (
+            {"responses": [{"requestedResourceName": "people/c123", "status": {"code": 5}}]},
+            "not_found",
+        ),
+        (
+            {"responses": [{"requestedResourceName": "people/c123", "person": {}}]},
+            "person_resource_mismatch",
+        ),
+        (
+            {
+                "responses": [
+                    {
+                        "requestedResourceName": "people/c123",
+                        "person": {"resourceName": "people/c123"},
+                    }
+                ]
+            },
+            "contact_validation",
+        ),
+    ],
+)
+def test_contact_read_failure_reasons(api, monkeypatch, batch, reason):
+    from contacts_cli.errors import SyncError
+
+    monkeypatch.setattr("contacts_cli.api.execute", lambda request: batch)
+    trace = error_logs.RunDiagnostics("collect-contact", "test")
+    token = error_logs.TRACE.set(trace)
+    try:
+        with pytest.raises(SyncError):
+            api.get_contact("people/c123")
+    finally:
+        error_logs.TRACE.reset(token)
+        trace.finish(1)
+    _, rows = events()
+    failure = next(r for r in rows if r["event"] == "contact_read_failure")
+    assert failure["reason"] == reason
+    assert failure["resource_name"] == "people/c123"
+    assert "person" not in failure and "response" not in failure
+    if reason == "contact_validation":
+        assert "Expected one editable contact source" in failure["detail"]
+
+
+def test_contact_transport_failure_identifies_target_without_payload(api, server, monkeypatch):
+    from contacts_cli.errors import SyncError
+
+    def request(*args, **kwargs):
+        raise ValueError("Synthetic transport failure")
+
+    monkeypatch.setattr(server, "request", request)
+    trace = error_logs.RunDiagnostics("collect-contact", "test")
+    token = error_logs.TRACE.set(trace)
+    try:
+        with pytest.raises(SyncError, match="Google API read failed"):
+            api.get_contact("people/c123")
+    finally:
+        error_logs.TRACE.reset(token)
+        trace.finish(1)
+    _, rows = events()
+    assert any(r["event"] == "request_error" for r in rows)
+    failure = next(r for r in rows if r["event"] == "contact_read_failure")
+    assert failure["reason"] == "request_failed" and failure["resource_name"] == "people/c123"
+
+
+def test_expected_absence_is_not_reported_as_failure(api):
+    trace = error_logs.RunDiagnostics("collect-contact", "test")
+    token = error_logs.TRACE.set(trace)
+    try:
+        assert api._read_contact("people/missing", "metadata") is None
+    finally:
+        error_logs.TRACE.reset(token)
+        trace.finish(0)
+    _, rows = events()
+    assert not any(r["event"] == "contact_read_failure" for r in rows)

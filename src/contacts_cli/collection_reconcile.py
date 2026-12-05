@@ -3,25 +3,19 @@
 from collections import defaultdict
 from copy import deepcopy
 
-from .candidate_review_ui import CancelReview
-from .contact_create import contact_preview
 from .contact_inputs import validate_contacts
-from .contact_matches import MatchIndex, choose_duplicate, contact_title, display_matches
+from .contact_matches import MatchIndex, contact_title
 from .contact_merge import (
     ImportReview,
     MergePlan,
     add_memberships,
     assess_match,
-    choose_target,
     read_matched_details,
 )
 from .duplicate import copy_body
 from .errors import SyncError
-from .grouped_additions import review_additions
-from .grouped_email_labels import review_label_groups
-from .label_only_import import candidates, review_labels
-from .merge_conflicts import MergeCancelled, choose_conflict, merge_values
-from .output import emit, emit_list, preview_block
+from .merge_conflicts import merge_values
+from .output import emit
 from .progress import StageProgress
 
 
@@ -96,120 +90,37 @@ def reconcile(
         if len(found) == 1 and ("email" in found[0][2] or "previous save" in found[0][2]):
             targets[found[0][0]].append(number)
             continue
-        emit("")
-        display_matches(number, identities[number], found, {})
-        choice = choose_duplicate(
-            allow_merge=True,
-            merge_label="Choose a saved contact to review"
-            if len(found) > 1
-            else "Review merging into this contact",
-            separate_response=False,
-        )
-        if choice == "q":
-            raise CancelReview
+        from .collection_decisions import match_choice
+
+        choice = match_choice(number, identities[number], found)
         if choice == "s":
             continue
         if choice == "c":
             review.creates[number] = bodies[number]
             continue
-        if len(found) > 1:
-            emit("")
-        target = choose_target(found)
-        if target is None:
-            raise CancelReview
-        targets[target].append(number)
+        targets[choice].append(number)
 
-    singles = [numbers[0] for numbers in targets.values() if len(numbers) == 1]
-    contacts = {n - 1: person for n, person in bodies.items()}
-    fixed = {
-        n: [(r, details[r], next(reasons for target, _, reasons in matches[n] if target == r))]
-        for r, ns in targets.items()
-        for n in ns
-    }
-    unchanged = []
-    for resource, numbers in list(targets.items()):
-        expected = copy_body(details[resource], schemas)
+    from .collection_decisions import conflict_choice
+
+    for resource, numbers in targets.items():
+        original = details[resource]
+        expected = copy_body(original, schemas)
         differences = False
         for number in numbers:
-            expected, additions, conflicts = merge_values(expected, bodies[number])
+            _, additions, conflicts = merge_values(expected, bodies[number])
             differences |= bool(additions or conflicts)
-        probe = MergePlan(details[resource], expected, numbers)
-        if not differences and not add_memberships(probe, labels) and not missing:
-            unchanged.extend(numbers)
-            del targets[resource]
-    review.skipped_unchanged += len(unchanged)
-    singles = [n for n in singles if n not in unchanged]
-    if unchanged and len(unchanged) != len(bodies):
-        emit(
-            f"Already complete: {len(unchanged)} proposed contact{'s' if len(unchanged) != 1 else ''}; no changes needed."
-        )
-    compact = candidates(singles, contacts, fixed, details, api, labels, missing)
-    result = review_labels(compact, singles, labels, missing, apply=apply)
-    if result is None:
-        raise CancelReview
-    remaining, label_plans = result
-    review.merges.update(label_plans.merges)
-    result = review_label_groups(
-        remaining, contacts, fixed, details, api, labels, missing, apply=apply
-    )
-    if result is None:
-        raise CancelReview
-    remaining, label_conflicts = result
-    review.merges.update(label_conflicts.merges)
-    result = review_additions(
-        remaining, contacts, fixed, details, api, labels, missing, review, apply=apply
-    )
-    if result is None:
-        raise CancelReview
-    remaining, review = result
-    handled = set(singles) - set(remaining)
-    for resource, numbers in targets.items():
-        if all(n in handled for n in numbers):
-            continue
-        original = details[resource]
-        before = copy_body(original, schemas)
-        preview = deepcopy(before)
-        changes, conflicts = [], []
-        for number in numbers:
-            preview, additions, differences = merge_values(preview, bodies[number])
-            changes.extend(additions)
-            conflicts.extend(differences)
-        emit("")
-        with preview_block():
-            emit(f"Possible merge: {contact_title(original)} ({resource.removeprefix('people/')})")
-            emit_list(
-                "Selected proposals",
-                [(n, contact_preview(bodies[n])) for n in numbers],
-                unit=("contact", "contacts"),
-            )
-            if changes:
-                emit_list("Available additions", enumerate(changes, 1), numbered=False)
             if conflicts:
-                emit("Differences require review; saved values are kept by default.", primary=False)
-        choice = choose_duplicate(allow_merge=True, separate_response=False)
-        if choice == "q":
-            raise CancelReview
-        if choice == "s":
-            continue
-        if choice == "c":
-            review.creates.update({n: bodies[n] for n in numbers})
-            continue
-        expected = before
-        try:
-            for number in numbers:
-                if len(numbers) > 1:
-                    emit(f"Reviewing proposal #{number} for this saved contact.")
-                expected, _, _ = merge_values(expected, bodies[number], resolver=review_conflict)
-        except MergeCancelled:
-            raise CancelReview from None
-        review.merges[resource] = MergePlan(original, expected, numbers)
+                emit(
+                    f"Review differences for {contact_title(original)} ({resource.removeprefix('people/')})"
+                )
+            expected, _, _ = merge_values(expected, bodies[number], resolver=conflict_choice)
+        merge = MergePlan(original, expected, numbers)
+        memberships_changed = add_memberships(merge, labels)
+        if not differences and not memberships_changed and not missing:
+            review.skipped_unchanged += len(numbers)
+        else:
+            review.merges[resource] = merge
     return review
-
-
-def review_conflict(conflict):
-    # This coordinator owns separation before the next review/preview block.
-    emit("")
-    return choose_conflict(conflict, separate_response=False)
 
 
 def read_saved(api):

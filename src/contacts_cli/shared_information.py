@@ -102,16 +102,19 @@ class SharedAssignments:
         for number in numbers:
             self.recipients[number] = selected
 
+    def effective_recipients(self, number, plan):
+        return tuple(n for n in self.recipients[number] if plan.proposals[n].information is None)
+
     def people(self, plan):
         if self.identities != {n: p.sources for n, p in plan.proposals.items()}:
             raise ValueError("Candidates changed; select shared information and recipients again.")
         people = dict(zip(plan.proposals, plan.people(), strict=True))
         for number, entry in self.entries.items():
-            for recipient in self.recipients[number]:
+            for recipient in self.effective_recipients(number, plan):
                 people[recipient].setdefault(entry.field, []).append(deepcopy(entry.value))
         for number, person in people.items():
             company = plan.proposals[number].company
-            if company:
+            if company and plan.proposals[number].information is None:
                 # The first organization is the bare company chosen in name review.
                 # Replace only that placeholder with selected model/file details for the
                 # same company. Preserve distinct roles and other explicitly selected companies.

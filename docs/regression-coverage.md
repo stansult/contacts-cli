@@ -2673,7 +2673,7 @@ until after the next collect-contact milestone, so assignment and saving can be 
   writes, interrupts or journal failures; reconcile uncertain contact/label results without
   automatic retry, then rebuild decisions from current saved data.
 - Resume partial success without duplicating created contacts, retain target ownership if its
-  email changed, and refuse to recreate a missing prior target automatically.
+  email changed, and require normal save consent when a verified prior target was deleted.
 - Exercise compact/full final previews in narrow, normal and tall terminals without saving
   through viewer actions; scan deletion explains loss of save/recovery evidence and cancellation
   preserves it.
@@ -2778,3 +2778,91 @@ the spacing and alignment corrections, plus lint, formatting and documentation l
 `make check-package` passed 30 installed CLI tests, archive inspection and clean wheel installation.
 This supersedes the earlier focused-only qualification for those final presentation changes;
 live account acceptance remains separate.
+
+### Collection diagnostics and contact-read evidence
+
+- `test_run_diagnostics.py` covers private contact-ID evidence, malformed batch responses,
+  not-found and validation reasons, transport failures, and expected-absence handling.
+- `test_collect_contact.py::test_collection_diagnostic_lifecycle` checks flushed request events,
+  success/failure/interruption exit records, context cleanup, and unavailable log storage.
+- `test_collection_saving.py::test_matching_read_failure_diagnostics` exercises a per-contact
+  error inside an HTTP-success response through saved-scan matching; tracing remains opt-in,
+  preserves the error, performs no writes, and excludes email values and sender aggregate metrics.
+
+The missing flag and absent failure events were confirmed as regression failures before the fix.
+These are offline tests; diagnosis of a particular live failure still requires its trace.
+
+### Deleted verified collection results
+
+`test_collection_saving.py` covers deletion after a successful save, cancellation of the new
+proposal, recreation after consent, repeat no-ops, matching another existing contact, and changing
+a deleted combined result into separate contacts. Historical outcome rows remain intact.
+The deletion regressions failed against the old implementation before the fix.
+
+An independent fixture check verifies explicit per-resource not-found and distinguishes it from
+permission status. Transport and validation failures still stop without writes; pending, unverified
+and reconciled missing targets retain their stricter handling. Existing edited-identity and partial
+save tests preserve the useful behavior of remembered IDs. Live acceptance remains separate.
+
+### Earlier company-contact review (superseded UI)
+
+- `test_shared_information.py` verifies detached proposal-local copying, shared-default exclusion,
+  and combine/undo/name-edit behavior. Disabling recipient exclusion caused the intended regression
+  failure (an unwanted second organization); the correct behavior was restored and retested.
+- `test_candidate_company.py` covers transactional return/cancel and selection from shared review.
+- `test_collection_saving.py` exercises ID and partial-company lookup, ambiguous source selection,
+  multiple company entries, default component/phone choices, cancellation, separate recipient
+  scopes, and source preservation through actual CLI and fake Google writes.
+
+These scenarios use the established fake HTTP and transcript fixtures; live acceptance remains
+separate. The company-source chooser reuses existing API operations.
+
+The company follow-up regressions first reproduced blank-input trapping and the missing
+email-based suggestion picker against the unfixed implementation. They now cover combined
+addresses, case-insensitive email matching, distinct sources with different offices, per-source
+read deduplication, explicit entry selection, manual-search fallback, lookup misses (company,
+email, phone and deleted ID), API-failure propagation, and unchanged proposal/history on back
+or cancellation. Existing invalid-text and viewer-letter tests retain their validation assertions.
+
+### Collection single-preview redesign
+
+The new interaction contract replaces the historical assignment/undo UI assertions above while
+retaining identity, data-preservation, write-journal and verification assertions. Tests exercise
+the real CLI with strict fake Google requests and real temporary SQLite stores. The fixture's
+create/get/targeted-patch contract remains independently tested.
+
+`test_collection_redesign.py` first failed against the previous company/copy menus, then passed
+with company-name-only selection. The local Back regression failed because only the first source
+was loaded; after the fix it verifies both source choices, one destination prompt, and exact
+recipient fields. Atomic copying is tested with a conflict on the second destination after the
+first would gain data: an in-memory incremental-write fault caused the intended assertion failure;
+the restored staged implementation passes with neither draft changed. No fault is retained.
+
+Updated candidate, shared-information, and collection-saving tests cover local Back/blank/Cancel,
+invalid input, reset consent, name edits preserving copied data, field removal, explicit phones,
+role-field exclusion from interactive sources, source immutability, optional file/model shortcuts,
+ambiguous targets, conflict choices, final Back, partial/uncertain outcomes, stale targets, and
+noninteractive restrictions. Three terminal geometries exercise wrapped fields and destination
+lists. Current transcript findings are recorded in the [usability review](usability-review.md).
+Live acceptance of the redesigned controls is still pending.
+
+The copied-field conflict Back test also failed before its fix (the field-selection answer was
+left unused). It now verifies the field prompt returns, no draft changes occur, and leaving that
+prompt returns to the source step. This is distinct from Back during saved-contact conflict review,
+which returns to the main draft.
+
+Transcript inspection exposed the shared test terminal helper resetting geometry to 90×24.
+Explicit size assertions failed for the intended 38×12 and 140×65 cases. The copying helper now
+sets dimensions after terminal setup; final checks assert the effective size, bounded wrapped
+page lines, no pager on the tall fitting lists, and exact selected fields on only the chosen drafts.
+
+### Saved-source search navigation
+
+The search Back/retry scenarios in `test_collection_saving.py` cover company-name and optional-copy
+lookups through the real CLI and strict fake API. They exercise pages/full results, invalid single
+selections, `b` and Enter returning to search, a subsequent ID lookup, preserved combined drafts,
+and no writes or outcome records. They failed before the change. An isolated in-memory fault that
+turned Back into cancellation also failed with unconsumed retry answers; no fault was retained.
+`test_candidate_company.py` verifies q/EOF still cancel rather than restarting search. Focused
+collection, copying, navigation, and shared-selection checks passed (158 tests), and the resulting
+Back/retry transcripts were reviewed. Generic single-contact selectors are unchanged.

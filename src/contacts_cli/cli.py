@@ -34,7 +34,7 @@ from .errors import (
     WriteUnverified,
 )
 from .label_edit import run_label_edit, run_list_labels
-from .metrics import ACTIVE, RunMetrics, counts, outcome
+from .metrics import ACTIVE, RunMetrics, code_version, counts, outcome
 from .output import OperationalOutput, email_rows, emit, emit_list
 from .progress import ScanProgress, StageProgress
 from .selection import review_address_additions
@@ -322,9 +322,14 @@ def parser() -> argparse.ArgumentParser:
         help="Discover and review Gmail participants as proposed contacts",
         description="Discover unique From/To/Cc addresses from a Gmail label or search.\n"
         "Select participants, then combine addresses or choose a personal name or company.\n"
-        "Choose a model contact during review, or supply --shared-from / --shared-file.\n"
+        "Choose a company name without copying unrelated fields.\n"
+        "Optionally copy selected fields from saved contacts or --shared-from / --shared-file.\n"
         "Review existing matches and confirm before creating or updating contacts.\n"
-        "Matching saved scans are offered before starting fresh; Ctrl+C pauses discovery.",
+        "Matching saved scans are offered before starting fresh; Ctrl+C pauses discovery.\n"
+        "Deleted verified results are matched anew; saving still requires confirmation or --apply.",
+    )
+    collection.add_argument(
+        "--diagnostics", action="store_true", help="Save detailed local API run diagnostics"
     )
     collection_source = collection.add_mutually_exclusive_group()
     collection_source.add_argument(
@@ -405,13 +410,13 @@ def parser() -> argparse.ArgumentParser:
         action=SingleValue,
         type=Path,
         metavar="PATH",
-        help="Shared Person JSON for selected candidates; review recipients before saving",
+        help="Person JSON to copy into selected contact drafts",
     )
     shared_source.add_argument(
         "--shared-from",
         action=SingleValue,
         metavar="CONTACT",
-        help="Choose shared information from one existing model contact",
+        help="Choose information to copy from one saved contact",
     )
     listing = commands.add_parser(
         "list-email",
@@ -1289,12 +1294,14 @@ def main(argv=None) -> int:
 
 
 def execute_command(args):
-    if args.command != "collect-email":
+    if args.command not in {"collect-email", "collect-contact"}:
         return run_command(args)
-    metrics = RunMetrics()
+    metrics = RunMetrics() if args.command == "collect-email" else None
     token = ACTIVE.set(metrics)
     diagnostics = (
-        RunDiagnostics(args.command, metrics.record["code_version"]) if args.diagnostics else None
+        RunDiagnostics(args.command, metrics.record["code_version"] if metrics else code_version())
+        if args.diagnostics
+        else None
     )
     trace_token = TRACE.set(diagnostics)
     result = 1
@@ -1303,7 +1310,8 @@ def execute_command(args):
         return result
     finally:
         ACTIVE.reset(token)
-        metrics.finish(result)
+        if metrics is not None:
+            metrics.finish(result)
         if diagnostics is not None:
             diagnostics.finish(result)
         TRACE.reset(trace_token)
