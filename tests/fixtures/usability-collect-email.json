@@ -1,0 +1,503 @@
+[
+  {
+    "id": "help-root",
+    "description": "help root",
+    "args": [
+      "--help"
+    ],
+    "answers": [],
+    "exit": 0,
+    "local": true,
+    "contains": [
+      "Add Gmail sender addresses to one existing contact",
+      "Create or update contacts from Gmail participants"
+    ]
+  },
+  {
+    "id": "help-collect-email",
+    "description": "help collect email",
+    "args": [
+      "collect-email",
+      "--help"
+    ],
+    "answers": [],
+    "exit": 0,
+    "local": true,
+    "contains": [
+      "Message source: --search or --label.",
+      "Destination: --contact identifies the existing contact to update.",
+      "collect-contact",
+      "--search 'Jane Example' --contact 'Jane Example'"
+    ],
+    "geometries": [
+      [
+        38,
+        12
+      ],
+      [
+        90,
+        24
+      ],
+      [
+        140,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "help-collect-contact",
+    "description": "help collect contact",
+    "args": [
+      "collect-contact",
+      "--help"
+    ],
+    "answers": [],
+    "exit": 0,
+    "local": true
+  },
+  {
+    "id": "missing-destination",
+    "description": "missing destination",
+    "args": [
+      "collect-email",
+      "--search",
+      "Jane Example"
+    ],
+    "answers": [],
+    "exit": 2,
+    "local": true,
+    "contains": [
+      "Message source: --search or --label.",
+      "Destination: --contact identifies the existing contact to update.",
+      "--search 'Jane Example' --contact 'Jane Example'"
+    ]
+  },
+  {
+    "id": "missing-source",
+    "description": "missing source",
+    "args": [
+      "collect-email",
+      "--contact",
+      "Jane Example"
+    ],
+    "answers": [],
+    "exit": 2,
+    "local": true,
+    "contains": [
+      "Message source: --search or --label.",
+      "Destination: --contact identifies the existing contact to update.",
+      "--search 'Jane Example' --contact 'Jane Example'"
+    ]
+  },
+  {
+    "id": "missing-both",
+    "description": "missing both",
+    "args": [
+      "collect-email"
+    ],
+    "answers": [],
+    "exit": 2,
+    "local": true,
+    "contains": [
+      "Message source: --search or --label.",
+      "Destination: --contact identifies the existing contact to update.",
+      "--search 'Jane Example' --contact 'Jane Example'"
+    ]
+  },
+  {
+    "id": "plural-help",
+    "description": "plural help",
+    "args": [
+      "collect-emails",
+      "--help"
+    ],
+    "answers": [],
+    "exit": 0,
+    "local": true,
+    "contains": [
+      "Message source: --search or --label.",
+      "Destination: --contact identifies the existing contact to update.",
+      "collect-contact",
+      "--search 'Jane Example' --contact 'Jane Example'"
+    ]
+  },
+  {
+    "id": "conflicting-sources",
+    "description": "conflicting sources",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--search",
+      "Jane",
+      "--label",
+      "Work"
+    ],
+    "answers": [],
+    "exit": 2,
+    "local": true
+  },
+  {
+    "id": "label-subset-back-save",
+    "description": "label subset back save",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      "bad",
+      "2",
+      "n",
+      "1,3",
+      "y"
+    ],
+    "added": [
+      "new@example.com",
+      "trash@example.com"
+    ]
+  },
+  {
+    "id": "label-save-repeat",
+    "description": "label save repeat",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "added": [
+      "new@example.com",
+      "spam@example.com",
+      "trash@example.com"
+    ],
+    "rerun": true,
+    "absent": [
+      "Proposed additions: 0"
+    ],
+    "contains": [
+      "No additions needed; no update made."
+    ]
+  },
+  {
+    "id": "cancel-selection",
+    "description": "cancel selection",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      "q"
+    ],
+    "contains": [
+      "Cancelled; no changes made."
+    ]
+  },
+  {
+    "id": "cancel-confirmation",
+    "description": "cancel confirmation",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "contains": [
+      "Cancelled; no changes made."
+    ]
+  },
+  {
+    "id": "eof-selection",
+    "description": "eof selection",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      {
+        "eof": true
+      }
+    ],
+    "contains": [
+      "Cancelled; no changes made."
+    ]
+  },
+  {
+    "id": "empty-label",
+    "description": "empty label",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [],
+    "empty": true,
+    "absent": [
+      "Proposed additions: 0",
+      "Existing email entries:"
+    ],
+    "contains": [
+      "No additions needed; no update made."
+    ]
+  },
+  {
+    "id": "explicit-exclusions",
+    "description": "explicit exclusions",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery",
+      "--exclude",
+      "new@example.com",
+      "--exclude",
+      "spam@*"
+    ],
+    "answers": [
+      "y"
+    ],
+    "added": [
+      "trash@example.com"
+    ]
+  },
+  {
+    "id": "group-keep-other",
+    "description": "group keep other",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--search",
+      "from:new@example.com OR subject:delivery"
+    ],
+    "answers": [
+      "n",
+      "all",
+      "y"
+    ],
+    "query": "from:new@example.com OR subject:delivery",
+    "added": [
+      "new@example.com",
+      "trash@example.com"
+    ]
+  },
+  {
+    "id": "group-exclude-other",
+    "description": "group exclude other",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--search",
+      "from:new@example.com OR subject:delivery"
+    ],
+    "answers": [
+      "y",
+      "y"
+    ],
+    "query": "from:new@example.com OR subject:delivery",
+    "added": [
+      "new@example.com"
+    ]
+  },
+  {
+    "id": "search-plain-text",
+    "description": "search plain text",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--search",
+      "Jane Example"
+    ],
+    "answers": [
+      "all",
+      "q"
+    ],
+    "query": "Jane Example",
+    "contains": [
+      "Senders from matching Gmail messages; review which belong on this contact."
+    ]
+  },
+  {
+    "id": "rejected-save",
+    "description": "rejected save",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "fault": "reject_write",
+    "exit": 1,
+    "contains": [
+      "Contact update rejected"
+    ],
+    "absent": [
+      "Saved and verified"
+    ]
+  },
+  {
+    "id": "unverified-save",
+    "description": "unverified save",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "fault": "fail_verification",
+    "exit": 3,
+    "added": [
+      "new@example.com",
+      "spam@example.com",
+      "trash@example.com"
+    ],
+    "contains": [
+      "Unverified update:",
+      "Inspect a new preview."
+    ],
+    "absent": [
+      "Saved and verified"
+    ]
+  },
+  {
+    "id": "interrupted-discovery",
+    "description": "interrupted discovery",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [],
+    "interrupt": true,
+    "exit": 130,
+    "contains": [
+      "Interrupted; no contact changes made."
+    ]
+  },
+  {
+    "id": "redirected-preview",
+    "description": "redirected preview",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [],
+    "redirected": true
+  },
+  {
+    "id": "apply-without-prompts",
+    "description": "apply without prompts",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery",
+      "--apply"
+    ],
+    "answers": [],
+    "added": [
+      "new@example.com",
+      "spam@example.com",
+      "trash@example.com"
+    ]
+  },
+  {
+    "id": "long-label-pages",
+    "description": "long label pages",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [
+      {
+        "pages": "all"
+      },
+      "v",
+      "1,12",
+      "y"
+    ],
+    "long": true,
+    "added": [
+      "sender01@example.com",
+      "sender12@example.com"
+    ],
+    "geometries": [
+      [
+        38,
+        12
+      ],
+      [
+        90,
+        24
+      ],
+      [
+        140,
+        65
+      ]
+    ]
+  },
+  {
+    "id": "malformed-only-noop",
+    "description": "Malformed sender warning remains visible when no additions exist",
+    "args": [
+      "collect-email",
+      "--contact",
+      "c123",
+      "--label",
+      "Example/Delivery"
+    ],
+    "answers": [],
+    "malformed": true,
+    "contains": [
+      "Warning:",
+      "Skipped messages contributed no addresses",
+      "No additions needed"
+    ],
+    "absent": [
+      "Proposed additions: 0",
+      "valid senders can still be added"
+    ]
+  }
+]

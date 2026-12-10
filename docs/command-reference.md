@@ -778,6 +778,24 @@ Implementation and test details: [participant discovery](participant-discovery.m
 `collect-email` replaces the name `sender-sync`. The old spelling remains a silent alias;
 help and examples use `collect-email`. Both spellings run the same From-only workflow.
 
+Supply both a **message source** and a **destination contact**:
+
+- `--search` searches Gmail messages; `--label` selects a Gmail label.
+- `--contact` identifies the existing Google contact that should receive selected sender addresses.
+  It does not choose which messages to search.
+
+For example, the same name can serve two different purposes:
+
+```sh
+./contacts-cli collect-email --search 'Jane Example' --contact 'Jane Example'
+```
+
+This searches Gmail for `Jane Example` and previews sender addresses missing from the saved contact
+named `Jane Example`. Messages mentioning that name can have other senders; review the addresses
+before saving. To discover participants and create contacts, use `collect-contact` instead.
+Missing-argument errors include a complete source/destination example; changing shell quoting
+does not remove either requirement.
+
 The command shows a preview first:
 
 ```sh
@@ -804,6 +822,9 @@ Search mode skips label lookup and label-membership checks. Raw queries are not 
 
 Output identifies the contact and label or search,
 shows inspected-message and new-sender counts in progress, then existing email entries and additions.
+When no additions are found, it reports no changes without an empty additions list or selection
+prompt. Malformed-message warnings remain visible. A plain-text search presents senders from the
+matching messages together; address/domain grouping requires supported `from:`/`to:` criteria.
 
 ### Excluding senders
 

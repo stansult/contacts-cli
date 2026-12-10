@@ -73,7 +73,7 @@ def test_search_manual_exclusions(api, server, monkeypatch, capsys, tmp_path):
     exclusions.write_text("trash@example.com\n")
     monkeypatch.setattr(cli, "connect_with_authorization", lambda *args: api)
     assert cli.main(ARGS + ["--exclude", "new@example.com", "--exclude-file", str(exclusions)]) == 0
-    assert "Proposed additions: 0" in capsys.readouterr().out
+    assert "No additions needed; no update made." in capsys.readouterr().out
     assert not any("/messages/" in call[1] for call in server.calls)
     assert server.writes == 0
 

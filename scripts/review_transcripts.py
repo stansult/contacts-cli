@@ -19,6 +19,7 @@ CATALOGS = (
     "usability-field-phone.json",
     "usability-contact-all.json",
 )
+COLLECTION_CATALOG = "usability-collect-email.json"
 
 
 def revision():
@@ -86,6 +87,7 @@ def main():
             "-m",
             "pytest",
             "tests/test_usability_transcripts.py",
+            "tests/test_collect_email_transcripts.py",
             "--transcript-dir",
             str(folder),
             "-q",
@@ -97,7 +99,7 @@ def main():
     (folder / "pytest.log").write_text(result.stdout + result.stderr)
     scenarios = [
         case
-        for catalog in CATALOGS
+        for catalog in (*CATALOGS, COLLECTION_CATALOG)
         for case in json.loads((ROOT / "tests/fixtures" / catalog).read_text())
     ]
     expected = sum(len(case.get("geometries", [[100, 25]])) for case in scenarios)

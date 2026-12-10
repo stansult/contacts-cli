@@ -122,6 +122,6 @@ def test_all_excluded_apply_is_noop(api, server, monkeypatch, capsys):
     before = deepcopy(server.person)
     assert cli.main(ARGS + ["--exclude", "*", "--apply"]) == 0
     output = capsys.readouterr()
-    assert "Proposed additions: 0" in output.out or "Adding: 0" in output.out
+    assert "No additions needed; no update made." in output.out
     assert "No additions needed" in output.out
     assert server.person == before and server.writes == 0

@@ -2866,3 +2866,19 @@ turned Back into cancellation also failed with unconsumed retry answers; no faul
 `test_candidate_company.py` verifies q/EOF still cancel rather than restarting search. Focused
 collection, copying, navigation, and shared-selection checks passed (158 tests), and the resulting
 Back/retry transcripts were reviewed. Generic single-contact selectors are unchanged.
+
+### Command discovery and sender-collection transcripts
+
+`test_collect_email_transcripts.py` uses `usability-collect-email.json` for parser/help discovery
+and complete sender-collection interactions. It is included in `make review-transcripts` alongside
+the established editing catalog. Assertions cover no account access for help/errors, exact selected
+addresses and unrelated-field preservation, rerun no-ops, cancellation/EOF, interrupted header reads,
+explicit apply, redirected preview, rejection and unverified readback. An independent fake-transport
+contract distinguishes rejected writes from saved data whose verification read fails.
+
+Eight initial regression scenarios failed before the help/error guidance, plain-search note, and
+empty-list fixes. Two follow-up regressions covered the root command description and malformed-only
+summary. Existing no-op expectations were updated to the same contract; warning-only scans still
+report malformed-message evidence. Narrow/normal/tall scenarios use explicit intentional paths:
+pages only where the rendered list requires them, full views otherwise. Review findings and limits
+are recorded in the [usability review](usability-review.md#command-discovery-and-collect-email-review).

@@ -24,6 +24,7 @@ every CLI command. Add representative cases as other command families receive us
 | Email and phone edits | Single/batch additions and removals, mixed existing/missing entries, equivalent inputs, successful-command reruns, Keep/Replace, accept/keep remaining conflicts, reselection, cancellation, primary-preserving duplicate consolidation, duplicate removal, partial rejection |
 | Email and phone listings | Duplicate references, empty contacts, compact/full/page views, explicit wide and narrow terminal sizes |
 | Phone-specific cases | Distinct extensions, equivalent extension spellings, wildcard extension removal, international formatting with unsupported local numbers, formatting partial failure |
+| Command discovery and email collection | Root/collection help, plural help, missing or conflicting arguments, source/destination distinction, grouped/plain searches, exclusions, selection/Back, cancellation, no-ops, interrupted discovery, rejected/unverified saves, redirected preview and explicit apply |
 
 | Artifact | Purpose |
 | --- | --- |
@@ -54,6 +55,8 @@ scenario combinations live in `tests/fixtures/usability-scenarios.json` and
 `tests/fixtures/usability-label-custom.json`; the runner lives in
 `tests/test_usability_transcripts.py`. Normal `make check` runs their assertions without exporting
 permanent artifacts. `tests/transcript_capture.py` is reusable capture infrastructure.
+`tests/fixtures/usability-collect-email.json` and `tests/test_collect_email_transcripts.py` supply
+command-discovery and sender-collection scenarios to the same generator and index.
 
 Capture contracts are tested independently in `tests/test_transcript_capture.py`: answer echo,
 missing/extra responses, EOF, pager boundaries, carriage-return handling, artifact contents, and
@@ -478,3 +481,33 @@ ordinary search text as an editor shortcut.
 searches, twelve results, pages/full view, invalid selections, Back/Enter, a retry by ID, and unchanged
 source/discovery/save state. Review these with `CONTACTS_CLI_SAVE_TRANSCRIPTS`; cancellation/EOF
 coverage lives in `test_candidate_company.py`.
+
+## Command discovery and collect-email review
+
+The sender-collection catalog runs the real parser and CLI with the existing fake Google transport.
+Help and argument failures must not authorize or make requests. Message-search fixtures explicitly
+map queries to message IDs; they do not emulate Gmail's text-search semantics. Saving scenarios
+check exact appended addresses, preserved original entries and unrelated fields, and repeat no-ops.
+Rejection and post-write readback failure are independently checked against the fake transport.
+
+The initial review found and corrected:
+
+- Required-option errors did not explain that the Gmail source and destination contact are separate.
+  Help and command-specific errors now describe both and show a complete example. Help points to
+  `collect-contact` for discovering people and creating contacts.
+- Plain-text searches displayed a technical “Ungrouped” note. They now explain that the list contains
+  senders from matching Gmail messages and ask the user to review which belong on the contact.
+- Empty results and successful-command reruns printed a zero-entry preview before the no-op message.
+  The no-op now omits that empty preview, while retaining any malformed-message warnings.
+
+Review the matching/other sender choice, exact and wildcard exclusions, subset selection and Back,
+invalid answers, cancellation/EOF, explicit apply, redirected preview, interruption before saving,
+and rejected versus unverified saves. Help is captured at 38×12, 90×24 and 140×65; long sender lists
+exercise actual paging on a small terminal and full views on fitting layouts. The capture does not
+emulate terminal soft wrapping of ordinary help text or animation.
+
+Eight initial regressions failed against the previous wording/no-op output. Two follow-up
+regressions caught the vague root command description and irrelevant valid-sender advice on a
+malformed-only scan. All passed after the fixes. Reviewed baseline and final transcripts are temporary local evidence; the catalog and these
+findings are durable. This review does not cover browser authorization, real Gmail search semantics,
+or exhaustive sender-label ambiguity combinations.

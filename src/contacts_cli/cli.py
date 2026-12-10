@@ -43,6 +43,34 @@ from .timing import CommandTimer, read_input
 from .url_email_add import run_url_add
 from .web_emails import fetch_addresses, validate_url
 
+COLLECTION_USAGE = (
+    "Message source: --search or --label.\n"
+    "Destination: --contact identifies the existing contact to update."
+)
+
+
+def collection_usage():
+    from .collect_contact import command_invocation
+
+    invocation = command_invocation()
+    if Path(invocation[0]) == Path.cwd() / "contacts-cli":
+        invocation = ["./contacts-cli"]
+    example = shlex.join(
+        invocation + ["collect-email", "--search", "Jane Example", "--contact", "Jane Example"]
+    )
+    return COLLECTION_USAGE + "\nExample: " + example
+
+
+class CommandParser(argparse.ArgumentParser):
+    """Keep argparse validation, with optional command-specific recovery guidance."""
+
+    usage_hint = None
+
+    def error(self, message):
+        if self.usage_hint:
+            message += "\n\n" + self.usage_hint
+        super().error(message)
+
 
 class SingleValue(argparse.Action):
     """Reject repetition instead of argparse's usual last-value-wins behavior."""
@@ -121,7 +149,7 @@ def add_contact_filters(command, *, label_alias=False):
 
 
 def parser() -> argparse.ArgumentParser:
-    result = argparse.ArgumentParser(
+    result = CommandParser(
         description="Work with Google contacts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Use contacts-cli COMMAND --help for options.\n"
@@ -265,25 +293,26 @@ def parser() -> argparse.ArgumentParser:
     )
     sync = commands.add_parser(
         "collect-email",
-        help="Preview or append Gmail senders to an existing contact",
+        help="Add Gmail sender addresses to one existing contact",
         description=(
-            "Preview missing From addresses from a Gmail label or search for one contact.\n"
-            "Select addresses and confirm before saving."
+            "Add sender (From) addresses from Gmail messages to one existing contact.\n"
+            "Select addresses and confirm before saving.\n\n"
+            + collection_usage()
+            + "\n\nTo discover people and create contacts instead, use collect-contact."
         ),
     )
+    sync.usage_hint = collection_usage()
     sync.add_argument(
         "--diagnostics", action="store_true", help="Save detailed local API run diagnostics"
     )
     source = sync.add_mutually_exclusive_group(required=True)
-    source.add_argument("--label", help="Find sender addresses in messages with this Gmail label")
-    source.add_argument(
-        "--search", help="Find sender addresses in messages matching this Gmail search"
-    )
+    source.add_argument("--label", help="Message source: Gmail label (not a contact label)")
+    source.add_argument("--search", help="Message source: Gmail query (not a saved-contact search)")
     sync.add_argument(
         "--contact",
         action=SingleValue,
         required=True,
-        help="Contact URL, ID, full name/company-only name, email, or complete phone number",
+        help="Destination contact: URL, ID, full name/company-only name, email, or complete phone number",
     )
     sync.add_argument(
         "--apply",
@@ -319,7 +348,7 @@ def parser() -> argparse.ArgumentParser:
     )
     collection = commands.add_parser(
         "collect-contact",
-        help="Discover and review Gmail participants as proposed contacts",
+        help="Create or update contacts from Gmail participants",
         description="Discover unique From/To/Cc addresses from a Gmail label or search.\n"
         "Select participants, then combine addresses or choose a personal name or company.\n"
         "Choose a company name without copying unrelated fields.\n"
@@ -965,6 +994,18 @@ def run(args, api) -> int:
         )
     plan = make_plan(person, scan)
     counts(existing_entries=len(person.get("emailAddresses", [])), additions=len(plan.additions))
+    for problem in scan.problems:
+        emit(f"Warning: {problem}", file=sys.stderr)
+    if scan.problems:
+        emit(
+            "Skipped messages contributed no addresses"
+            + ("; valid senders can still be added." if plan.additions else "."),
+            file=sys.stderr,
+        )
+    if not plan.additions:
+        emit("No additions needed; no update made.")
+        outcome("no_changes")
+        return 0
     emit(f"Existing email entries: {len(person.get('emailAddresses', []))}", primary=False)
     entries = [addition_entry(plan, address) for address in plan.additions]
     heading = "\nAdding" if args.apply else "\nProposed additions"
@@ -996,17 +1037,10 @@ def run(args, api) -> int:
             heading,
             rows,
             note=(
-                "Ungrouped: no full addresses or domains in from:/to: criteria."
+                "Senders from matching Gmail messages; review which belong on this contact."
                 if args.search is not None and entries
                 else None
             ),
-        )
-    for problem in scan.problems:
-        emit(f"Warning: {problem}", file=sys.stderr)
-    if scan.problems:
-        emit(
-            "Skipped messages contributed no addresses; valid senders can still be added.",
-            file=sys.stderr,
         )
     if grouped:
         if other and interactive and not args.apply and not exclude_other:
@@ -1041,10 +1075,6 @@ def run(args, api) -> int:
             emit("No additions selected; no update made.")
             outcome("no_changes")
             return 0
-    if not plan.additions:
-        emit("No additions needed; no update made.")
-        outcome("no_changes")
-        return 0
     approved = args.apply
     if interactive and not args.apply:
         selected_numbers = review_address_additions(rows)

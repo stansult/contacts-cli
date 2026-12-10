@@ -28,7 +28,7 @@ def test_files_and_addresses_combine_and_are_reread(api, server, monkeypatch, tm
     ]
     assert cli.main(args) == 0
     output = capsys.readouterr().out
-    assert "Proposed additions: 0" in output
+    assert "No additions needed; no update made." in output
     for call in server.calls:
         if call[1].endswith("/messages"):
             query = call[2]["q"][0]

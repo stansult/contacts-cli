@@ -54,7 +54,7 @@ def test_group_empty_and_fallback(api, server, monkeypatch, capsys, query, match
         assert "Other senders:" not in output
         assert (
             "Proposed additions: 2 entries\n"
-            "Ungrouped: no full addresses or domains in from:/to: criteria.\n\n"
+            "Senders from matching Gmail messages; review which belong on this contact.\n\n"
             "  1. new@example.com"
         ) in output
     else:
@@ -156,7 +156,7 @@ def test_no_additions_keeps_simple_noop(api, server, monkeypatch, capsys):
     assert cli.main(["collect-email", "--contact", "c123", "--search", query, "--apply"]) == 0
     output = capsys.readouterr().out
     assert "Ungrouped:" not in output
-    assert "Adding: 0 entries" in output
+    assert "Adding: 0 entries" not in output
     assert "Other senders:" not in output
     assert server.writes == 0
 
