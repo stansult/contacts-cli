@@ -45,7 +45,9 @@ synchronized with the implementation.
 - `email_edit_ui.py` selects single-contact email changes, including individual duplicate removals.
   `batch_email_addition.py` selects batch proposals before conflict review; `email_conflicts.py`
   shares conflict choices, and `batch_email_edit.py` shares guarded batch saving and outcomes.
-- `field_inputs.py` validates partial Person additions and removal selectors; `field_edit.py`
+- `field_inputs.py` validates inline and partial Person additions and removal selectors.
+  `field_schema.py` shares writable paths/types with JSON validation; `field_reference.py` supplies
+  offline field discovery from those definitions. `field_edit.py`
   plans generic entry edits and verifies multi-field updates using the existing merge reviewer.
   `field_edit_ui.py` describes entry changes. `field_change_groups.py` identifies shared details
   and independent conflicts; `shared_changes.py` renders groups and reviews bulk/subset decisions.

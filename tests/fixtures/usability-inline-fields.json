@@ -1,0 +1,168 @@
+[
+  {
+    "id": "inline-companies-add-repeat",
+    "description": "Inline fields: companies-add-repeat",
+    "count": 1,
+    "saved": {},
+    "args": [
+      "--field",
+      "organizations.name",
+      "Carta, Inc.",
+      "--field",
+      "organizations.name",
+      "eShares, Inc."
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "organizations": [
+          {
+            "name": "Carta, Inc."
+          },
+          {
+            "name": "eShares, Inc."
+          }
+        ]
+      }
+    },
+    "rerun": true
+  },
+  {
+    "id": "inline-company-object-cancel",
+    "description": "Inline fields: company-object-cancel",
+    "count": 1,
+    "saved": {},
+    "args": [
+      "--field",
+      "organizations",
+      "{\"name\":\"Example Company\",\"title\":\"Advisor\"}"
+    ],
+    "answers": [
+      "n"
+    ],
+    "expected": {
+      "writes": 0,
+      "exit": 0,
+      "fields": {}
+    }
+  },
+  {
+    "id": "inline-remove-object-and",
+    "description": "Inline fields: remove-object-and",
+    "count": 1,
+    "saved": {
+      "organizations": [
+        {
+          "name": "Example",
+          "title": "Old"
+        },
+        {
+          "name": "Example",
+          "title": "New"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "organizations",
+      "{\"name\":\"Example\",\"title\":\"Old\"}"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "organizations": [
+          {
+            "name": "Example",
+            "title": "New"
+          }
+        ]
+      }
+    },
+    "command": "remove-field",
+    "rerun": true
+  },
+  {
+    "id": "inline-remove-paths-or",
+    "description": "Inline fields: remove-paths-or",
+    "count": 1,
+    "saved": {
+      "organizations": [
+        {
+          "name": "Example",
+          "title": "New"
+        },
+        {
+          "name": "Other",
+          "title": "Old"
+        },
+        {
+          "name": "Keep"
+        }
+      ]
+    },
+    "args": [
+      "--field",
+      "organizations.name",
+      "Example",
+      "--field",
+      "organizations.title",
+      "Old"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "organizations": [
+          {
+            "name": "Keep"
+          }
+        ]
+      }
+    },
+    "command": "remove-field",
+    "rerun": true
+  },
+  {
+    "id": "inline-nested-date",
+    "description": "Inline fields: nested-date",
+    "count": 1,
+    "saved": {},
+    "args": [
+      "--field",
+      "events.date",
+      "{\"year\":2020,\"month\":4,\"day\":5}"
+    ],
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "exit": 0,
+      "fields": {
+        "events": [
+          {
+            "date": {
+              "year": 2020,
+              "month": 4,
+              "day": 5
+            }
+          }
+        ]
+      }
+    },
+    "rerun": true
+  }
+]

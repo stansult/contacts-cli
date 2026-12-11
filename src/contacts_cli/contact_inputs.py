@@ -25,6 +25,29 @@ FIELDS = {
     "nicknames",
 }
 SINGLETONS = {"names", "biographies", "birthdays"}
+REQUIRED_PROPERTIES = {
+    "emailAddresses": ("value",),
+    "phoneNumbers": ("value",),
+    "urls": ("value",),
+    "biographies": ("value",),
+    "nicknames": ("value",),
+    "events": ("date",),
+    "birthdays": ("date",),
+    "userDefined": ("key", "value"),
+}
+IDENTITY_PROPERTIES = {
+    "names": ("givenName", "familyName", "middleName", "unstructuredName"),
+    "organizations": ("name", "title", "department"),
+}
+
+
+def property_error(ref, key, prop):
+    """One property allowlist for JSON validation, inline paths and discovery."""
+    if prop is None or prop.get("readOnly") or key == "metadata":
+        return "unsupported or generated field"
+    if ref == "Birthday" and key == "text":
+        return "use a structured date instead of deprecated birthday text"
+    return None
 
 
 def invalid(path, message):
@@ -65,10 +88,8 @@ def validate_schema(value, schema, schemas, path, *, partial_dates=False):
         for key, item in value.items():
             prop = props.get(key)
             child = f"{path}.{key}"
-            if prop is None or prop.get("readOnly") or key == "metadata":
-                invalid(child, "unsupported or generated field")
-            if ref == "Birthday" and key == "text":
-                invalid(child, "use a structured date instead of deprecated birthday text")
+            if issue := property_error(ref, key, prop):
+                invalid(child, issue)
             validate_schema(item, prop, schemas, child, partial_dates=partial_dates)
         if ref == "Date":
             if partial_dates:
@@ -106,21 +127,9 @@ def validate_schema(value, schema, schemas, path, *, partial_dates=False):
 
 
 def validate_entry(field, entry, path):
-    required = {
-        "emailAddresses": "value",
-        "phoneNumbers": "value",
-        "urls": "value",
-        "biographies": "value",
-        "nicknames": "value",
-        "events": "date",
-        "birthdays": "date",
-    }
-    if field in required and required[field] not in entry:
-        invalid(f"{path}.{required[field]}", "required field is missing")
-    if field == "userDefined":
-        for key in ("key", "value"):
-            if key not in entry:
-                invalid(f"{path}.{key}", "required field is missing")
+    for key in REQUIRED_PROPERTIES.get(field, ()):
+        if key not in entry:
+            invalid(f"{path}.{key}", "required field is missing")
     if field == "emailAddresses":
         try:
             bare_address(entry["value"])
@@ -150,13 +159,11 @@ def validate_entry(field, entry, path):
             valid = False
         if not valid:
             invalid(f"{path}.value", "expected an http:// or https:// URL with a host")
-    if field == "names" and not any(
-        entry.get(k) for k in ("givenName", "familyName", "middleName", "unstructuredName")
-    ):
+    if field == "names" and not any(entry.get(k) for k in IDENTITY_PROPERTIES["names"]):
         invalid(path, "provide a given, family, middle, or unstructured name")
     if field == "addresses" and not any(k != "type" for k in entry):
         invalid(path, "provide at least one address component")
-    if field == "organizations" and not any(entry.get(k) for k in ("name", "title", "department")):
+    if field == "organizations" and not any(entry.get(k) for k in IDENTITY_PROPERTIES[field]):
         invalid(path, "provide a company, title, or department")
     if (
         field == "addresses"

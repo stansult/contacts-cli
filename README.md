@@ -17,7 +17,7 @@ is useful when the work starts from a file, a Gmail search, or the same change a
 | Update a set of contacts | Find them by name, email, phone, company, or label; select changes and confirm once |
 | Clean up email and phone entries | Remove extra occurrences within each contact, retain primary entries, or standardize phone formatting |
 | Apply information from a list | Read contact identifiers and email addresses from separate text files; add labels, emails, or custom fields |
-| Edit other contact details in batches | Add or remove websites, companies, addresses, names, Notes, dates, and nicknames using partial JSON |
+| Edit other contact details in batches | Add or remove websites, companies, addresses, names, Notes, dates, and nicknames using inline fields or partial JSON |
 | Copy a contact as a starting point | Duplicate editable fields and optionally replace the name, emails, or phones and omit the photo |
 
 Changes are previewed before saving, and saved results are verified. Long lists offer full or
@@ -189,13 +189,15 @@ use `format-phone` separately to standardize it. Exact removal includes the exte
 ## Edit other contact fields
 
 ```sh
+./contacts-cli list-fields organizations
+./contacts-cli add-field --contact Carta --field organizations.name 'eShares, Inc.'
 ./contacts-cli add-field --company Example --file additions.json
 ./contacts-cli remove-field --contact 'Jane Doe' --file removals.json
 ./contacts-cli remove-field --contact 'Jane Doe' --clear biographies
 ```
 
-Use partial Person JSON for names, companies, addresses, websites, Notes, birthdays, events,
-nicknames, custom key/value fields, emails, and phones. Omitted email/phone labels preserve saved data;
+Use inline `--field PATH VALUE` or partial Person JSON for names, companies, addresses, websites,
+Notes, birthdays, events, nicknames, custom key/value fields, emails, and phones. Omitted email/phone labels preserve saved data;
 phone edits retain saved formatting and distinguish extensions.
 Review additions or conflicts, select individual removals, and confirm once.
 See [generic field editing](docs/field-editing.md) for file examples and clearing rules.

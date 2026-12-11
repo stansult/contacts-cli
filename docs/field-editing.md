@@ -4,8 +4,9 @@
 [Multiple-contact rules](batch-contacts.md) · [Contact JSON format](contact-input.md)
 
 Use `add-field` and `remove-field` to edit existing contacts without importing a complete contact
-record. These commands accept one partial Google Person JSON object and apply it to each resolved
-contact. They do not create contacts. Silent plural aliases `add-fields` and `remove-fields` work.
+record. These commands accept inline fields or one partial Google Person JSON object and apply
+them to each resolved contact. They do not create contacts. Silent plural aliases `add-fields`
+and `remove-fields` work.
 
 ## Supported fields
 
@@ -32,6 +33,55 @@ is editable through these commands.
 File errors distinguish missing/unreadable files, invalid UTF-8, and invalid JSON before
 authorization. Syntax errors identify the path, line, and column; duplicate keys and nonstandard
 constants identify the rejected content.
+
+## Inline inputs and field discovery
+
+Find the real field and property names without connecting to Google:
+
+```sh
+./contacts-cli list-fields
+./contacts-cli list-fields organizations
+```
+
+`list-field` (also `list-fields`) lists supported editable fields. Supply a field name for
+writable property paths, types, addition requirements, removal matching rules, and examples.
+It uses the bundled schema used to validate JSON files. Generated properties are excluded.
+To inspect a contact's saved values instead, use `list-contact --all-fields` with a target.
+
+Use repeatable `--field PATH VALUE` instead of `--file` for inline edits:
+
+```sh
+./contacts-cli add-field --contact Carta \
+  --field organizations.name 'Carta, Inc.' \
+  --field organizations.name 'eShares, Inc.'
+./contacts-cli add-field --contact 'Jane Example' \
+  --field organizations '{"name":"Example Company","title":"Advisor"}'
+./contacts-cli add-field --contact 'Jane Example' \
+  --field birthdays.date '{"month":2,"day":3}'
+./contacts-cli remove-field --contact 'Jane Example' \
+  --field organizations '{"name":"Example Company","title":"Advisor"}'
+```
+
+Each `--field` creates one independent entry or removal selector. Adjacent paths are **not**
+combined: use one JSON object when properties belong to the same entry. Repeating a path adds
+separate entries; singleton fields such as `names` still accept only one supplied entry.
+Real Google property names are case-sensitive; friendly aliases and array indexes are not supported.
+Nested object paths work, for example `events.date.year 2020`.
+
+Text values stay literal, including `null`, numeric text, or JSON-looking Notes. Integers and
+booleans use JSON syntax (`2020`, `true`, `false`); object paths require one nonempty JSON object.
+Quote values containing spaces or shell characters. Generic phone/email values do not interpret
+` - label`: supply `value` and `type` in one object. The same validation and conflict rules apply
+as for files; inline syntax does not enable additional fields or generated properties.
+
+For removal, supplied properties in one object must all match (AND); separate inputs offer the
+union of matching entries (OR). **Removal deletes the whole selected entry**, not just the named
+property. Other properties on that entry are removed too. Partial selectors need not satisfy
+addition requirements. Empty values and JSON null never clear fields.
+
+Use either `--field` or `--file`, never both. `remove-field --clear FIELD` may accompany either
+input form for different fields, but cannot overlap selectors for the same field. As with files,
+previews, entry selection, conflict review, confirmation, and saved-result verification remain in place.
 
 ## Choose contacts
 

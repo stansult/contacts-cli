@@ -511,3 +511,24 @@ regressions caught the vague root command description and irrelevant valid-sende
 malformed-only scan. All passed after the fixes. Reviewed baseline and final transcripts are temporary local evidence; the catalog and these
 findings are durable. This review does not cover browser authorization, real Gmail search semantics,
 or exhaustive sender-label ambiguity combinations.
+
+## Inline generic fields and field discovery
+
+`usability-inline-fields.json` exercises repeated company additions, structured-entry cancellation,
+nested dates, AND properties within one removal object, OR across independent selectors, and
+repeat no-ops. It uses the existing transport contract and checks complete contact outcomes.
+The command-discovery catalog also captures `list-field`/`list-fields`, add/remove help, the field
+catalog, and company/custom-field references. Local reference scenarios forbid authorization and
+requests. Company definitions cover 38×12 paging and 80×24/140×65 full views.
+
+Review found three presentation improvements: property descriptions needed indentation beneath
+their paths, examples needed the executable and a target, and a narrow first page contained only
+explanatory text. Descriptions and examples were corrected; type guidance now stays outside the
+paginated list. A regression failed on the empty first page and passed after the correction.
+Whole-entry removals remain explicit in help, reference text, and the actual removal preview. No new live API behavior is introduced; inline inputs feed the existing edit/review path.
+
+The initial regression run failed for missing inline input and discovery support. A subsequent
+controlled fault discarded earlier repeated entries; the independent-entry regression failed and
+passed again with the correct implementation restored. Typed/path rejection and JSON equivalence
+are covered in `test_inline_fields.py`; transcript assertions do not substitute for reading output.
+Generated transcripts stay ignored and disposable; these catalogs and findings are durable.

@@ -1,13 +1,11 @@
 """Partial Person edits and removal selectors, independent of creation identity rules."""
 
-import json
 from copy import deepcopy
-
-from googleapiclient.discovery_cache import get_static_doc
 
 from .contact_inputs import SINGLETONS, invalid, load_json_file, validate_entry, validate_schema
 from .contact_merge import guard_size
 from .errors import SyncError
+from .field_schema import inline_value, path_schema, people_schemas
 
 EDIT_FIELDS = (
     "names",
@@ -24,7 +22,9 @@ EDIT_FIELDS = (
 )
 
 
-def load_field_edits(path, *, remove=False, clear=()):
+def load_field_edits(path, *, remove=False, clear=(), fields=()):
+    if path is not None and fields:
+        raise SyncError("--field cannot be combined with --file.")
     clear = list(dict.fromkeys(clear))
     if any(field not in EDIT_FIELDS for field in clear):
         raise SyncError("--clear supports only: " + ", ".join(EDIT_FIELDS))
@@ -35,9 +35,19 @@ def load_field_edits(path, *, remove=False, clear=()):
         data = load_json_file(path, encoding="utf-8-sig")
         if not isinstance(data, dict) or not data:
             invalid("Edit file", "expected one nonempty Person object, not an array")
+    schemas = people_schemas()
+    for number, (field_path, value) in enumerate(fields, 1):
+        field, *parts = field_path.split(".")
+        location = f"--field #{number} ({field_path})"
+        if field not in EDIT_FIELDS:
+            invalid(location, "unsupported edit field; use list-fields to see supported fields")
+        schema = path_schema(field, parts, schemas, location)
+        entry = inline_value(value, schema, schemas, location)
+        for key in reversed(parts):
+            entry = {key: entry}
+        data.setdefault(field, []).append(entry)
     if not data and not clear:
-        raise SyncError("Supply --file" + (" or --clear." if remove else "."))
-    schemas = json.loads(get_static_doc("people", "v1"))["schemas"]
+        raise SyncError("Supply --field or --file" + (" or --clear." if remove else "."))
     for field, entries in data.items():
         if field not in EDIT_FIELDS:
             invalid(
@@ -52,6 +62,8 @@ def load_field_edits(path, *, remove=False, clear=()):
             invalid(field, "only one supplied entry is allowed")
         for index, entry in enumerate(entries):
             location = f"{field}[{index}]"
+            if fields:
+                location = "--field " + location
             validate_schema(
                 entry,
                 schemas["Person"]["properties"][field]["items"],

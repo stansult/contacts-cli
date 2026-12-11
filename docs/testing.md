@@ -346,3 +346,17 @@ body formats and unrelated endpoints in the fake transport before testing the pr
 
 API contracts: [message listing](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list)
 and [message metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get).
+
+### Inline field inputs and discovery
+
+For inline parsing, existing JSON validation, edit outcomes, and help links:
+
+```sh
+uv run pytest tests/test_inline_fields.py tests/test_field_edit.py \
+  tests/test_contact_inputs.py tests/test_help_reference.py
+```
+
+`test_inline_fields.py` checks equivalence for every supported field, typed/nested inputs, generated-property rejection, independent repeated entries,
+removal AND/OR semantics, and clear/select combinations. Field discovery must remain offline.
+The [transcript review](usability-review.md#inline-generic-fields-and-field-discovery) adds real
+CLI previews, repeat no-ops, cancellation, help, and terminal geometry checks.

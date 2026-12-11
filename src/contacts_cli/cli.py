@@ -745,23 +745,36 @@ def parser() -> argparse.ArgumentParser:
             ),
         )
         custom_commands.append(custom)
+    field_listing = commands.add_parser(
+        "list-field",
+        help="List editable field definitions, properties and examples (no Google access)",
+        description="List supported editable fields, or inspect a field's writable properties.\n"
+        "Shows add requirements, removal matching and inline examples without Google access.\n"
+        "To inspect saved data instead, use list-contact --all-fields.",
+    )
+    field_listing.add_argument(
+        "field_name", nargs="?", metavar="FIELD", help="Exact field name, for example organizations"
+    )
     generic_commands = []
     for action in ("add", "remove"):
         command = commands.add_parser(
             f"{action}-field",
-            help=f"{action.title()} supported contact fields using JSON",
+            help=f"{action.title()} contact fields using inline values or JSON",
             description=(
                 "Edit names, companies, addresses, websites, Notes, dates, nicknames, custom fields, emails, and phones.\n"
-                "Use one partial Person JSON object for all selected contacts.\n"
+                "Use repeated --field PATH VALUE or one partial Person JSON file.\n"
                 "Select proposed edits, review independent changes in groups, then confirm.\n"
                 "Individual review starts with the current group before the next group.\n"
                 "Ambiguous matches require choosing one saved entry; other entries stay unchanged."
                 if action == "add"
-                else "Remove complete stored entries matching supplied JSON properties.\n"
+                else "Remove complete stored entries matching --field PATH VALUE or JSON selectors.\n"
+                "A property path selects whole entries, not just that property.\n"
                 "Selectors may omit properties; --clear offers every entry in a field.\n"
                 "Email addresses and custom key/value selectors ignore case; stored occurrences stay selectable.\n"
                 "Select removals across contacts, then confirm once."
-            ),
+            )
+            + "\nEach --field supplies a separate entry/selector; use one JSON object for combined properties.\n"
+            "Use list-fields FIELD for paths, types, requirements and examples.",
         )
         command.add_argument(
             "--contact",
@@ -771,11 +784,19 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument(
             "--contact-file", type=Path, help="UTF-8 contact identifiers, one per line"
         )
-        command.add_argument(
+        inputs = command.add_mutually_exclusive_group(required=action == "add")
+        inputs.add_argument(
             "--file",
             type=Path,
-            required=action == "add",
             help="UTF-8 partial Person JSON object; additions or removal selectors",
+        )
+        inputs.add_argument(
+            "--field",
+            nargs=2,
+            action="append",
+            default=[],
+            metavar=("PATH", "VALUE"),
+            help="Exact field/property path and typed value, or field and JSON object (repeatable)",
         )
         if action == "remove":
             from .field_inputs import EDIT_FIELDS
@@ -837,6 +858,7 @@ def parser() -> argparse.ArgumentParser:
         **dict(zip(label_commands, ("list-label", "add-label", "remove-label"), strict=True)),
         **dict.fromkeys(custom_commands, "add-custom-field-and-remove-custom-field"),
         **dict.fromkeys(generic_commands, "add-field-and-remove-field"),
+        field_listing: "list-field",
         validation: "validate-contact",
         setup: "authorization",
     }
@@ -855,6 +877,7 @@ def parser() -> argparse.ArgumentParser:
         *custom_commands,
         *generic_commands,
         validation,
+        field_listing,
         *editing,
     ):
         top_level = command is result
@@ -1233,7 +1256,7 @@ def main(argv=None) -> int:
     aliases.update(
         {f"{action}-phones": f"{action}-phone" for action in ("list", "add", "remove", "format")}
     )
-    aliases.update({f"{action}-fields": f"{action}-field" for action in ("add", "remove")})
+    aliases.update({f"{action}-fields": f"{action}-field" for action in ("add", "remove", "list")})
     aliases["sender-sync"] = "collect-email"
     aliases["collect-contacts"] = "collect-contact"
     aliases["list-contacts"] = "list-contact"
@@ -1350,6 +1373,10 @@ def execute_command(args):
 def run_command(args):
     api = None
     try:
+        if args.command == "list-field":
+            from .field_reference import show_fields
+
+            return show_fields(args.field_name)
         if args.command == "collect-contact":
             from .collect_contact import run_collect_contact
 
@@ -1426,7 +1453,10 @@ def run_command(args):
             from .field_inputs import load_field_edits
 
             args.field_edits = load_field_edits(
-                args.file, remove=args.command == "remove-field", clear=getattr(args, "clear", ())
+                args.file,
+                remove=args.command == "remove-field",
+                clear=getattr(args, "clear", ()),
+                fields=args.field,
             )
         elif args.command == "add-custom-field":
             for number, (key, value) in enumerate(args.field, 1):

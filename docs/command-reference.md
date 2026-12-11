@@ -18,7 +18,7 @@ or `[Y/n]`, with the capital letter indicating the Enter default.
 - [Phone listing, addition, and removal](#list-phone-and-remove-phone)
 - [Format-phone](#format-phone)
 - [List-label](#list-label), [add-label](#add-label), [remove-label](#remove-label), [label choices](#label-choices-and-output)
-- [Generic field edits](#add-field-and-remove-field)
+- [Field discovery](#list-field), [generic field edits](#add-field-and-remove-field)
 - [Custom fields](#add-custom-field-and-remove-custom-field), [validate-contact](#validate-contact),
   [authorization](#authorization)
 - [Active timing](#active-timing), [network timeouts](#network-timeouts)
@@ -2055,6 +2055,18 @@ retry; uncertain writes are never replayed.
 
 API contract: [updateContact field masks and source etags](https://developers.google.com/people/api/rest/v1/people/updateContact).
 
+## List-field
+
+```sh
+./contacts-cli list-fields
+./contacts-cli list-fields organizations
+```
+
+List supported editable field definitions locally, without Google authorization. A field argument
+shows writable paths, value types, addition requirements, removal rules, and examples. Both
+`list-field` and `list-fields` work. This describes the schema, not saved contact values; use
+`list-contact --all-fields` to inspect contacts. Long definitions use the shared full/page viewer.
+
 ## Add-field and remove-field
 
 ```sh
@@ -2064,10 +2076,17 @@ API contract: [updateContact field masks and source etags](https://developers.go
 ```
 
 Edit names, organizations, addresses, URLs, Notes, birthdays, events, nicknames, custom
-fields, emails, and phones using one partial Person JSON object. Target inputs and search filters follow
-the shared batch rules.
+fields, emails, and phones using repeatable `--field PATH VALUE` or one partial Person JSON file.
+Target inputs and search filters follow the shared batch rules.
 `add-field` fills missing information and reviews conflicts; `remove-field` selects complete
 stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
+
+For example, `--field organizations.name 'Example Company'` supplies one company entry.
+Use `--field organizations '{"name":"Example Company","title":"Advisor"}'` for properties on
+the same entry. Separate inputs remain independent. `--field` and `--file` cannot be mixed.
+Removal matches whole entries: properties in one object use AND, separate selectors use OR.
+`--clear` can accompany selectors for other fields. See
+[inline inputs](field-editing.md#inline-inputs-and-field-discovery) for types and nested paths.
 
 Custom JSON uses `userDefined` with nonblank `key`/`value` pairs. Additions skip exact existing
 pairs; different values or case variants are separate additions, preserving saved duplicates.

@@ -499,5 +499,174 @@
       "Proposed additions: 0",
       "valid senders can still be added"
     ]
+  },
+  {
+    "id": "inline-catalog",
+    "description": "Field discovery: catalog",
+    "args": [
+      "list-fields"
+    ],
+    "answers": [
+      "v"
+    ],
+    "contains": [
+      "Supported editable fields",
+      "organizations",
+      "userDefined"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        80,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "inline-company-reference",
+    "description": "Field discovery: company-reference",
+    "args": [
+      "list-fields",
+      "organizations"
+    ],
+    "answers": [
+      "v"
+    ],
+    "contains": [
+      "organizations.name",
+      "organizations.current",
+      "organizations.startDate.year"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        80,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "inline-custom-reference",
+    "description": "Field discovery: custom-reference",
+    "args": [
+      "list-field",
+      "userDefined"
+    ],
+    "answers": [],
+    "contains": [
+      "Required: key, value",
+      "userDefined.key"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        80,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "inline-add-help",
+    "description": "Field discovery: add-help",
+    "args": [
+      "add-field",
+      "--help"
+    ],
+    "answers": [],
+    "contains": [
+      "--field PATH VALUE"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        80,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "inline-remove-help",
+    "description": "Field discovery: remove-help",
+    "args": [
+      "remove-field",
+      "--help"
+    ],
+    "answers": [],
+    "contains": [
+      "--field PATH VALUE",
+      "--clear"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        80,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "inline-list-help",
+    "description": "Field discovery: list-help",
+    "args": [
+      "list-fields",
+      "--help"
+    ],
+    "answers": [],
+    "contains": [
+      "FIELD"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        80,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "inline-reference-pages",
+    "description": "Field discovery: narrow terminal pages and full view",
+    "args": [
+      "list-fields",
+      "organizations"
+    ],
+    "answers": [
+      "p",
+      "q",
+      "v"
+    ],
+    "contains": [
+      "Page 1 of",
+      "organizations.startDate.year"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        38,
+        12
+      ]
+    ]
+  },
+  {
+    "id": "inline-reference-wide",
+    "description": "Field discovery: wide terminal",
+    "args": [
+      "list-fields",
+      "organizations"
+    ],
+    "answers": [
+      "v"
+    ],
+    "contains": [
+      "organizations.name",
+      "organizations.current"
+    ],
+    "local": true,
+    "geometries": [
+      [
+        140,
+        65
+      ]
+    ]
   }
 ]

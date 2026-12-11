@@ -18,6 +18,7 @@ CATALOGS = (
     "usability-field-email.json",
     "usability-field-phone.json",
     "usability-contact-all.json",
+    "usability-inline-fields.json",
 )
 COLLECTION_CATALOG = "usability-collect-email.json"
 
