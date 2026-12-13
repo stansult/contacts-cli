@@ -2,7 +2,9 @@
 
 import argparse
 import shlex
+import shutil
 import sys
+import textwrap
 from dataclasses import replace
 from pathlib import Path
 
@@ -72,6 +74,19 @@ class CommandParser(argparse.ArgumentParser):
         super().error(message)
 
 
+class FieldGroup(argparse.Action):
+    """Keep each --field independent and identify an unpaired property before authorization."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        groups = getattr(namespace, self.dest)
+        if len(values) % 2:
+            raise argparse.ArgumentError(
+                self,
+                f"group #{len(groups) + 1}: missing value for {values[-1]!r}. Use PATH VALUE [PROPERTY VALUE ...]",
+            )
+        setattr(namespace, self.dest, [*groups, values])
+
+
 class SingleValue(argparse.Action):
     """Reject repetition instead of argparse's usual last-value-wins behavior."""
 
@@ -121,7 +136,7 @@ def file_exclusions(paths):
     return addresses
 
 
-def add_contact_filters(command, *, label_alias=False):
+def add_contact_filters(command, *, label_alias=False, describe_target=False):
     group = command.add_argument_group("Find contacts")
     group.add_argument(
         "--search", help="Name/company-only text, complete email, phone suffix, contact ID, or URL"
@@ -141,26 +156,79 @@ def add_contact_filters(command, *, label_alias=False):
     group.add_argument(
         "--exact", action="store_true", help="Match complete names, phones, and companies"
     )
-    if not label_alias:
+    if describe_target:
+        group.description = (
+            "Use filters instead of --contact or --contact-file. All filters must match.\n"
+            "Combine --search only with --company or --filter-label."
+        )
+    elif not label_alias:
         command.description = (command.description or "") + (
             "\nFind contacts using filters, or supply --contact/--contact-file; do not mix them."
             "\nFilters combine with AND; --search combines only with --company/--filter-label."
         )
 
 
+COMMAND_GROUPS = {
+    "Contacts": ("list-contact", "add-contact", "remove-contact", "duplicate", "validate-contact"),
+    "Gmail": ("collect-email", "collect-contact"),
+    "Email addresses": ("list-email", "add-email", "remove-email"),
+    "Phone numbers": ("list-phone", "add-phone", "remove-phone", "format-phone"),
+    "Contact labels": ("list-label", "add-label", "remove-label"),
+    "Contact fields": (
+        "list-field",
+        "add-field",
+        "remove-field",
+        "add-custom-field",
+        "remove-custom-field",
+    ),
+    "Authorization": ("authorize",),
+}
+
+
+def add_command_guide(parser, summaries):
+    width = max(32, shutil.get_terminal_size().columns - 2)
+    column = max(map(len, summaries)) + 2
+    for heading, names in COMMAND_GROUPS.items():
+        lines = []
+        for name in names:
+            lines.append(
+                textwrap.fill(
+                    summaries[name],
+                    width=width,
+                    initial_indent=name.ljust(column),
+                    subsequent_indent=" " * column,
+                    break_long_words=False,
+                    break_on_hyphens=False,
+                )
+            )
+        parser.add_argument_group(heading, description="\n".join(lines))
+    options = parser.add_argument_group("Global options")
+    options.add_argument("-h", "--help", action="help", help="Show this help")
+    return options
+
+
 def parser() -> argparse.ArgumentParser:
     result = CommandParser(
-        description="Work with Google contacts.",
+        add_help=False,
+        usage="%(prog)s [--token TOKEN] COMMAND [OPTIONS]",
+        description="Manage Google Contacts and collect contacts from Gmail.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Use contacts-cli COMMAND --help for options.\n"
         "Plural command forms are also accepted.\n"
-        "Long lists: v views full lists; p appears when multiple pages are needed.\n"
         "Guide: https://github.com/stansult/contacts-cli/blob/main/docs/command-reference.md",
     )
-    commands = result.add_subparsers(dest="command", required=True)
-    contact_listing = commands.add_parser(
+    commands = result.add_subparsers(
+        dest="command", required=True, prog=result.prog, metavar="COMMAND", help=argparse.SUPPRESS
+    )
+    summaries = {}
+
+    def add_command(name, *, help, **kwargs):
+        summaries[name] = help
+        return commands.add_parser(name, **kwargs)
+
+    contact_listing = add_command(
         "list-contact",
-        help="Find saved contacts by identity, company, or label",
+        help="Find contacts by name, email, phone, company or label",
         description="List saved contacts without changes.\n"
         "Use repeatable --contact and/or --contact-file, or search filters; do not mix modes.\n"
         "Ambiguous identifiers offer selection; search filters list every match.\n"
@@ -184,9 +252,9 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Read all supported saved fields and labels for matches; omit technical metadata",
     )
-    creation = commands.add_parser(
+    creation = add_command(
         "add-contact",
-        help="Preview or create new contacts",
+        help="Create contacts or import them from JSON",
         description=(
             "Create contacts from inline fields or a JSON file.\n"
             "Preview and select contacts before saving.\nPossible duplicates offer "
@@ -229,7 +297,7 @@ def parser() -> argparse.ArgumentParser:
             "duplicate and label choices still prompt"
         ),
     )
-    removal = commands.add_parser(
+    removal = add_command(
         "remove-contact",
         help="Move selected contacts to Google Contacts Trash",
         description=(
@@ -251,7 +319,7 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Move all matched contacts to Trash without final confirmation; ambiguity still prompts",
     )
-    duplicate = commands.add_parser("duplicate", help="Preview or create a copy of a contact")
+    duplicate = add_command("duplicate", help="Create a copy of a contact")
     duplicate.add_argument(
         "--contact",
         action=SingleValue,
@@ -291,7 +359,7 @@ def parser() -> argparse.ArgumentParser:
     duplicate.add_argument(
         "--apply", action="store_true", help="Create and verify a new contact without asking"
     )
-    sync = commands.add_parser(
+    sync = add_command(
         "collect-email",
         help="Add Gmail sender addresses to one existing contact",
         description=(
@@ -346,16 +414,13 @@ def parser() -> argparse.ArgumentParser:
             "no shell quotes (repeatable)"
         ),
     )
-    collection = commands.add_parser(
+    collection = add_command(
         "collect-contact",
         help="Create or update contacts from Gmail participants",
-        description="Discover unique From/To/Cc addresses from a Gmail label or search.\n"
-        "Select participants, then combine addresses or choose a personal name or company.\n"
-        "Choose a company name without copying unrelated fields.\n"
-        "Optionally copy selected fields from saved contacts or --shared-from / --shared-file.\n"
-        "Review existing matches and confirm before creating or updating contacts.\n"
-        "Matching saved scans are offered before starting fresh; Ctrl+C pauses discovery.\n"
-        "Deleted verified results are matched anew; saving still requires confirmation or --apply.",
+        description="Create or update contacts from participants in Gmail messages.\n"
+        "Search by query or label, or resume a saved scan.\n"
+        "Review participants, optionally combine them or copy shared information,\n"
+        "then confirm changes before saving.",
     )
     collection.add_argument(
         "--diagnostics", action="store_true", help="Save detailed local API run diagnostics"
@@ -447,9 +512,9 @@ def parser() -> argparse.ArgumentParser:
         metavar="CONTACT",
         help="Choose information to copy from one saved contact",
     )
-    listing = commands.add_parser(
+    listing = add_command(
         "list-email",
-        help="List contacts' existing email entries",
+        help="List email addresses",
         description="List entries for one or several contacts. "
         "Ambiguous identifiers offer selection; "
         "missing contacts are skipped. No changes are made.",
@@ -463,9 +528,11 @@ def parser() -> argparse.ArgumentParser:
     listing.add_argument("--contact-file", type=Path, help="UTF-8 identifiers, one per line")
     editing = []
     for action in ("add", "remove"):
-        command = commands.add_parser(
+        command = add_command(
             f"{action}-email",
-            help=f"{action.title()} contact email entries",
+            help="Add email addresses"
+            if action == "add"
+            else "Remove email addresses or duplicates",
             description=(
                 "Remove individual email entries from one or several contacts. "
                 "--duplicates finds extra occurrences within each contact. "
@@ -536,12 +603,12 @@ def parser() -> argparse.ArgumentParser:
         editing.append(command)
     phone_commands = []
     for action in ("list", "add", "remove", "format"):
-        command = commands.add_parser(
+        command = add_command(
             f"{action}-phone",
             help={
-                "list": "List phone entries",
-                "add": "Add phone entries",
-                "remove": "Remove phone entries",
+                "list": "List phone numbers",
+                "add": "Add phone numbers",
+                "remove": "Remove phone numbers or duplicates",
                 "format": "Standardize phone formatting",
             }[action],
             description=(
@@ -612,9 +679,7 @@ def parser() -> argparse.ArgumentParser:
                 + "; ambiguous contacts still prompt",
             )
         phone_commands.append(command)
-    label_listing = commands.add_parser(
-        "list-label", help="List account labels with contact counts, or labels on selected contacts"
-    )
+    label_listing = add_command("list-label", help="List labels and contact counts")
     label_listing.add_argument(
         "--contact",
         action="append",
@@ -637,7 +702,7 @@ def parser() -> argparse.ArgumentParser:
     )
     label_commands = [label_listing]
     for action in ("add", "remove"):
-        labeling = commands.add_parser(
+        labeling = add_command(
             f"{action}-label",
             help=(
                 "Create labels or add them to contacts"
@@ -696,9 +761,9 @@ def parser() -> argparse.ArgumentParser:
         label_commands.append(labeling)
     custom_commands = []
     for action in ("add", "remove"):
-        custom = commands.add_parser(
+        custom = add_command(
             f"{action}-custom-field",
-            help=f"{action.title()} custom fields on contacts",
+            help=f"{action.title()} custom key/value pairs",
             description=(
                 "Choose all or numbers/ranges from exact and case-different matches;\n"
                 "identical duplicates are removed together within each contact.\n"
@@ -745,36 +810,46 @@ def parser() -> argparse.ArgumentParser:
             ),
         )
         custom_commands.append(custom)
-    field_listing = commands.add_parser(
+    field_listing = add_command(
         "list-field",
-        help="List editable field definitions, properties and examples (no Google access)",
-        description="List supported editable fields, or inspect a field's writable properties.\n"
-        "Shows add requirements, removal matching and inline examples without Google access.\n"
-        "To inspect saved data instead, use list-contact --all-fields.",
+        help="Explore editable fields, aliases and examples",
+        description="Explore editable contact fields and their properties.\n\n"
+        "Examples:\n"
+        "  ./contacts-cli list-fields\n"
+        "  ./contacts-cli list-fields company\n"
+        "  ./contacts-cli list-fields organizations\n\n"
+        "Works offline. No authorization required.\n"
+        "For saved contact data, use list-contact --all-fields.",
     )
-    field_listing.add_argument(
-        "field_name", nargs="?", metavar="FIELD", help="Exact field name, for example organizations"
+    field_listing.add_argument_group("Arguments").add_argument(
+        "field_name",
+        nargs="?",
+        metavar="FIELD",
+        help="Google field name or alias",
     )
     generic_commands = []
     for action in ("add", "remove"):
-        command = commands.add_parser(
+        command = add_command(
             f"{action}-field",
-            help=f"{action.title()} contact fields using inline values or JSON",
+            usage="%(prog)s [-h] TARGET INPUT [--apply]",
+            help="Add or update fields" if action == "add" else "Remove field entries",
             description=(
-                "Edit names, companies, addresses, websites, Notes, dates, nicknames, custom fields, emails, and phones.\n"
-                "Use repeated --field PATH VALUE or one partial Person JSON file.\n"
-                "Select proposed edits, review independent changes in groups, then confirm.\n"
-                "Individual review starts with the current group before the next group.\n"
-                "Ambiguous matches require choosing one saved entry; other entries stay unchanged."
+                "Add or update contact fields. Review proposed edits before saving.\n\n"
+                "Examples:\n"
+                "  ./contacts-cli add-field --contact c123 --field company Example title Advisor\n"
+                "  ./contacts-cli add-field --company Example --file additions.json\n\n"
+                "INPUT: --field PATH VALUE [PROPERTY VALUE ...] or --file FILE.\n"
+                "Group properties in one --field. Repeat --field for another entry."
                 if action == "add"
-                else "Remove complete stored entries matching --field PATH VALUE or JSON selectors.\n"
-                "A property path selects whole entries, not just that property.\n"
-                "Selectors may omit properties; --clear offers every entry in a field.\n"
-                "Email addresses and custom key/value selectors ignore case; stored occurrences stay selectable.\n"
-                "Select removals across contacts, then confirm once."
+                else "Remove whole entries that match the supplied properties.\n\n"
+                "Examples:\n"
+                "  ./contacts-cli remove-field --contact c123 --field company Example title Advisor\n"
+                "  ./contacts-cli remove-field --contact c123 --clear organizations\n\n"
+                "INPUT: --field PATH VALUE [PROPERTY VALUE ...], --file FILE or --clear FIELD.\n"
+                "All properties in one --field must match. Separate groups match independently."
             )
-            + "\nEach --field supplies a separate entry/selector; use one JSON object for combined properties.\n"
-            "Use list-fields FIELD for paths, types, requirements and examples.",
+            + "\nTARGET: --contact, --contact-file or search filters.\n"
+            "Use list-fields FIELD for aliases, properties and examples.",
         )
         command.add_argument(
             "--contact",
@@ -788,15 +863,15 @@ def parser() -> argparse.ArgumentParser:
         inputs.add_argument(
             "--file",
             type=Path,
-            help="UTF-8 partial Person JSON object; additions or removal selectors",
+            help="Read a partial Person JSON file instead of --field",
         )
         inputs.add_argument(
             "--field",
-            nargs=2,
-            action="append",
+            nargs="+",
+            action=FieldGroup,
             default=[],
-            metavar=("PATH", "VALUE"),
-            help="Exact field/property path and typed value, or field and JSON object (repeatable)",
+            metavar="PATH VALUE",
+            help="Path or alias and value, followed by optional property/value pairs",
         )
         if action == "remove":
             from .field_inputs import EDIT_FIELDS
@@ -806,7 +881,8 @@ def parser() -> argparse.ArgumentParser:
                 action="append",
                 default=[],
                 choices=EDIT_FIELDS,
-                help="Offer all entries in this field for removal (repeatable)",
+                metavar="FIELD",
+                help="Offer all entries for a Google field name (repeatable)",
             )
         command.add_argument(
             "--apply",
@@ -814,13 +890,11 @@ def parser() -> argparse.ArgumentParser:
             help="Select all and skip final confirmation; conflicts and ambiguous contacts still require review",
         )
         generic_commands.append(command)
-    validation = commands.add_parser(
-        "validate-contact", help="Validate a contact JSON file locally without Google access"
-    )
+    validation = add_command("validate-contact", help="Validate a contact JSON file locally")
     validation.add_argument(
         "--file", type=Path, required=True, help="UTF-8 JSON Person object or array"
     )
-    setup = commands.add_parser("authorize", help="Authorize or reauthorize Google access")
+    setup = add_command("authorize", help="Authorize or reauthorize Google access")
     setup.add_argument(
         "--credentials",
         type=Path,
@@ -843,7 +917,8 @@ def parser() -> argparse.ArgumentParser:
         *custom_commands,
         *generic_commands,
     ):
-        add_contact_filters(batch_parser)
+        add_contact_filters(batch_parser, describe_target=batch_parser in generic_commands)
+    global_options = add_command_guide(result, summaries)
     reference_sections = {
         contact_listing: "list-contact",
         creation: "add-contact",
@@ -883,9 +958,13 @@ def parser() -> argparse.ArgumentParser:
         top_level = command is result
         if not top_level:
             command.formatter_class = argparse.RawDescriptionHelpFormatter
+            navigation = (
+                ""
+                if command in (field_listing, *generic_commands)
+                else "Long lists: v views full lists; p appears when multiple pages are needed.\n"
+            )
             command.epilog = (
-                "Long lists: v views full lists; p appears when multiple pages are needed.\n"
-                "See contacts-cli --help for global options.\n"
+                navigation + "See contacts-cli --help for global options.\n"
                 "Details: https://github.com/stansult/contacts-cli/blob/main/"
                 f"docs/command-reference.md#{reference_sections[command]}"
             )
@@ -896,11 +975,11 @@ def parser() -> argparse.ArgumentParser:
             metavar="SECONDS",
             help=argparse.SUPPRESS,
         )
-        command.add_argument(
+        (global_options if top_level else command).add_argument(
             "--token",
             type=Path,
             default=default_token_path() if top_level else argparse.SUPPRESS,
-            help="Token path outside Git" if top_level else argparse.SUPPRESS,
+            help="Path to the authorization token" if top_level else argparse.SUPPRESS,
         )
     return result
 

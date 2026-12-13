@@ -164,5 +164,168 @@
       }
     },
     "rerun": true
+  },
+  {
+    "id": "inline-group-add",
+    "description": "One company and role per group, select just the second",
+    "args": [
+      "--field",
+      "company",
+      "Example",
+      "title",
+      "Engineer",
+      "--field",
+      "organization",
+      "Other",
+      "title",
+      "Engineer"
+    ],
+    "count": 1,
+    "saved": {},
+    "answers": [
+      "2",
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "organizations": [
+          {
+            "name": "Other",
+            "title": "Engineer"
+          }
+        ]
+      },
+      "contains": [
+        "Example; Title: Engineer",
+        "Other; Title: Engineer"
+      ]
+    }
+  },
+  {
+    "id": "inline-group-remove",
+    "description": "Match both company and role, preserve partial matches",
+    "command": "remove-field",
+    "args": [
+      "--field",
+      "company",
+      "Example",
+      "title",
+      "Engineer"
+    ],
+    "count": 1,
+    "saved": {
+      "organizations": [
+        {
+          "name": "Example",
+          "title": "Engineer"
+        },
+        {
+          "name": "Other",
+          "title": "Engineer"
+        },
+        {
+          "name": "Example",
+          "title": "Advisor"
+        }
+      ]
+    },
+    "answers": [
+      "y"
+    ],
+    "expected": {
+      "writes": 1,
+      "fields": {
+        "organizations": [
+          {
+            "name": "Other",
+            "title": "Engineer"
+          },
+          {
+            "name": "Example",
+            "title": "Advisor"
+          }
+        ]
+      },
+      "contains": [
+        "Remove company: Example; Title: Engineer"
+      ]
+    },
+    "rerun": true
+  },
+  {
+    "id": "inline-group-separate",
+    "description": "Separate selectors offer both companies and roles",
+    "command": "remove-field",
+    "args": [
+      "--field",
+      "company",
+      "Example",
+      "--field",
+      "title",
+      "Engineer"
+    ],
+    "count": 1,
+    "saved": {
+      "organizations": [
+        {
+          "name": "Example",
+          "title": "Engineer"
+        },
+        {
+          "name": "Other",
+          "title": "Engineer"
+        },
+        {
+          "name": "Example",
+          "title": "Advisor"
+        }
+      ]
+    },
+    "answers": [
+      "q"
+    ],
+    "expected": {
+      "writes": 0,
+      "contains": [
+        "3 proposed edits",
+        "Cancelled"
+      ]
+    }
+  },
+  {
+    "id": "inline-group-address",
+    "description": "One postal address with leading zero preserved",
+    "count": 2,
+    "saved": {},
+    "args": [
+      "--field",
+      "street",
+      "123 Main St",
+      "city",
+      "Boston",
+      "state",
+      "MA",
+      "zip",
+      "02108"
+    ],
+    "answers": [
+      "all",
+      "y"
+    ],
+    "expected": {
+      "writes": 2,
+      "fields": {
+        "addresses": [
+          {
+            "streetAddress": "123 Main St",
+            "city": "Boston",
+            "region": "MA",
+            "postalCode": "02108"
+          }
+        ]
+      }
+    },
+    "rerun": true
   }
 ]

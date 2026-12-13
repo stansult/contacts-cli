@@ -38,6 +38,8 @@ invocation still works from the checkout.
 Alternatively, install into an existing virtual environment with `python -m pip install .`. That
 provides the `contacts-cli` command, but does not use the repository's dependency lock.
 
+Use `./contacts-cli --help` to browse commands by task. The Gmail group distinguishes adding
+sender addresses to one contact from creating or updating contacts for participants.
 Use `./contacts-cli <command> --help` for a short usage summary, command-specific options,
 and a direct link to the detailed section below. A subcommand is required.
 Plural command forms are also accepted; help and examples use the singular names.
@@ -2062,10 +2064,11 @@ API contract: [updateContact field masks and source etags](https://developers.go
 ./contacts-cli list-fields organizations
 ```
 
-List supported editable field definitions locally, without Google authorization. A field argument
-shows writable paths, value types, addition requirements, removal rules, and examples. Both
-`list-field` and `list-fields` work. This describes the schema, not saved contact values; use
-`list-contact --all-fields` to inspect contacts. Long definitions use the shared full/page viewer.
+Browse editable fields offline without authorization. The catalog shows each field beside its
+Google name and aliases. For example, `list-fields company` and `list-fields organizations`
+both show examples first, then aliases, writable paths, value types and editing rules.
+Use `list-contact --all-fields` with a target to inspect saved values. Both `list-field` and
+`list-fields` work.
 
 ## Add-field and remove-field
 
@@ -2081,12 +2084,14 @@ Target inputs and search filters follow the shared batch rules.
 `add-field` fills missing information and reviews conflicts; `remove-field` selects complete
 stored entries matching the supplied properties. `--clear FIELD` offers all entries in a field.
 
-For example, `--field organizations.name 'Example Company'` supplies one company entry.
-Use `--field organizations '{"name":"Example Company","title":"Advisor"}'` for properties on
-the same entry. Separate inputs remain independent. `--field` and `--file` cannot be mixed.
-Removal matches whole entries: properties in one object use AND, separate selectors use OR.
-`--clear` can accompany selectors for other fields. See
-[inline inputs](field-editing.md#inline-inputs-and-field-discovery) for types and nested paths.
+Each `--field PATH VALUE [PROPERTY VALUE ...]` describes one entry. For example,
+`--field company Example title Advisor` supplies the same entry as
+`--field organizations.name Example title Advisor` or
+`--field organizations '{"name":"Example","title":"Advisor"}'`.
+Repeat `--field` for separate entries. Removal selects whole entries matching all properties
+in a group, with OR between groups. Use either `--field` or `--file`. Only canonical collection
+names are accepted for `--clear`, which can accompany selectors for different fields.
+See [inline inputs](field-editing.md#inline-inputs-and-field-discovery) for aliases and nested paths.
 
 Custom JSON uses `userDefined` with nonblank `key`/`value` pairs. Additions skip exact existing
 pairs; different values or case variants are separate additions, preserving saved duplicates.

@@ -9,8 +9,23 @@
     "exit": 0,
     "local": true,
     "contains": [
+      "Gmail:",
+      "collect-email",
+      "collect-contact",
+      "Contact fields:",
+      "Global options:",
       "Add Gmail sender addresses to one existing contact",
       "Create or update contacts from Gmail participants"
+    ],
+    "geometries": [
+      [
+        90,
+        24
+      ],
+      [
+        140,
+        50
+      ]
     ]
   },
   {
@@ -506,19 +521,24 @@
     "args": [
       "list-fields"
     ],
-    "answers": [
-      "v"
-    ],
+    "answers": [],
     "contains": [
-      "Supported editable fields",
+      "Editable fields: 11",
+      "Google field",
+      "Aliases",
       "organizations",
-      "userDefined"
+      "userDefined",
+      "list-fields company"
     ],
     "local": true,
     "geometries": [
       [
         80,
         24
+      ],
+      [
+        140,
+        40
       ]
     ]
   },
@@ -554,7 +574,7 @@
     ],
     "answers": [],
     "contains": [
-      "Required: key, value",
+      "Add: supply key and value.",
       "userDefined.key"
     ],
     "local": true,
@@ -574,13 +594,18 @@
     ],
     "answers": [],
     "contains": [
-      "--field PATH VALUE"
+      "--field PATH VALUE",
+      "Examples:"
     ],
     "local": true,
     "geometries": [
       [
         80,
         24
+      ],
+      [
+        42,
+        16
       ]
     ]
   },
@@ -594,13 +619,18 @@
     "answers": [],
     "contains": [
       "--field PATH VALUE",
-      "--clear"
+      "--clear",
+      "Examples:"
     ],
     "local": true,
     "geometries": [
       [
         80,
         24
+      ],
+      [
+        42,
+        16
       ]
     ]
   },
@@ -613,13 +643,18 @@
     ],
     "answers": [],
     "contains": [
-      "FIELD"
+      "FIELD",
+      "Examples:"
     ],
     "local": true,
     "geometries": [
       [
         80,
         24
+      ],
+      [
+        42,
+        16
       ]
     ]
   },
@@ -666,6 +701,154 @@
       [
         140,
         65
+      ]
+    ]
+  },
+  {
+    "id": "inline-company-alias",
+    "description": "Inline fields: company-alias",
+    "args": [
+      "list-fields",
+      "company"
+    ],
+    "local": true,
+    "exit": 0,
+    "answers": [
+      "v"
+    ],
+    "contains": [
+      "company \u2192 organizations.name",
+      "title Advisor"
+    ]
+  },
+  {
+    "id": "inline-group-duplicate",
+    "description": "Inline fields: group-duplicate",
+    "args": [
+      "add-field",
+      "--contact",
+      "c123",
+      "--field",
+      "company",
+      "Example",
+      "organization",
+      "Other"
+    ],
+    "local": true,
+    "exit": 1,
+    "answers": [],
+    "contains": [
+      "duplicate property",
+      "another --field"
+    ]
+  },
+  {
+    "id": "inline-group-unrelated",
+    "description": "Inline fields: group-unrelated",
+    "args": [
+      "remove-field",
+      "--contact",
+      "c123",
+      "--field",
+      "company",
+      "Example",
+      "email",
+      "a@example.com"
+    ],
+    "local": true,
+    "exit": 1,
+    "answers": [],
+    "contains": [
+      "another --field"
+    ]
+  },
+  {
+    "id": "inline-group-incomplete",
+    "description": "Inline fields: group-incomplete",
+    "args": [
+      "add-field",
+      "--contact",
+      "c123",
+      "--field",
+      "company",
+      "Example",
+      "title"
+    ],
+    "local": true,
+    "exit": 2,
+    "answers": [],
+    "contains": [
+      "missing value for 'title'"
+    ]
+  },
+  {
+    "id": "inline-catalog-short",
+    "description": "Field catalog on a short screen",
+    "args": [
+      "list-fields"
+    ],
+    "local": true,
+    "answers": [
+      "p",
+      "q",
+      "v"
+    ],
+    "contains": [
+      "Page 1 of",
+      "View full list",
+      "company, organization",
+      "phoneNumbers"
+    ],
+    "geometries": [
+      [
+        40,
+        14
+      ],
+      [
+        80,
+        12
+      ]
+    ]
+  },
+  {
+    "id": "inline-catalog-stacked",
+    "description": "Field catalog on a narrow tall screen",
+    "args": [
+      "list-fields"
+    ],
+    "local": true,
+    "answers": [],
+    "contains": [
+      "Company (organizations)",
+      "Aliases: company",
+      "phoneNumbers"
+    ],
+    "geometries": [
+      [
+        40,
+        60
+      ]
+    ]
+  },
+  {
+    "id": "help-root-narrow",
+    "description": "Group headings and command descriptions on narrow screens",
+    "args": [
+      "--help"
+    ],
+    "answers": [],
+    "local": true,
+    "contains": [
+      "Contacts:",
+      "Gmail:",
+      "collect-email",
+      "collect-contact",
+      "Global options:"
+    ],
+    "geometries": [
+      [
+        42,
+        16
       ]
     ]
   }

@@ -5,7 +5,13 @@ from copy import deepcopy
 from .contact_inputs import SINGLETONS, invalid, load_json_file, validate_entry, validate_schema
 from .contact_merge import guard_size
 from .errors import SyncError
-from .field_schema import inline_value, path_schema, people_schemas
+from .field_schema import (
+    entry_schema,
+    inline_value,
+    path_schema,
+    people_schemas,
+    writable_properties,
+)
 
 EDIT_FIELDS = (
     "names",
@@ -22,6 +28,72 @@ EDIT_FIELDS = (
 )
 
 
+# Only first properties need a family. Inside a group, real property names win.
+FIELD_ALIASES = {
+    "company": "organizations.name",
+    "organization": "organizations.name",
+    "title": "organizations.title",
+    "department": "organizations.department",
+    "street": "addresses.streetAddress",
+    "city": "addresses.city",
+    "state": "addresses.region",
+    "zip": "addresses.postalCode",
+    "country": "addresses.country",
+    "website": "urls.value",
+    "url": "urls.value",
+    "notes": "biographies.value",
+    "note": "biographies.value",
+    "nickname": "nicknames.value",
+    "email": "emailAddresses.value",
+    "phone": "phoneNumbers.value",
+    "name": "names.unstructuredName",
+}
+
+
+def inline_entry(group, number, schemas):
+    location = f"--field #{number}"
+    if not group or len(group) % 2:
+        invalid(location, "expected property/value pairs")
+    first = group[0]
+    field = FIELD_ALIASES.get(first, first).split(".", 1)[0]
+    if field not in EDIT_FIELDS:
+        invalid(
+            f"{location} ({first})",
+            "start with a field path or alias; use list-fields to see supported fields",
+        )
+    properties = writable_properties(entry_schema(field, schemas), schemas)
+    entry = {}
+    seen = set()
+    for index in range(0, len(group), 2):
+        key, raw = group[index : index + 2]
+        where = f"{location} ({key})"
+        if index and key.split(".", 1)[0] in properties:
+            parts = key.split(".")
+        else:
+            root, *parts = FIELD_ALIASES.get(key, key).split(".")
+            if root in EDIT_FIELDS and root != field:
+                invalid(where, f"belongs to {root}, not {field}; start another --field")
+            if root != field:
+                parts = key.split(".")
+        if not parts and len(group) != 2:
+            invalid(where, "supply a whole entry object on its own or use property/value pairs")
+        schema = path_schema(field, parts, schemas, where)
+        path = tuple(parts)
+        if path in seen:
+            invalid(where, "duplicate property; start another --field for a separate entry")
+        if any(path[: len(other)] == other or other[: len(path)] == path for other in seen):
+            invalid(where, "overlapping object and property paths; supply each property once")
+        seen.add(path)
+        value = inline_value(raw, schema, schemas, where)
+        if not parts:
+            return field, value
+        target = entry
+        for part in parts[:-1]:
+            target = target.setdefault(part, {})
+        target[parts[-1]] = value
+    return field, entry
+
+
 def load_field_edits(path, *, remove=False, clear=(), fields=()):
     if path is not None and fields:
         raise SyncError("--field cannot be combined with --file.")
@@ -36,15 +108,8 @@ def load_field_edits(path, *, remove=False, clear=(), fields=()):
         if not isinstance(data, dict) or not data:
             invalid("Edit file", "expected one nonempty Person object, not an array")
     schemas = people_schemas()
-    for number, (field_path, value) in enumerate(fields, 1):
-        field, *parts = field_path.split(".")
-        location = f"--field #{number} ({field_path})"
-        if field not in EDIT_FIELDS:
-            invalid(location, "unsupported edit field; use list-fields to see supported fields")
-        schema = path_schema(field, parts, schemas, location)
-        entry = inline_value(value, schema, schemas, location)
-        for key in reversed(parts):
-            entry = {key: entry}
+    for number, group in enumerate(fields, 1):
+        field, entry = inline_entry(group, number, schemas)
         data.setdefault(field, []).append(entry)
     if not data and not clear:
         raise SyncError("Supply --field or --file" + (" or --clear." if remove else "."))

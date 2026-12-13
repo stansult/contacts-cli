@@ -67,3 +67,30 @@ def test_documentation_url_stays_copyable_in_narrow_terminal(monkeypatch, capsys
     assert urls == [
         "https://github.com/stansult/contacts-cli/blob/main/docs/command-reference.md#add-contact"
     ]
+
+
+@pytest.mark.parametrize("command", ["list-fields", "add-field", "remove-field"])
+def test_field_help_has_early_examples(command, capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "42")
+    with pytest.raises(SystemExit) as result:
+        cli.main([command, "-h"])
+    assert result.value.code == 0
+    text = capsys.readouterr().out
+    assert "Examples:" in text.splitlines()[:8]
+    assert text.index("Examples:") < text.index("options:")
+    assert f"./contacts-cli {command} " in text
+    if command == "list-fields":
+        examples = [
+            line.strip() for line in text.splitlines() if line.strip().startswith("./contacts-cli")
+        ]
+        assert examples == [
+            "./contacts-cli list-fields",
+            "./contacts-cli list-fields company",
+            "./contacts-cli list-fields organizations",
+        ]
+        assert "Works offline" in text and "list-contact --all-fields" in text
+    else:
+        assert "--field company Example title Advisor" in text
+        assert "--contact-file" in text and "--filter-label" in text
+    if command == "remove-field":
+        assert "--clear FIELD" in text and "whole entries" in text

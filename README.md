@@ -189,14 +189,16 @@ use `format-phone` separately to standardize it. Exact removal includes the exte
 ## Edit other contact fields
 
 ```sh
-./contacts-cli list-fields organizations
-./contacts-cli add-field --contact Carta --field organizations.name 'eShares, Inc.'
+./contacts-cli list-fields company
+./contacts-cli add-field --contact Carta --field company 'eShares, Inc.'
+./contacts-cli add-field --contact 'Jane Doe' --field company Example title Advisor
 ./contacts-cli add-field --company Example --file additions.json
 ./contacts-cli remove-field --contact 'Jane Doe' --file removals.json
 ./contacts-cli remove-field --contact 'Jane Doe' --clear biographies
 ```
 
-Use inline `--field PATH VALUE` or partial Person JSON for names, companies, addresses, websites,
+Group related properties in one `--field` and repeat it for another entry.
+Use aliases, canonical paths, or partial Person JSON for names, companies, addresses, websites,
 Notes, birthdays, events, nicknames, custom key/value fields, emails, and phones. Omitted email/phone labels preserve saved data;
 phone edits retain saved formatting and distinguish extensions.
 Review additions or conflicts, select individual removals, and confirm once.
@@ -218,7 +220,8 @@ People API pacing is shared across consecutive and simultaneous runs on one comp
 small local request-budget file. Google rate-limit retries remain available.
 See [request pacing](docs/command-reference.md#google-contacts-request-pacing).
 
-Use `./contacts-cli COMMAND --help` for concise options, or the
+Use `./contacts-cli --help` to browse commands by task and `./contacts-cli COMMAND --help`
+for options. See the
 [command reference](docs/command-reference.md) for matching, selection, conflicts, and exit codes.
 
 ## Testing

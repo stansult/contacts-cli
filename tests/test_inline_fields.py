@@ -90,7 +90,7 @@ def test_schema_types_and_literal_text(path, value, expected):
 @pytest.mark.parametrize(
     "path,value",
     [
-        ("company", "Example"),
+        ("compnay", "Example"),
         ("organizations", "Example"),
         ("organizations", "[]"),
         ("organizations", "{}"),
@@ -275,16 +275,17 @@ def test_empty_inputs_and_clear_are_explicit():
 
 
 def test_discovery_examples_and_hidden_properties():
-    from contacts_cli.field_inputs import EDIT_FIELDS
+    from contacts_cli.field_inputs import EDIT_FIELDS, FIELD_ALIASES
     from contacts_cli.field_reference import EXAMPLES, property_rows
     from contacts_cli.field_schema import entry_schema, people_schemas
 
     schemas = people_schemas()
     assert set(EXAMPLES) == set(EDIT_FIELDS)
-    for field, (suffix, value) in EXAMPLES.items():
-        path = field + ("." + suffix if suffix else "")
-        raw = value if isinstance(value, str) else json.dumps(value)
-        assert load_field_edits(None, fields=[(path, raw)])[0]
+    for field, group in EXAMPLES.items():
+        for remove in (False, True):
+            edits, _ = load_field_edits(None, fields=[group], remove=remove)
+            assert list(edits) == [field]
+            assert len(edits[field]) == 1
         paths = {p for p, _ in property_rows(entry_schema(field, schemas), schemas, field)}
         assert not any(
             ".metadata" in p or p.endswith((".canonicalForm", ".formattedType")) for p in paths
@@ -293,8 +294,11 @@ def test_discovery_examples_and_hidden_properties():
             assert "names.displayName" not in paths
         if field == "birthdays":
             assert "birthdays.text" not in paths
-        if suffix:
-            assert path in paths
+        for path in FIELD_ALIASES.values():
+            if path.startswith(field + "."):
+                assert path in paths
+        for name in edits[field][0]:
+            assert f"{field}.{name}" in paths
 
 
 def test_deep_json_rejected_without_recursion_crash(monkeypatch):
@@ -325,3 +329,69 @@ def test_narrow_reference_first_page_has_properties(monkeypatch):
     assert cli.main(["list-fields", "organizations"]) == 0
     first_page = screen_text(stream.getvalue()).split("Page 1 of", 1)[1].split("Enter/n:", 1)[0]
     assert "organizations.costCenter" in first_page
+
+
+def test_field_reference_order(capsys):
+    assert cli.main(["list-fields", "company"]) == 0
+    out = capsys.readouterr().out
+    markers = [
+        "Company (organizations)",
+        "Examples:",
+        "company → organizations.name",
+        "Writable property paths",
+        "Add: supply at least one of name, title, department.",
+        "Remove:",
+    ]
+    positions = [out.index(marker) for marker in markers]
+    assert positions == sorted(positions)
+
+
+@pytest.mark.parametrize(
+    "width,height,compact",
+    [
+        (80, 24, False),
+        (80, 20, False),
+        (80, 19, True),
+        (140, 40, False),
+        (40, 60, False),
+        (40, 14, True),
+        (80, 12, True),
+    ],
+)
+def test_catalog_fits_terminal(monkeypatch, width, height, compact):
+    import sys
+
+    from contacts_cli.field_inputs import EDIT_FIELDS
+    from tests.transcript_capture import Answers, TranscriptStream, screen_text
+
+    stream = TranscriptStream()
+    for name in ("stdin", "stdout", "stderr"):
+        monkeypatch.setattr(sys, name, stream)
+    monkeypatch.setenv("COLUMNS", str(width))
+    monkeypatch.setenv("LINES", str(height))
+    answers = Answers(stream, ["v"] if compact else [])
+    monkeypatch.setattr("builtins.input", answers)
+    assert cli.main(["list-fields"]) == 0
+    answers.assert_finished()
+    out = screen_text(stream.getvalue())
+    assert "No Google access" not in out and "Editable fields: 11" in out
+    assert ("View full list" in out) == compact
+    assert all(field in out for field in EDIT_FIELDS)
+    assert "list-fields company" in out
+    if compact:
+        preview = out.split("Choose an option")[0]
+        assert "Company (organizations)" in preview and "9 more fields" in preview
+        assert len(preview.splitlines()) + 1 <= height
+    if not compact:
+        assert len(out.splitlines()) <= height
+        assert max(map(len, out.splitlines())) <= width
+        assert ("Google field" in out) == (width >= 80)
+
+
+def test_redirected_catalog_never_truncates(monkeypatch, capsys):
+    monkeypatch.setenv("LINES", "10")
+    monkeypatch.setenv("COLUMNS", "38")
+    assert cli.main(["list-fields"]) == 0
+    text = capsys.readouterr().out
+    assert "Company (organizations)" in text and "Phone (phoneNumbers)" in text
+    assert "View full list" not in text and "more fields" not in text

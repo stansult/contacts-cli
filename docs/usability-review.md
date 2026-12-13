@@ -532,3 +532,24 @@ controlled fault discarded earlier repeated entries; the independent-entry regre
 passed again with the correct implementation restored. Typed/path rejection and JSON equivalence
 are covered in `test_inline_fields.py`; transcript assertions do not substitute for reading output.
 Generated transcripts stay ignored and disposable; these catalogs and findings are durable.
+
+The grouped-field review adds eight scenarios across the inline and command discovery catalogs.
+On the same three-entry fixture, grouping a company and title offered one removal. Repeating
+`--field` offered all three. We also checked selection of the second company, preservation of
+a leading zero in a postal code, repeat runs, alias discovery, and invalid groups. A missing
+value initially printed the entire command catalog. The revised error identifies the group
+and missing property and shows usage for the affected command.
+
+### Command help and field discovery
+
+The root help scenarios exercise grouped commands at 42, 90 and 140 columns. Check that
+each canonical command appears once, related actions stay together, and descriptions line
+up even for `remove-custom-field`. Field help examples should be visible near the top and
+copyable without explanatory text attached to a command.
+
+Review the field catalog at 80×24 and 140×40 for aligned columns, at 40×60 for stacked
+labels and aliases, and at 40×14 and 80×12 for compact previews, paging and full views.
+The first pass exposed a split command name in the hint and short previews that showed
+only a count. The revised previews keep the example intact and shorten rows when space
+is tight. Check the company reference for examples before aliases, writable paths and rules.
+The offline capability belongs in help. The catalog should have no authorization message.

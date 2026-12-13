@@ -352,11 +352,19 @@ and [message metadata](https://developers.google.com/workspace/gmail/api/referen
 For inline parsing, existing JSON validation, edit outcomes, and help links:
 
 ```sh
-uv run pytest tests/test_inline_fields.py tests/test_field_edit.py \
+uv run pytest tests/test_inline_fields.py tests/test_grouped_fields.py tests/test_field_edit.py \
   tests/test_contact_inputs.py tests/test_help_reference.py
 ```
 
 `test_inline_fields.py` checks equivalence for every supported field, typed/nested inputs, generated-property rejection, independent repeated entries,
 removal AND/OR semantics, and clear/select combinations. Field discovery must remain offline.
+`test_grouped_fields.py` checks aliases, relative and nested paths, duplicate and overlapping
+properties, and rejection of incomplete groups before authorization.
 The [transcript review](usability-review.md#inline-generic-fields-and-field-discovery) adds real
 CLI previews, repeat no-ops, cancellation, help, and terminal geometry checks.
+
+For command discovery, run `tests/test_cli.py`, `tests/test_global_options.py`,
+`tests/test_help_reference.py`, `tests/test_inline_fields.py` and
+`tests/test_collect_email_transcripts.py`. These cover command grouping, option placement,
+examples, terminal size boundaries, redirected output and the
+[help transcript scenarios](usability-review.md#command-help-and-field-discovery).

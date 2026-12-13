@@ -210,6 +210,9 @@ credentials.
 Use a single-line commit message: one descriptive subject, with no body paragraphs or trailers.
 Put detailed rationale and verification evidence in pull request descriptions or the relevant
 project documentation. The subject must cover every change included in the commit.
+Focus on the substantive change; omit routine suffixes such as "with tests, transcript review,
+and docs." Those are expected parts of delivery. Mention them when they are themselves the
+primary change, rather than supporting work.
 
 Push runs explicitly use the complete commit message as their GitHub Actions title. Keeping
 messages single-line makes that title concise without relying on GitHub's automatic naming.

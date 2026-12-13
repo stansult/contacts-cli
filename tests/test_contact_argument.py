@@ -47,9 +47,16 @@ def test_batch_targets_remain_repeatable(command, options):
     ).contact == ["c123", "c456"]
 
 
-def test_main_help_uses_plural_label_contacts(capsys):
+def test_label_help_covers_account_counts_and_multiple_contacts(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     out = " ".join(capsys.readouterr().out.split())
-    assert "List account labels with contact counts, or labels on selected contacts" in out
-    assert "Create labels or add them to contacts" in out
+    assert "list-label List labels and contact counts" in out
+    assert "add-label Create labels or add them to contacts" in out
+
+    with pytest.raises(SystemExit):
+        cli.main(["list-label", "--help"])
+    details = " ".join(capsys.readouterr().out.split())
+    assert "Without identifiers or filters, list account labels with counts." in details
+    assert "Otherwise list labels grouped by contact." in details
+    assert "--contact CONTACT" in details and "repeatable" in details

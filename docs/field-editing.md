@@ -43,39 +43,87 @@ Find the real field and property names without connecting to Google:
 ./contacts-cli list-fields organizations
 ```
 
-`list-field` (also `list-fields`) lists supported editable fields. Supply a field name for
-writable property paths, types, addition requirements, removal matching rules, and examples.
+The catalog shows each field, its Google name and any aliases. Narrow terminals stack
+the information under each field. The full catalog appears when it fits. On shorter
+screens, use `v` for all fields or `p` when multiple pages are available. Redirected
+output always includes every field.
+
+Use `list-fields company` or `list-fields organizations` for examples, alias mappings,
+writable paths, types, addition requirements and removal matching rules.
 It uses the bundled schema used to validate JSON files. Generated properties are excluded.
 To inspect a contact's saved values instead, use `list-contact --all-fields` with a target.
 
-Use repeatable `--field PATH VALUE` instead of `--file` for inline edits:
+Use `--field PATH VALUE [PROPERTY VALUE ...]` for **one entry**. Keep related properties
+together and repeat `--field` to start another entry. For example, these commands propose
+two company names on one contact and two jobs on another.
 
 ```sh
 ./contacts-cli add-field --contact Carta \
-  --field organizations.name 'Carta, Inc.' \
-  --field organizations.name 'eShares, Inc.'
+  --field company 'Carta, Inc.' \
+  --field company 'eShares, Inc.'
 ./contacts-cli add-field --contact 'Jane Example' \
-  --field organizations '{"name":"Example Company","title":"Advisor"}'
+  --field company Example title Engineer department Cloud \
+  --field company 'Another Company' title Advisor
 ./contacts-cli add-field --contact 'Jane Example' \
-  --field birthdays.date '{"month":2,"day":3}'
-./contacts-cli remove-field --contact 'Jane Example' \
-  --field organizations '{"name":"Example Company","title":"Advisor"}'
+  --field street '123 Main St' city Boston state MA zip 02108 \
+  --field email jane@example.com type work \
+  --field phone '+1 202-555-0142' type mobile
 ```
 
-Each `--field` creates one independent entry or removal selector. Adjacent paths are **not**
-combined: use one JSON object when properties belong to the same entry. Repeating a path adds
-separate entries; singleton fields such as `names` still accept only one supplied entry.
-Real Google property names are case-sensitive; friendly aliases and array indexes are not supported.
-Nested object paths work, for example `events.date.year 2020`.
+The first path or alias determines the field. Later properties can be relative to that field,
+fully qualified, or compatible aliases. All of these describe the same company entry.
+
+```sh
+--field company Example title Engineer
+--field title Engineer company Example
+--field organizations.name Example organizations.title Engineer
+--field organizations '{"name":"Example","title":"Engineer"}'
+```
+
+Use `list-fields company` to see the organization reference. Aliases are case-sensitive and
+apply only to inline edits and field discovery. Files and `--clear` use canonical field names.
+
+| Alias | Path |
+| --- | --- |
+| `company`, `organization` | `organizations.name` |
+| `title`, `department` | `organizations.title`, `organizations.department` |
+| `street`, `city`, `state`, `zip`, `country` | `addresses.streetAddress`, `addresses.city`, `addresses.region`, `addresses.postalCode`, `addresses.country` |
+| `email`, `phone` | `emailAddresses.value`, `phoneNumbers.value` |
+| `website`, `url` | `urls.value` |
+| `notes`, `note` | `biographies.value` |
+| `nickname` | `nicknames.value` |
+| `name` | `names.unstructuredName` |
+
+Within an entry, exact property names take priority. In `--field title Advisor name Example`,
+`name` means the company name. Starting a group with `name` supplies a personal name.
+Start with an email or phone before using `type` since several fields have that property.
+A title alone does not identify which saved company should receive it.
+
+Nested paths stay relative to the field root. For example, use
+`--field birthdays.date.month 2 date.day 3` or `--field birthdays.date '{"month":2,"day":3}'`.
+A nested object may have sibling properties, as in `--field events.date '{"year":2020}' type work`.
+A whole entry object takes its own `--field`. Duplicate or overlapping paths, unrelated properties,
+array indexes and missing values are rejected before authorization. Singleton fields such as
+`names` still accept only one supplied entry.
 
 Text values stay literal, including `null`, numeric text, or JSON-looking Notes. Integers and
 booleans use JSON syntax (`2020`, `true`, `false`); object paths require one nonempty JSON object.
-Quote values containing spaces or shell characters. Generic phone/email values do not interpret
-` - label`: supply `value` and `type` in one object. The same validation and conflict rules apply
+Quote values containing spaces or shell characters. For text that looks like a command option,
+use an object such as `--field biographies '{"value":"--apply"}'`. Generic phone/email values
+do not interpret ` - label`. Supply `type` alongside the value in the same group. The same validation and conflict rules apply
 as for files; inline syntax does not enable additional fields or generated properties.
 
-For removal, supplied properties in one object must all match (AND); separate inputs offer the
-union of matching entries (OR). **Removal deletes the whole selected entry**, not just the named
+For removal, properties within a group must all match (AND). Separate groups offer the union
+of matching entries (OR).
+
+```sh
+# Only Engineer entries at Example
+./contacts-cli remove-field --contact 'Jane Example' --field company Example title Engineer
+# Any entry at Example, plus any Engineer entry at any company
+./contacts-cli remove-field --contact 'Jane Example' --field company Example --field title Engineer
+```
+
+**Removal deletes the whole selected entry**, not just the named
 property. Other properties on that entry are removed too. Partial selectors need not satisfy
 addition requirements. Empty values and JSON null never clear fields.
 

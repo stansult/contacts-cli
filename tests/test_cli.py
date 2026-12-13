@@ -239,37 +239,50 @@ def test_contact_heading_name_precedes_company(
     assert server.writes == 0
 
 
-def test_help_command_order():
-    help_text = cli.parser().format_help()
-    expected = [
-        "list-contact",
-        "add-contact",
-        "remove-contact",
-        "duplicate",
-        "collect-email",
-        "collect-contact",
-        "list-email",
-        "add-email",
-        "remove-email",
-        "list-phone",
-        "add-phone",
-        "remove-phone",
-        "format-phone",
-        "list-label",
-        "add-label",
-        "remove-label",
-        "add-custom-field",
-        "remove-custom-field",
-        "list-field",
-        "add-field",
-        "remove-field",
-        "validate-contact",
-        "authorize",
-    ]
-    assert "{" + ",".join(expected) + "}" in help_text
-    rows = [
-        line.split()[0]
-        for line in help_text.splitlines()
-        if line.startswith("    ") and line.split() and line.split()[0] in expected
-    ]
-    assert rows == expected
+@pytest.mark.parametrize("columns", [42, 80, 140])
+def test_help_command_order(monkeypatch, columns):
+    import argparse
+
+    monkeypatch.setenv("COLUMNS", str(columns))
+    parser = cli.parser()
+    help_text = parser.format_help()
+    expected = {
+        "Contacts": [
+            "list-contact",
+            "add-contact",
+            "remove-contact",
+            "duplicate",
+            "validate-contact",
+        ],
+        "Gmail": ["collect-email", "collect-contact"],
+        "Email addresses": ["list-email", "add-email", "remove-email"],
+        "Phone numbers": ["list-phone", "add-phone", "remove-phone", "format-phone"],
+        "Contact labels": ["list-label", "add-label", "remove-label"],
+        "Contact fields": [
+            "list-field",
+            "add-field",
+            "remove-field",
+            "add-custom-field",
+            "remove-custom-field",
+        ],
+        "Authorization": ["authorize"],
+    }
+    registered = next(
+        a.choices for a in parser._actions if isinstance(a, argparse._SubParsersAction)
+    )
+    assert sorted(sum(expected.values(), [])) == sorted(registered)
+    assert "COMMAND [OPTIONS]" in help_text
+    assert "{list-contact," not in help_text and "Long lists:" not in help_text
+    assert "positional arguments:" not in help_text
+    groups = {}
+    for line in help_text.splitlines():
+        if line.endswith(":") and line[:-1] in expected:
+            group = line[:-1]
+            groups[group] = []
+        if line.startswith("  ") and line.split() and line.split()[0] in registered:
+            assert len(line.split()) > 1
+            assert len(line) <= columns
+            groups[group].append(line.split()[0])
+    assert list(groups) == list(expected)
+    assert groups == expected
+    assert "Global options:" in help_text and "--token TOKEN" in help_text

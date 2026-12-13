@@ -244,7 +244,8 @@ def test_review_option_help_is_explicit(capsys):
     assert exc.value.code == 0
     help_text = capsys.readouterr().out
     assert "--review" not in help_text and "--email-label LABEL" in help_text
-    assert "confirm before creating or updating contacts" in help_text
+    assert "Create or update contacts from participants in Gmail messages." in help_text
+    assert "confirm changes before saving" in help_text
 
 
 def test_bare_resume_picker_can_open_review(discovery_api, monkeypatch):
