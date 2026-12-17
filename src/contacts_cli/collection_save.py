@@ -7,22 +7,41 @@ from .collection_decisions import BackToDraft
 from .collection_outcomes import operation_key, reconcile_outcomes
 from .collection_reconcile import read_saved, reconcile
 from .contact_create import (
-    FIELD_NAMES,
     CreationState,
     LabelChoiceCancelled,
     contact_preview,
     create_contact,
     create_label,
-    format_entry,
     resolve_labels,
 )
 from .contact_matches import contact_title
 from .contact_merge import add_memberships, apply_merge, changed_fields, guard_size
-from .duplicate import READ_FIELDS
+from .duplicate import READ_FIELDS, copy_body
 from .errors import ContactFailure, ContactNotFound, SyncError, WriteUnverified
+from .field_edit_ui import edit_text, entry_edits
 from .import_failures import ImportFailures, contact_specific
 from .list_view import ListViews
 from .output import emit, emit_list, preview_block
+
+
+def contact_operations(review, updates):
+    """Keep the preview and writes in first-proposal order for each destination."""
+    operations = [("merge", resource, p, p.inputs) for resource, p in updates.items()]
+    operations += [
+        ("create", str(number), person, [number]) for number, person in review.creates.items()
+    ]
+    return sorted(operations, key=lambda op: min(op[3]))
+
+
+def update_preview(resource, plan, schemas):
+    before = copy_body(plan.original, schemas)
+    fields = [key for key in plan.expected if key != "memberships"]
+    edits = entry_edits(
+        {key: before.get(key, []) for key in fields},
+        {key: plan.expected[key] for key in fields},
+    )
+    title = f"Update {contact_title(plan.original)} ({resource.removeprefix('people/')})"
+    return title + "".join("\n\t" + edit_text(edit).replace("\n", "\n\t") for edit in edits)
 
 
 def preview(review, labels, missing, schemas):
@@ -51,37 +70,35 @@ def preview(review, labels, missing, schemas):
     if not review.creates and not updates:
         return updates
 
-    def count(number):
-        return f"{number} contact" + ("s" if number != 1 else "")
-
+    parts = []
+    if updates:
+        parts.append(f"{len(updates)} update" + ("s" if len(updates) != 1 else ""))
+    if review.creates:
+        parts.append(
+            f"{len(review.creates)} new contact" + ("s" if len(review.creates) != 1 else "")
+        )
+    rows = []
+    for kind, target, data, numbers in contact_operations(review, updates):
+        if kind == "merge":
+            text = update_preview(target, data, schemas)
+            current = {
+                item.get("contactGroupMembership", {}).get("contactGroupResourceName")
+                for item in data.original.get("memberships", [])
+            }
+        else:
+            text = "Create " + contact_preview(data).replace("\n     ", "\n\t")
+            current = set()
+        for name, resource in placeholder_labels.items():
+            if resource not in current:
+                text += f"\n\tAdd contact label: {name}"
+        rows.append((min(numbers), text))
     with preview_block():
-        parts = []
-        if review.creates:
-            parts.append(count(len(review.creates)) + " to create")
-        if updates:
-            parts.append(count(len(updates)) + " to update")
-        emit("Ready to save: " + "; ".join(parts) + ".")
-        if review.creates:
-            emit_list(
-                "Contacts to create",
-                [
-                    (n, contact_preview(p).replace("\n     ", "\n\t"))
-                    for n, p in review.creates.items()
-                ],
-                unit=("contact", "contacts"),
-            )
-        if updates:
-            rows = []
-            for resource, plan in updates.items():
-                text = f"{contact_title(plan.original)} ({resource.removeprefix('people/')})"
-                for field in changed_fields(plan, schemas):
-                    if field != "memberships":
-                        for entry in plan.expected[field]:
-                            text += f"\n\t{FIELD_NAMES.get(field, field)} after merge: {format_entry(field, entry)}"
-                rows.append((min(plan.inputs), text))
-            emit_list("Contacts to update", rows, unit=("contact", "contacts"))
-        if labels or missing:
-            emit("Contact labels: " + ", ".join([*labels, *missing]), primary=False)
+        emit_list(
+            "Ready to save: " + ", ".join(parts),
+            rows,
+            unit=("contact", "contacts"),
+            show_count=False,
+        )
         if missing:
             emit("New contact labels to create: " + ", ".join(missing), primary=False)
     return updates
@@ -107,10 +124,7 @@ def save(api, session, candidate_plan, review, updates, labels, missing):
         return failures.exit_code
 
     operations = [("label", name, name, []) for name in missing]
-    operations += [("merge", resource, p, p.inputs) for resource, p in updates.items()]
-    operations += [
-        ("create", str(number), person, [number]) for number, person in review.creates.items()
-    ]
+    operations += contact_operations(review, updates)
     contact_position = 0
     contact_total = len(updates) + len(review.creates)
     for position, (kind, target, data, numbers) in enumerate(operations, 1):
@@ -148,7 +162,7 @@ def save(api, session, candidate_plan, review, updates, labels, missing):
                         for r in labels.values()
                     ]
                 emit(
-                    f"Creating contact {contact_position} of {contact_total} (proposal #{target}): {contact_title(data)}…"
+                    f"Creating contact {contact_position} of {contact_total}: {contact_title(data)}…"
                 )
                 create_contact(api, body, state, on_created=returned)
         except (SyncError, KeyboardInterrupt) as exc:
@@ -288,12 +302,14 @@ def collect_save(args, api, session, result, plan, people, *, interactive=True):
         updates = preview(review, labels, missing, api.people._rootDesc["schemas"])
         if not review.creates and not updates:
             if review.skipped_unchanged == len(plan.proposals):
-                subject = (
-                    "The proposed contact already contains"
-                    if len(plan.proposals) == 1
-                    else f"All {len(plan.proposals)} proposed contacts already contain"
-                )
-                emit(subject + " the requested information; no changes made.")
+                count = len(review.unchanged_targets)
+                if count == 1:
+                    subject = "This contact already contains"
+                elif count == 2:
+                    subject = "Both contacts already contain"
+                else:
+                    subject = f"All {count} contacts already contain"
+                emit(subject + " the requested information.")
             else:
                 emit("No contact changes needed; no changes made.")
             return 0

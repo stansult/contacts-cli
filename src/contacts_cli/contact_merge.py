@@ -189,6 +189,7 @@ class ImportReview:
     combined_inputs: bool = False
     grouped_review: bool = False
     skipped_unchanged: int = 0
+    unchanged_targets: set[str] = field(default_factory=set)
 
 
 def read_matched_details(matches, api):
@@ -208,7 +209,7 @@ def read_matched_details(matches, api):
                     )
                 details[resource] = person
                 progress.update(f"{len(details)} of {len(targets)}", force=True)
-            progress.finish("Finished reading matching contacts")
+            progress.finish(include_details=False)
     return details
 
 

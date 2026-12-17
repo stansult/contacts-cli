@@ -15,7 +15,11 @@ from .shared_information_ui import entry_text
 
 def menu(lines, prompt="Choose an option (Enter = back): "):
     emit("")
-    emit("\n".join(f"  {key:<7} {label}" for key, label in lines), primary=False, menu=True)
+    emit(
+        "\n".join(f"  {key:<7} {label}" if key else "" for key, label in lines),
+        primary=False,
+        menu=True,
+    )
     return answer(prompt).casefold()
 
 
@@ -163,7 +167,10 @@ def edit_contact(plan, number, *, suggestions=None, loader=None):
     with ListViews():
         emit("")
         emit_list(
-            "Edit contact", [(number, dict(draft_rows(plan))[number])], unit=("contact", "contacts")
+            "Edit contact:",
+            [(number, dict(draft_rows(plan))[number])],
+            unit=("contact", "contacts"),
+            show_count=False,
         )
         proposal = plan.proposals[number]
         show_names = len(proposal.alternatives) > 1 or (

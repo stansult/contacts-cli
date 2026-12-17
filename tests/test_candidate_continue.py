@@ -57,10 +57,8 @@ def test_combined_proposal_resolves_then_advances_without_second_continue(monkey
     plan, people = saved[0]
     assert len(plan.proposals) == 1 and plan.proposals[1].name == "Example Team"
     assert len(people[0]["emailAddresses"]) == 3
-    assert (
-        text.count("contacts to save:") + text.count("Contact to save:") == 2
-    )  # Initial and combined, no redraw after name.
-    assert text.count("Edit contact: 1 contact") == 1
+    assert text.count("Proposed contacts:") == 2  # Initial and combined, no redraw after name.
+    assert text.count("Edit contact:") == 1
 
 
 def test_only_unresolved_names_are_reviewed_in_display_order(monkeypatch):
@@ -70,14 +68,14 @@ def test_only_unresolved_names_are_reviewed_in_display_order(monkeypatch):
     assert plan.proposals[1].name == "Known Name"
     assert plan.proposals[7].resolved and plan.proposals[7].name is None
     assert text.count("Edit contact:") == 2
-    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
+    assert text.count("Proposed contacts:") == 1
 
 
 def test_return_without_choice_restores_only_menu(monkeypatch):
     text, saved, _ = review(monkeypatch, ["all", "s", "", "q"])
     assert not saved
-    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
-    assert text.count("Review save changes") == 2
+    assert text.count("Proposed contacts:") == 1
+    assert text.count("Continue with 3 separate contacts") == 2
     assert text.count("Edit contact:") == 1
 
 
@@ -86,9 +84,7 @@ def test_return_retains_prior_decisions_and_retry_skips_resolved_names(monkeypat
     assert len(saved) == 1 and saved[0][0].proposals[3].name == "Chosen Name"
     assert text.count("Edit contact:") == 3
     assert saved[0][0].proposals[7].resolved
-    assert (
-        text.count("contacts to save:") + text.count("Contact to save:") == 2
-    )  # One refreshed preview on return after edits.
+    assert text.count("Proposed contacts:") == 2  # One refreshed preview on return after edits.
 
 
 @pytest.mark.parametrize("cancel", ["q", {"eof": True}])
@@ -102,7 +98,7 @@ def test_shared_information_opens_after_last_name_choice(monkeypatch):
     text, saved, loaded = review(monkeypatch, ["all", "s", "l", "l", "a", "all", "q"], shared=True)
     assert loaded == [True] and not saved
     assert text.index("Edit contact:") < text.index("Information to copy")
-    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
+    assert text.count("Proposed contacts:") == 1
 
 
 def test_resolved_proposal_advances_without_name_prompt(monkeypatch):
@@ -113,5 +109,5 @@ def test_resolved_proposal_advances_without_name_prompt(monkeypatch):
 def test_direct_name_edit_still_returns_to_proposal_preview(monkeypatch):
     text, saved, _ = review(monkeypatch, ["3", "3", "l", "q"])
     assert not saved
-    assert text.count("contacts to save:") + text.count("Contact to save:") == 2
+    assert text.count("Proposed contacts:") == 2
     assert "No personal name" in text

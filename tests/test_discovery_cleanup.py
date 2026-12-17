@@ -100,13 +100,13 @@ def test_completed_scan_output_and_singular(tmp_path, capsys):
     store, scan, settings = session_setup(tmp_path, source)
     with store.session(scan, settings.account) as session:
         discovery_ui.review_discovery(session, source, interactive=False)
-    assert "1 unique candidate." in capsys.readouterr().out
+    assert "Discovery finished: 1 message inspected." in capsys.readouterr().out
     source.calls.clear()
     with store.session(scan, settings.account) as session:
         discovery_ui.review_discovery(session, source, interactive=False)
     text = capsys.readouterr().out
     assert "This scan is complete. Showing saved results; no messages reread." in text
-    assert "Saved results: 1 message inspected; 1 unique candidate." in text
+    assert "Saved results: 1 message inspected." in text
     assert "Resuming discovery" not in text and "Discovery finished" not in text
     assert source.calls == []
 

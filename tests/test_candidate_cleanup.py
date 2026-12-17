@@ -17,7 +17,7 @@ def test_selected_contacts_have_one_preview_and_enter_closes(monkeypatch):
     review_candidates(result(), settings())
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert text.count("contacts to save:") + text.count("Contact to save:") == 1
+    assert text.count("Proposed contacts:") == 1
     assert "Contacts in review:" not in text
     assert "Preview proposed contacts" not in text
     assert "no contacts saved" in text
@@ -28,7 +28,7 @@ def test_number_opens_name_and_unavailable_actions_are_not_suggested(monkeypatch
     review_candidates(result(), settings())
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "Edit contact: 1 contact" in text
+    assert "Edit contact:" in text
     assert "Chosen name" in text
     assert "Choose a displayed contact number or an available option." in text
     assert "Choose c," not in text
@@ -44,7 +44,7 @@ def test_one_group_has_one_heading_and_one_names_explanation(monkeypatch):
     review_candidates(result(items), settings("subject:example"))
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert text.count("2 candidates") == 1
+    assert text.count("2 email addresses found") == 1
     assert "review after selection" not in text
     assert text.count("2 observed names") == 2
     assert "Choose names after selecting candidates." not in text
@@ -67,7 +67,7 @@ def test_returning_from_name_review_does_not_repeat_unchanged_preview(monkeypatc
     stream, replies = terminal(monkeypatch, ["2", "2", "", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
-    assert screen_text(stream.getvalue()).count("Contact to save:") == 1
+    assert screen_text(stream.getvalue()).count("Proposed contacts:") == 1
 
 
 @pytest.mark.parametrize("columns,lines", [(45, 16), (90, 24), (120, 65)])
@@ -86,7 +86,7 @@ def test_single_group_pages_keep_heading_numbers_and_names(monkeypatch, columns,
     assert "Discovered candidates:" not in text
     assert "14. person14@example.com" in text
     assert "14. Second" in text
-    assert "Edit contact: 1 contact" in text
+    assert "Edit contact:" in text
     assert "Choose names after selecting candidates." not in text
 
 
@@ -96,9 +96,11 @@ def test_layout_controls_are_contextual(monkeypatch, combined):
     review_candidates(result(), settings(), save_plan=lambda *_: pytest.fail("save"))
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    final = text.rsplit("Contact to save:", 1)[-1] if combined else text
-    assert "Review save changes" in final
-    assert ("Use separate contacts" in final) == combined
+    final = text.rsplit("Proposed contacts:", 1)[-1] if combined else text
+    assert (
+        "Continue with 1 combined contact" if combined else "Continue with 2 separate contacts"
+    ) in final
+    assert ("Undo combination" in final) == combined
     assert "Undo last" not in text
 
 
@@ -107,8 +109,8 @@ def test_separate_default_explained_once_before_menu(monkeypatch):
     review_candidates(result(), settings(), save_plan=lambda *_: pytest.fail("unexpected save"))
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert text.count("Separate contacts to save:") == 1
-    assert text.index("Separate contacts to save:") < text.index("Review save changes")
+    assert text.count("Proposed contacts:") == 1
+    assert text.index("Proposed contacts:") < text.index("Continue with 2 separate contacts")
 
 
 @pytest.mark.parametrize("columns,lines", [(38, 12), (90, 24), (140, 65)])
@@ -145,3 +147,18 @@ def test_candidate_group_pages_keep_heading_with_candidates(monkeypatch, columns
         if "@company.example" in text:
             assert "Matching search" in text
     assert sorted(emails) == sorted(x["email"] for x in items)
+
+
+def test_continue_and_undo_layout(monkeypatch):
+    stream, replies = terminal(monkeypatch, ["1,2", "c", "u", "q"])
+    review_candidates(result(), settings(), save_plan=lambda *_: pytest.fail("unexpected save"))
+    replies.assert_finished()
+    text = screen_text(stream.getvalue())
+    assert text.count("Continue with 2 separate contacts") == 2
+    assert (
+        text.index("Continue with 2 separate contacts")
+        < text.index("Combine into one contact")
+        < text.index("Edit a contact")
+    )
+    assert text.index("Continue with 1 combined contact") < text.index("Undo combination")
+    assert "Choose a displayed contact number" not in text

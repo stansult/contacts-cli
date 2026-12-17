@@ -3,7 +3,7 @@
 from .candidate_review_ui import answer
 from .contact_create import format_entry
 from .contact_matches import contact_title
-from .list_view import ListViews
+from .list_view import DetailRow, ListViews
 from .output import emit, emit_list
 
 
@@ -53,25 +53,51 @@ def conflict_choice(conflict, *, back_label="Back to edit"):
                 emit("Choose an available option.")
 
 
-def match_choice(number, person, found):
+def comparison_row(person, title):
+    details = []
+    for company in person.get("organizations", []):
+        if company.get("name") and company["name"] != contact_title(person):
+            details.append("\tCompany: " + company["name"])
+    for field, label in (("emailAddresses", "Email"), ("phoneNumbers", "Phone")):
+        for entry in person.get(field, []):
+            if entry.get("value"):
+                details.append(f"\t{label}: {entry['value']}")
+    return DetailRow(title, details)
+
+
+def match_choice(person, found, details):
+    single = len(found) == 1
+    rows = [(None if single else "", comparison_row(person, "Incoming: " + contact_title(person)))]
+    for n, (resource, _, reasons) in enumerate(found, 1):
+        saved = details[resource]
+        title = f"{contact_title(saved)} ({resource.removeprefix('people/')})"
+        if single:
+            title = "Existing: " + title
+        else:
+            title += " — Matched by " + " and ".join(reasons)
+        rows.append((None if single else n, comparison_row(saved, title)))
     with ListViews():
         emit("")
-        emit(f"Existing matches for contact #{number}: {contact_title(person)}")
         emit_list(
-            "Saved contacts",
-            [
-                (n, f"{contact_title(p)} ({r.removeprefix('people/')}) — " + ", ".join(reasons))
-                for n, (r, p, reasons) in enumerate(found, 1)
-            ],
+            "Found a contact with the same name"
+            if single
+            else f"Saved contacts: {len(found)} possible matches",
+            rows,
             unit=("contact", "contacts"),
-            primary=False,
+            show_count=False,
         )
-        emit("Choose a saved contact to update, or create a separate contact.", primary=False)
+        options = [
+            ("u" if single else "NUMBER", "Update this saved contact"),
+            ("c", "Create separately"),
+            ("s", "Skip this contact"),
+            ("b", "Back to edit"),
+            ("q", "Cancel"),
+        ]
+        width = len(options[0][0])
         while True:
             emit("")
             emit(
-                "  NUMBER   Update this saved contact\n  c        Create separately\n"
-                "  s        Skip this contact\n  b        Back to edit\n  q        Cancel",
+                "\n".join(f"  {key:<{width}}   {label}" for key, label in options),
                 primary=False,
                 menu=True,
             )
@@ -80,6 +106,12 @@ def match_choice(number, person, found):
                 raise BackToDraft
             if choice in {"c", "s"}:
                 return choice
-            if choice.isdecimal() and 1 <= int(choice) <= len(found):
+            if single and choice == "u":
+                return found[0][0]
+            if not single and choice.isdecimal() and 1 <= int(choice) <= len(found):
                 return found[int(choice) - 1][0]
-            emit("Choose one displayed contact number, c, s, b, or q.")
+            emit(
+                "Choose u, c, s, b, or q."
+                if single
+                else "Choose one displayed contact number, c, s, b, or q."
+            )

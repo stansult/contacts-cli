@@ -139,7 +139,7 @@ class StageProgress:
             self.thread = threading.Thread(target=self._animate, name="stage-progress", daemon=True)
             self.thread.start()
 
-    def finish(self, text=None, *, status="finished"):
+    def finish(self, text=None, *, status="finished", include_details=True):
         self._stop()
         with self.lock:
             if self.label is None:
@@ -149,7 +149,7 @@ class StageProgress:
                 print("\r" + " " * self.width + "\r", end="", file=self.stream, flush=True)
                 self.width = 0
             text = text or f"{self.label}: {status}"
-            if self.details:
+            if include_details and self.details:
                 text += f": {self.details}"
             if elapsed >= DURATION_AFTER:
                 text += f" (took {format_duration(elapsed)})"

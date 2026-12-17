@@ -88,7 +88,7 @@ def test_create_subset_journal_readback_and_repeat(collection, monkeypatch):
     assert json.loads(journal[0]["operation"])["sources"] == [2]
     assert server.batch_reads >= 1
     code, text = run(monkeypatch, scan, ["2", "s"])
-    assert code == 0 and "already contains the requested information; no changes made." in text
+    assert code == 0 and "already contains the requested information." in text
     assert server.writes == 1
 
 
@@ -110,6 +110,15 @@ def test_return_to_review_discards_save_plan(collection, monkeypatch):
     assert "Enter = back to edit" in text
     assert "Return to selection" not in text
     assert not server.writes and not outcomes(store, scan, http)
+
+
+def test_two_addresses_already_on_one_contact(collection, monkeypatch):
+    _, server, http = collection
+    _, scan = saved_scan(http, "existing@example.com, archive@example.com")
+    code, text = run(monkeypatch, scan, ["all", "s"])
+    assert code == 0 and server.writes == 0
+    assert "This contact already contains the requested information." in text
+    assert "Both contacts" not in text
 
 
 def test_two_addresses_same_target_one_merge_preserves_data(collection, monkeypatch, tmp_path):
@@ -190,6 +199,10 @@ def test_conflict_keep_saved_name_and_replace_email_label(collection, monkeypatc
     assert "\n\n\n" not in text
     assert "Possible merge:" not in text
     assert "Review differences for" in text
+    assert (
+        "Label:" in text.split("Ready to save:")[-1]
+        and "→ work" in text.split("Ready to save:")[-1]
+    )
     assert server.person["emailAddresses"][0]["type"] == "work"
     assert server.person["emailAddresses"][0]["value"] == "Existing@Example.com"
     assert server.person["emailAddresses"][0]["displayName"] == "Delivery desk"
@@ -203,6 +216,11 @@ def test_contact_label_only_and_new_label_creation(collection, monkeypatch):
     assert server.writes == 2
     assert len(server.groups) == 1 and not server.created
     assert len(server.person["memberships"]) == 2
+    assert "Update Example Delivery (c123)\n     Add contact label: Collected" in text
+    assert (
+        "New contact labels to create: Collected" in text
+        and "Contact labels: Collected" not in text
+    )
     assert [r["status"] for r in outcomes(store, scan, http)] == ["verified", "verified"]
 
 
@@ -252,7 +270,7 @@ def test_unknown_create_stops_and_resume_requires_reconciliation(collection, mon
     assert code == 0 and "needs reconciliation" in text
     assert len(server.created) == 1
     code, text = run(monkeypatch, scan, ["1", "s", "r"])
-    assert code == 0 and "already contains the requested information; no changes made." in text
+    assert code == 0 and "already contains the requested information." in text
     assert len(server.created) == 1
     assert outcomes(store, scan, http)[0]["status"] == "reconciled"
 
@@ -354,7 +372,8 @@ def test_ambiguous_email_requires_explicit_target(collection, monkeypatch, tmp_p
     )
     assert code == 0, text
     assert "Saved contacts" in text and server.person == original
-    assert "Choose a saved contact to update" in text
+    assert "Matched by email" in text and "NUMBER   Update this saved contact" in text
+    assert "\n  1. Example Delivery (c123)" in text and "\n  c        Create separately" in text
     assert "\n\n\n" not in text
     assert second["organizations"] == [{"name": "Chosen Company"}]
     assert server.writes == 1
@@ -383,7 +402,7 @@ def test_grouped_independent_additions_reuse_import_review(collection, monkeypat
         monkeypatch, scan, ["all", "a", "all", "all", "s", "y"], "--shared-file", str(path)
     )
     assert code == 0, text
-    assert "Ready to save: 2 contacts to update." in text
+    assert "Ready to save: 2 updates" in text
     assert "Possible merge:" not in text
     assert server.person["organizations"] == other["organizations"] == [{"name": "Shared Company"}]
     assert server.writes == 2
@@ -597,7 +616,7 @@ def test_long_save_preview_full_view_cancels_without_writes(
     answers.assert_finished()
     text = screen_text(stream.getvalue())
     assert all(f"person{i}@example.com" in text for i in range(12))
-    assert "   1. Person 00\n      Email: person0@example.com" in text
+    assert "   1. Create Person 00\n      Email: person0@example.com" in text
     assert server.writes == 0 and not outcomes(store, scan, http)
     from tests.transcript_capture import save_capture
 
@@ -635,7 +654,7 @@ def test_deleted_verified_target_returns_to_normal_matching(collection, monkeypa
     server.deleted.add(target)
     code, text = run(monkeypatch, scan, ["all", "s", confirm])
     assert code == 0, text
-    assert "Contacts to create" in text and "needs reconciliation" not in text
+    assert "new contact" in text and "needs reconciliation" not in text
     assert server.writes == (2 if confirm == "y" else 1)
     journal = outcomes(store, scan, http)
     assert all(row in journal for row in old)
@@ -654,7 +673,7 @@ def test_deleted_verified_target_matches_another_current_contact(collection, mon
     server.person["emailAddresses"] = [{"value": "new@example.com"}]
     server.connections = [server.person]
     code, text = run(monkeypatch, scan, ["all", "s"])
-    assert code == 0 and "no changes made" in text
+    assert code == 0 and "This contact already contains the requested information." in text
     assert server.writes == 1 and outcomes(store, scan, http) == old
 
 
@@ -679,7 +698,7 @@ def test_prior_save_read_failure_is_not_treated_as_deletion(collection, monkeypa
         monkeypatch.setattr(server, "request", request)
     code, text = run(monkeypatch, scan, ["all", "s"])
     assert code == 1 and server.writes == 1
-    assert "Contacts to create" not in text
+    assert "new contact" not in text
     assert outcomes(store, scan, http) == old
 
 
@@ -717,23 +736,29 @@ def test_scan_deletion_explains_save_evidence_and_cancel_preserves_it(collection
     assert outcomes(store, scan, http) == prior and server.writes == 1
 
 
-@pytest.mark.parametrize("count", [1, 2])
-def test_all_complete_has_one_summary(collection, monkeypatch, count):
+@pytest.mark.parametrize(
+    "count, expected",
+    [
+        (1, "This contact already contains"),
+        (2, "Both contacts already contain"),
+        (3, "All 3 contacts already contain"),
+    ],
+)
+def test_all_complete_has_one_summary(collection, monkeypatch, count, expected):
     _, server, http = collection
-    addresses = "existing@example.com"
-    if count == 2:
-        clone_contact(server, "people/c789", "other@example.com")
-        addresses += ", other@example.com"
-    _, scan = saved_scan(http, addresses)
+    addresses = ["existing@example.com"]
+    for n in range(1, count):
+        email = f"other{n}@example.com"
+        clone_contact(server, f"people/c78{n}", email)
+        addresses.append(email)
+    _, scan = saved_scan(http, ", ".join(addresses))
     code, text = run(monkeypatch, scan, ["all", "s"])
     assert code == 0 and server.writes == 0
-    expected = (
-        "The proposed contact already contains"
-        if count == 1
-        else "All 2 proposed contacts already contain"
-    )
-    assert expected + " the requested information; no changes made." in text
-    assert text.count("no changes made.") == 1
+    assert text.count("the requested information") == 1
+    assert expected + " the requested information." in text
+    assert "no changes made." not in text
+    assert "Finding existing contacts: finished." in text
+    assert "Reading matching contacts: finished." in text
     assert "Already complete:" not in text
     assert "No contact changes needed" not in text
 
@@ -746,7 +771,7 @@ def test_continue_name_review_and_final_cancel_never_write(collection, monkeypat
     )
     code, text = run(monkeypatch, scan, choices)
     assert code == 0 and server.writes == 0 and outcomes(store, scan, http) == []
-    assert "Edit contact: 1 contact" in text
+    assert "Edit contact:" in text
     assert "Resolve names for proposed contacts before continuing." not in text
     assert ("Save contact changes" in text) == ("l" in choices)
 
@@ -843,7 +868,7 @@ def test_deleted_combination_can_be_recreated_as_separate_contacts(collection, m
     server.deleted.update(server.created)
     code, text = run(monkeypatch, scan, ["all", "s", "y"])
     assert code == 0, text
-    assert "2 contacts to create" in text
+    assert "2 new contacts" in text
     assert server.writes == 3
     active = [p for r, p in server.created.items() if r not in server.deleted]
     assert sorted([e["value"] for e in p["emailAddresses"]] for p in active) == [
@@ -865,7 +890,7 @@ def test_missing_nonverified_target_is_not_silently_released(collection, monkeyp
     before = outcomes(store, scan, http)
     code, text = run(monkeypatch, scan, ["all", "s"])
     assert code == 1 and server.writes == 1
-    assert "Contacts to create" not in text
+    assert "new contact" not in text
     assert outcomes(store, scan, http) == before
 
 
@@ -1081,7 +1106,57 @@ def test_source_search_results_back_retry_preserves_combined_draft(
     assert text.count("Search text (Enter = back; q = cancel):") == 2
     assert "Company: Chosen Company" in text
     assert "alice@example.com" in text and "bob@example.com" in text
-    assert "Contact to save: 1 contact" in text
+    assert "Proposed contacts: 1" in text
     assert server.batch_reads == 1  # No result was selected/read before Back.
     assert (server.person, server.connections) == before
+    assert server.writes == 0 and not outcomes(store, scan, http)
+
+
+@pytest.mark.parametrize("update_first", [True, False])
+def test_mixed_contacts_match_details_and_save_order(collection, monkeypatch, update_first):
+    _, server, http = collection
+    existing = "Jane Example <new@example.com>"
+    new = "Other Person <other@example.com>"
+    server.person["names"] = [
+        {"displayName": "Jane Example", "givenName": "Jane", "familyName": "Example"}
+    ]
+    server.person["organizations"] = [{"name": "Example Company"}]
+    original = deepcopy(server.person)
+    participants = [existing, new] if update_first else [new, existing]
+    store, scan = saved_scan(http, ", ".join(participants))
+    code, text = run(monkeypatch, scan, ["all", "s", "u", "y"])
+    assert code == 0, text
+    assert "Continue with 2 separate contacts" in text
+    comparison = text.split("Found a contact with the same name", 1)[1].split("Ready to save:", 1)[
+        0
+    ]
+    assert "Incoming: Jane Example" in comparison and "Email: new@example.com" in comparison
+    assert "Existing: Jane Example (c123)" in comparison
+    assert "Company: Example Company" in comparison and "Existing@Example.com" in comparison
+    assert "u   Update this saved contact" in comparison and "NUMBER" not in comparison
+    preview, progress = text.split("Ready to save: ", 1)[1].split("Save contact changes", 1)
+    assert "1 update, 1 new contact" in preview
+    actions = ["Update Jane Example (c123)", "Create Other Person"]
+    if not update_first:
+        actions.reverse()
+    assert preview.index("1. " + actions[0]) < preview.index("2. " + actions[1])
+    assert "Add email: new@example.com" in preview
+    assert "Existing@Example.com" not in preview and "after merge" not in preview
+    assert "(proposal #" not in progress
+    assert ("Updating contact 1 of 2" in progress) == update_first
+    assert ("Creating contact 1 of 2" in progress) != update_first
+    assert server.writes == 2 and len(server.created) == 1
+    assert server.person["organizations"] == original["organizations"]
+    assert server.person["emailAddresses"][-1]["value"] == "new@example.com"
+    assert {row["status"] for row in outcomes(store, scan, http)} == {"verified"}
+
+
+def test_single_match_back_then_skip(collection, monkeypatch):
+    _, server, http = collection
+    server.person["names"] = [{"displayName": "Jane Example"}]
+    store, scan = saved_scan(http, "Jane Example <new@example.com>")
+    code, text = run(monkeypatch, scan, ["all", "s", "", "s", "s"])
+    assert code == 0
+    assert text.count("Found a contact with the same name") == 2
+    assert "Continue with this contact" in text and "Ready to save:" not in text
     assert server.writes == 0 and not outcomes(store, scan, http)

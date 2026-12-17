@@ -36,6 +36,33 @@ def draft_rows(plan):
     return rows
 
 
+def draft_options(count, *, combined, can_continue, can_copy, source_pending):
+    options = []
+    if can_continue:
+        if count > 1:
+            label = f"Continue with {count} separate contacts"
+        else:
+            label = "Continue with 1 combined contact" if combined else "Continue with this contact"
+        options.append(("s", label))
+    if count > 1:
+        options.append(("c", "Combine into one contact"))
+    elif combined:
+        options.append(("u", "Undo combination"))
+    if options:
+        options.append(("", ""))
+    options.append(("NUMBER", "Edit a contact") if count > 1 else ("e", "Edit name or company"))
+    if can_copy or source_pending:
+        options.append(
+            (
+                "a",
+                "Copy supplied information"
+                if source_pending
+                else "Copy information from a saved contact",
+            )
+        )
+    return [*options, ("", ""), ("b", "Back to address selection"), ("q", "Cancel")]
+
+
 def discard_changes():
     emit("Changing the selection or layout resets edited names, companies and copied information.")
     while True:
@@ -94,8 +121,9 @@ def review_candidates(
             with ListViews():
                 emit("")
                 emit_list(
-                    "Contact to save" if len(plan.proposals) == 1 else "Separate contacts to save",
+                    f"Proposed contacts: {len(plan.proposals)}",
                     draft_rows(plan),
+                    show_count=False,
                     unit=("contact", "contacts"),
                 )
                 if source_pending:
@@ -103,29 +131,14 @@ def review_candidates(
                         "Supplied information is available to copy; it has not been applied.",
                         primary=False,
                     )
+                options = draft_options(
+                    len(plan.proposals),
+                    combined=len(plan.proposals) == 1 and len(selected) > 1,
+                    can_continue=bool(save_plan),
+                    can_copy=bool(model_loader),
+                    source_pending=source_pending,
+                )
                 while True:
-                    options = (
-                        [("e", "Edit name or company")]
-                        if len(plan.proposals) == 1
-                        else [
-                            ("NUMBER", "Edit this contact"),
-                            ("c", "Combine all selected addresses into one contact"),
-                        ]
-                    )
-                    if model_loader or source_pending:
-                        options.append(
-                            (
-                                "a",
-                                "Copy additional information from a saved contact"
-                                if not source_pending
-                                else "Copy supplied information",
-                            )
-                        )
-                    if len(plan.proposals) == 1 and len(selected) > 1:
-                        options.append(("x", "Use separate contacts"))
-                    if save_plan:
-                        options.append(("s", "Review save changes"))
-                    options += [("b", "Back to address selection"), ("q", "Cancel")]
                     value = menu(options, "Choose an option (Enter = stay here): ")
                     if not value:
                         emit("Choose an edit, continue, go back, or cancel.")
@@ -161,9 +174,9 @@ def review_candidates(
                             source_pending = False
                             break
                         continue
-                    if value in {"c", "x"} and len(selected) > 1:
+                    if value in {"c", "u", "x"} and len(selected) > 1:
                         combining = value == "c" and len(plan.proposals) > 1
-                        separating = value == "x" and len(plan.proposals) == 1
+                        separating = value in {"u", "x"} and len(plan.proposals) == 1
                         if not (combining or separating):
                             emit("Choose an available option.")
                             continue

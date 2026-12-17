@@ -45,10 +45,10 @@ def show_candidates(candidates, settings):
                 )
             )
         rows.extend((item["number"], candidate_row(item)) for item in items)
-    list_heading = groups[0][0] if len(groups) == 1 else "Candidates"
-    if list_heading == "Discovered candidates":
-        list_heading = "Candidates"
-    title = f"{list_heading}: {len(candidates)} candidates"
+    count = len(candidates)
+    title = "1 email address found" if count == 1 else f"{count} email addresses found"
+    if len(groups) == 1 and groups[0][0] != "Discovered candidates":
+        title = f"{groups[0][0]}: {count}"
     size = shutil.get_terminal_size(fallback=(80, 24))
     overflow = (
         len(list_pages([(title, rows, None)], max(20, size.columns - 1), max(1, size.lines - 5)))
@@ -81,9 +81,9 @@ def show_candidates(candidates, settings):
             ):
                 break
     emit_list(
-        list_heading,
+        title,
         rows,
-        total=len(candidates),
+        show_count=False,
         unit=("candidate", "candidates"),
         summary_rows=summary,
         auto_compact=False,

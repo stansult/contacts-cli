@@ -115,18 +115,20 @@ def emit_list(
     numbered=True,
     summary_rows=None,
     auto_compact=True,
+    show_count=True,
 ):
-    """Render a total followed by aligned, numbered rows; preserve supplied numbers."""
+    """Render an optional total followed by aligned, numbered rows; preserve supplied numbers."""
     rows = [(number if numbered else None, text) for number, text in rows]
     count = len(rows) if total is None else total
-    emit(f"{heading}{separator}{count} {unit[count != 1]}{suffix}", primary=primary)
+    title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}" if show_count else heading
+    emit(title, primary=primary)
     if note:
         emit(note + "\n", primary=False)
     from .list_view import ACTIVE_LISTS, numbered_lines
 
     views = ACTIVE_LISTS.get()
     # Initial block spacing is not part of the title reused by full/page views.
-    title = f"{heading}{separator}{count} {unit[count != 1]}{suffix}".lstrip("\n")
+    title = title.lstrip("\n")
     if views is not None and compact:
         views.render(title, rows, note, unit, summary_rows=summary_rows, auto_compact=auto_compact)
     else:

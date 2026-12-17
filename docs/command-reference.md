@@ -601,13 +601,17 @@ contact has **Edit name or company** (`e`); with several contacts, enter a conta
 
 | Choice | Effect |
 | --- | --- |
+| `s` | Continue with the displayed contacts and check for existing matches |
 | `c` | Combine all selected addresses into one contact |
-| `x` | Return a combined draft to separate contacts |
+| `u` | Undo the combination and return to separate contacts |
 | `e` or contact number | Edit name/company or remove copied information |
 | `a` | Copy optional information from a saved contact or supplied source |
-| `s` | Review save changes; resolve any missing name/company choices first |
 | `b` | Return to address selection |
 | `q` or EOF | Cancel without new saves |
+
+For two addresses, **Continue with 2 separate contacts** keeps the drafts separate. After
+combining, the same key offers **Continue with 1 combined contact**. With one address it offers
+**Continue with this contact**. The CLI asks for any unresolved names or companies before matching.
 
 Enter at the main preview stays there. Changes redraw the draft; returning without edits restores
 only the menu. Changing layout or address selection asks before discarding edited names, companies,
@@ -676,19 +680,25 @@ an explicit target choice; complete-name-only matches never merge automatically.
 candidates does not merge two existing saved contacts with one another.
 
 One unambiguous email match proceeds directly to a final update preview without another merge
-approval. Ambiguous or name-only matches offer a specific saved target, Create separately, Skip,
-or Back to edit. Differences use Keep (default), Replace, or Keep both where supported; Back
+approval. For a name-only match, compare the incoming and saved details. Press `u` to update
+that saved contact. For several possible matches, check the reason beside each name and enter
+a saved contact number. Both screens also offer Create separately, Skip, Back to edit and Cancel.
+Differences use Keep (default), Replace, or Keep both where supported. Back
 returns to the draft. Saved names remain unless explicitly replaced, and omitted fields are preserved.
 Several drafts aimed at one target accumulate into one update. Already-complete contacts need no
-write; if all are complete, one summary reports no changes.
+write. When all requested information is present, the summary counts distinct saved contacts.
+Two addresses on one saved contact count as one contact. For two different contacts, the
+message reads “Both contacts already contain the requested information.”
 
 Use repeatable `--contact-label LABEL` for labels on resulting Google contacts. Gmail `--label`
 and discovered-entry `--email-label` remain separate. Existing memberships are preserved; missing
 contact labels appear in the final plan and are created only after approval. Labels can be the
 only change to an existing contact. Model contact labels are not inherited.
 
-The final preview shows new contacts, existing-contact changes, and requested labels. Confirm to
-save, go Back to edit, or cancel. Enter returns to editing without saving. All draft edits remain;
+The final preview marks each contact **Create** or **Update** in draft order. Updates show
+the changes, including any contact labels to add. When several drafts update one contact, its
+first draft number identifies the combined update. Contact writes follow preview order.
+Press `y` to save, `b` to edit, or `q` to cancel. Enter returns to editing without saving. All draft edits remain;
 matching and conflicts are rebuilt on the next Continue. Writes reuse existing
 creation, fresh-contact checks, source-etag protection, and independent readback verification.
 Contact-specific failures allow independent operations to continue; shared-label failures,
@@ -733,6 +743,7 @@ large or undetermined scans. It never authorizes contact changes. Listed IDs are
 The same guard applies on resume; viewing an already completed scan does not reread its messages.
 A copyable resume command appears when discovery stops, not when moving directly into review.
 Progress shows messages inspected, unique candidates, and elapsed time, without a speculative ETA.
+At completion, the scan reports messages inspected. The following list gives the address count.
 When a long progress segment ends or pauses, its measured duration remains visible.
 
 During discovery, Ctrl+C offers Continue / Review incomplete results / Exit and resume later.

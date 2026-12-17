@@ -36,7 +36,7 @@ def test_company_choice_is_only_a_name_and_returns_to_main_review(monkeypatch):
     text = screen_text(stream.getvalue())
     assert "Companies: 1 company" in text
     assert "Model information" not in text and "Company components" not in text
-    assert "Review save changes" in text
+    assert "Continue with 1 combined contact" in text
 
 
 def test_copy_back_returns_to_source_without_changing_destination(monkeypatch):

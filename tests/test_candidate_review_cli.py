@@ -49,7 +49,7 @@ def test_review_transcript(case, answers, monkeypatch):
         assert "Company team" in text and "shared@company.example — work" in text
         assert "jane@outside.example — work" in text
     if case == "reselect":
-        final = text.rsplit("Contact to save:", 1)[1]
+        final = text.rsplit("Proposed contacts:", 1)[1]
         assert "empty@other.example" in final and "jane@" not in final
     save_capture(os.environ.get("CONTACTS_CLI_CANDIDATE_TRANSCRIPTS"), case, stream.getvalue(), {})
 
@@ -146,8 +146,8 @@ def test_long_groups_and_names_keep_all_numbers(monkeypatch):
     replies.assert_finished()
     text = screen_text(stream.getvalue())
     assert "  14." in text and "25. Observed Person 24" in text
-    assert "Contact to save: 1 contact" in text
-    assert "Observed Person 24" in text.rsplit("Contact to save:", 1)[1]
+    assert "Proposed contacts: 1" in text
+    assert "Observed Person 24" in text.rsplit("Proposed contacts:", 1)[1]
     save_capture(
         os.environ.get("CONTACTS_CLI_CANDIDATE_TRANSCRIPTS"),
         "pages-and-names",
@@ -245,6 +245,7 @@ def test_review_option_help_is_explicit(capsys):
     help_text = capsys.readouterr().out
     assert "--review" not in help_text and "--email-label LABEL" in help_text
     assert "Create or update contacts from participants in Gmail messages." in help_text
+    assert "Continue with separate contacts or combine addresses into one contact" in help_text
     assert "confirm changes before saving" in help_text
 
 
@@ -255,7 +256,7 @@ def test_bare_resume_picker_can_open_review(discovery_api, monkeypatch):
     assert cli.main(["collect-contact", "--resume"]) == 0
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    assert "Contact to save: 1 contact" in text
+    assert "Proposed contacts: 1" in text
     assert "Observed names: 1 name" not in text
     assert "Team" in text
     assert "Combine selected proposals into one contact" not in text
@@ -265,7 +266,7 @@ def test_changed_name_can_return_to_single_observed_name(monkeypatch):
     stream, replies = terminal(monkeypatch, ["1", "1", "t", "Replacement", "1", "1", "q"])
     review_candidates(result(), settings())
     replies.assert_finished()
-    final = screen_text(stream.getvalue()).rsplit("Contact to save:", 1)[1]
+    final = screen_text(stream.getvalue()).rsplit("Proposed contacts:", 1)[1]
     assert "Jane Doe" in final and "Replacement" not in final
 
 
@@ -277,5 +278,5 @@ def test_cli_name_review_is_one_timestamped_block(discovery_api, monkeypatch):
     assert cli.main(["collect-contact", "--search", http.source.data["query"]]) == 0
     replies.assert_finished()
     text = screen_text(stream.getvalue())
-    name_block = text.split("Edit contact: 1 contact", 1)[1].split("Choose an option", 1)[0]
+    name_block = text.split("Edit contact:", 1)[1].split("Choose an option", 1)[0]
     assert not re.search(r"\[\d{2}:\d{2}:\d{2}\]", name_block)

@@ -85,6 +85,7 @@ def reconcile(
                 )
                 if complete:
                     review.skipped_unchanged += 1
+                    review.unchanged_targets.add(resource)
                     continue
             raise SyncError("Existing contact matches require interactive review; no changes made.")
         if len(found) == 1 and ("email" in found[0][2] or "previous save" in found[0][2]):
@@ -92,7 +93,7 @@ def reconcile(
             continue
         from .collection_decisions import match_choice
 
-        choice = match_choice(number, identities[number], found)
+        choice = match_choice(bodies[number], found, details)
         if choice == "s":
             continue
         if choice == "c":
@@ -118,6 +119,7 @@ def reconcile(
         memberships_changed = add_memberships(merge, labels)
         if not differences and not memberships_changed and not missing:
             review.skipped_unchanged += len(numbers)
+            review.unchanged_targets.add(resource)
         else:
             review.merges[resource] = merge
     return review

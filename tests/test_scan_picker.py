@@ -137,7 +137,7 @@ def test_picker_selected_incomplete_scan_resumes_normally(discovery_api, monkeyp
         assert session.snapshot()["complete"]
     assert closed == [True]
     text = screen_text(stream.getvalue())
-    assert "Discovery finished: 4 messages" in text
+    assert "Discovery finished: 4 messages inspected." in text
     assert text.count("Incomplete scans:") == 1
 
 

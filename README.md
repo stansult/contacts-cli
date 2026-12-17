@@ -107,11 +107,11 @@ See the [JSON format](docs/contact-input.md) and [import guide](docs/importing-c
 ```
 
 Reads From, To, and Cc, excludes your sending addresses, and saves discovery progress locally.
-Select participants to create separate contacts, or combine selected addresses into one contact.
+Press `s` to continue with separate contacts or `c` to combine selected addresses into one contact.
 Review personal names or choose a company-only contact; optionally copy selected company,
 address, and other information from a saved contact or JSON file. Company-name selection
-does not copy unrelated fields. All edits return to one preview. Existing
-contacts are checked before creating or merging; review the changes and confirm before saving.
+does not copy unrelated fields. After checking for existing contacts, the CLI shows which
+contacts it will create or update. Review the changes and confirm before saving.
 
 Ctrl+C offers pause/resume or incomplete results. Scans with 500+ listed messages or an
 undetermined size require workload confirmation. Saved scans retain discovery and save-outcome

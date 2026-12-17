@@ -10,7 +10,7 @@
       "t",
       "Example Company",
       "b",
-      "x",
+      "u",
       "y",
       "s",
       "q"
@@ -18,7 +18,7 @@
     "expected_text": [
       "Company: Example Company",
       "Back to edit",
-      "Ready to save: 2 contacts to create."
+      "Ready to save: 2 new contacts"
     ],
     "shared_file": false
   },
@@ -42,7 +42,7 @@
     "expected_text": [
       "Company: Model Company",
       "Reset these draft edits",
-      "Ready to save: 1 contact to create."
+      "Ready to save: 1 new contact"
     ],
     "shared_file": false
   },

@@ -419,8 +419,8 @@ def parser() -> argparse.ArgumentParser:
         help="Create or update contacts from Gmail participants",
         description="Create or update contacts from participants in Gmail messages.\n"
         "Search by query or label, or resume a saved scan.\n"
-        "Review participants, optionally combine them or copy shared information,\n"
-        "then confirm changes before saving.",
+        "Continue with separate contacts or combine addresses into one contact.\n"
+        "Review existing matches, then confirm changes before saving.",
     )
     collection.add_argument(
         "--diagnostics", action="store_true", help="Save detailed local API run diagnostics"

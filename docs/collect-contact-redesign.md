@@ -37,18 +37,18 @@ opens the relevant editor rather than repeating an error.
 ### 2. Review contacts in one place
 
 Use one draft representation and one review screen as the home for all edits. Do not describe
-these as models, shared entries, proposals, or recipient assignments in normal UI text.
+these as models, shared entries, or recipient assignments in normal UI text.
 
 For a single contact, show its name/company and selected addresses directly, with actions for:
 
 - Edit name or company.
 - Copy additional information from a saved contact.
-- Review save changes.
+- Continue with this contact, or continue with one combined contact and offer Undo combination.
 - Back to address selection, or Cancel.
 
 For multiple contacts, show a compact contact list. A contact number opens the same editor used
-for one contact. Also offer Combine selected addresses into one contact and Copy information to
-contacts. Avoid a separate shared-information review screen.
+for one contact. Lead with Continue with N separate contacts and Combine into one contact.
+Offer optional copying below these choices. Avoid a separate shared-information review screen.
 
 The editor shows all draft content once, supports clearing a name/company and removing copied
 information, and returns to the same review screen. Editing a name must not silently remove
@@ -68,24 +68,25 @@ Company selection means selecting a company name, not a source for unrelated fie
 Example after combining and choosing a company:
 
 ```text
-Contact to save
+Proposed contacts: 1
+  1. Company: Example Company
+     - alice@example.com
+     - bob@example.com
+     - casey@example.com
+     - drew@example.com
 
-Company: Example Company
-Emails: 4 addresses
-  - alice@example.com
-  - bob@example.com
-  - casey@example.com
-  - drew@example.com
+  s       Continue with 1 combined contact
+  u       Undo combination
 
-  e   Edit name or company
-  a   Copy additional information from a saved contact
-  s   Review save changes
-  b   Back to address selection
-  q   Cancel
+  e       Edit name or company
+  a       Copy information from a saved contact
+
+  b       Back to address selection
+  q       Cancel
 ```
 
-The draft does not say “New contact” before matching establishes whether it is a creation or update.
-The company is displayed once. Long contents use the existing compact/full/page viewer.
+The draft leaves creation or update open until matching. The company appears once.
+Long contents use the existing compact/full/page viewer.
 
 ### Optional copying
 
@@ -121,7 +122,7 @@ noninteractive behavior and --apply restrictions; do not silently ignore or drop
 If these shortcuts cannot use the same draft representation without a second assignment system,
 resolve that implementation decision before coding rather than retaining the confusing old UI.
 
-### 3. Review save changes and save
+### 3. Check matches and confirm changes
 
 Continue performs existing-contact matching and prepares the final save plan:
 
@@ -134,7 +135,11 @@ Continue performs existing-contact matching and prepares the final save plan:
 - Conflicting values: review only the differences. Keep existing values by default; retain
   Replace/Keep both where supported. Reuse validation and merge computation, not every old prompt.
 
-The final screen shows creations, updates, and requested contact labels, then Save / Back to edit /
+Compare incoming and existing details together. For one name match offer Update (`u`).
+For multiple saved contacts, number the choices and show the match reasons.
+
+The final screen lists Create and Update actions in draft order, with field changes and
+new contact labels under the affected contact. Writes follow that order. Offer Save / Back to edit /
 Cancel. This is the only ordinary save confirmation. Existing-contact decisions must identify
 whether the user is updating an individual contact or creating a new combined company contact.
 Combining four people cannot implicitly merge those four saved contacts.

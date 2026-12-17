@@ -31,7 +31,7 @@ message HTTP 404 to an omission and an HTTP 400 explicitly naming an invalid/exp
 to a listing restart. Other errors remain failures. Existing collect-email behavior is unchanged.
 
 Candidate combining, name/company edits, and optional copying share one local draft review.
-Current-contact reconciliation and guarded saving follow Review save changes. The CLI exposes
+Continue checks for existing contacts before the final save preview. The CLI exposes
 `--list-scans`, `--resume [SCAN_ID]`, confirmed `--delete-scan SCAN_ID`, and `--scan-store PATH`.
 Management is local; resume verifies the account before message access. Effective search criteria
 are shown before scanning; new inputs are validated before authorization. `--apply` bypasses only eligible final save confirmation; it does not bypass review decisions.
@@ -118,7 +118,8 @@ avoids scanning the whole mailbox just to determine its size. Counts describe li
 frozen mailbox snapshot. Do not show a precise percentage or ETA.
 
 Progress shows inspected messages and unique candidates with the shared elapsed-time display.
-Long completed/interrupted progress segments retain their measured duration. Pauses report
+Completed and reopened scans show the inspected message count, with the candidate count
+in the results list. Long completed/interrupted progress segments retain their measured duration. Pauses report
 inspected and candidate counts plus a working resume command. The first Ctrl+C during discovery
 offers Continue / Review incomplete results / Exit and resume.
 A second Ctrl+C exits; the last committed checkpoint remains. Noninteractive interruption returns
@@ -211,7 +212,7 @@ participants (the default), continued scanning, or exit. Saved review does not c
 listing/metadata or change the checkpoint; account validation still runs. Continued scanning
 uses the existing workload guard. Without a terminal, explicit resume retains scan-and-list
 behavior. Bare `collect-contact` shows short source examples, with no store or account access.
-Draft review exposes optional copying and Review save changes.
+Draft review offers optional copying and identifies whether Continue keeps contacts separate or combined.
 
 `scan_reuse.py` compares effective discovery settings before interactive new-scan creation.
 It excludes the descriptive label name from identity, but includes the resolved ID, exact query,
@@ -245,10 +246,15 @@ Source snapshots last for the session; current saved targets are read again befo
 assigned shared fields. It reads established matching fields and full possible targets, rechecks
 identity, consolidates unambiguous email ownership, and reuses `merge_values` while
 `collection_decisions.py` supplies collection-specific target/conflict choices. Sparse candidate numbers survive every
-stage. Saved targets receive one accumulated plan; unrelated saved records are never merged.
+stage. A single name match uses `u` to update after comparison. Multiple matches use local
+saved-contact numbers. The matching progress line shows the running count while reading contacts and ends
+with `Reading matching contacts: finished.` for a short read. For a fully satisfied request,
+the summary counts distinct saved targets separately from the number of completed drafts.
+Saved targets receive one accumulated plan; unrelated saved records are never merged.
 
 `collection_save.py` owns final consent and uses `create_label`, `create_contact`, and `apply_merge`
-without changing their request shapes, scopes, or verification contracts. Creation callbacks
+without changing their request shapes, scopes, or verification contracts. The preview and writes
+share one ordering by earliest draft number. Updates show field differences and new memberships. Creation callbacks
 record returned IDs before readback; existing callers omit the optional callbacks. The callback
 is not a new service operation. Preflight all updates before label writes, then recheck each update
 through the existing writer. Only clean completion permits final-confirmation bypass with `--apply`.

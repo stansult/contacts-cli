@@ -451,6 +451,13 @@ Review current transcripts from `test_collection_review_paths.py`, `test_collect
 folder. The intentional path file covers combined-company → Back → separate, copied subset →
 reset declined/accepted → combined, and supplied-file → cancelled source lookup → final Back.
 
+For a mix of existing and new contacts, review both possible orders in
+`test_mixed_contacts_match_details_and_save_order`. Check that Continue makes the separate
+contact choice explicit, that the name match shows both email addresses, and that the final
+preview shows only the added email on the update. Follow each contact from draft number to
+Create or Update and verify that progress follows the same order. Check the single-match
+Update key, multiple numbered matches, label-only updates, Undo combination, Back and Cancel.
+
 The offline review checks separate creation and repeat no-ops, company-only selection without
 unrelated fields, optional copying, explicit targets, conflicts, final cancellation, deleted
 results, uncertain writes, and compact/full/pages at 38×12, 90×24, and 140×65. It found and corrected:

@@ -92,7 +92,7 @@ def test_model_is_read_only_and_lazy(discovery_api, api, server, monkeypatch, ca
         assert reads[0][2]["sources"] == ["READ_SOURCE_TYPE_CONTACT"]
     assert server.writes == 0 and server.person == original
     if not cancel_early:
-        final = screen_text(stream.getvalue()).rsplit("Contact to save:", 1)[1]
+        final = screen_text(stream.getvalue()).rsplit("Proposed contacts:", 1)[1]
         assert "+1 202-555-0142 ext. 42" in final
         assert "Manager" not in final
 

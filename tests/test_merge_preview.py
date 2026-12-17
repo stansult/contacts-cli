@@ -205,5 +205,6 @@ def test_matching_contact_completion_message(api, server, capsys):
     assert result[resource]["resourceName"] == resource
     assert server.batch_reads == 1
     output = capsys.readouterr().err
-    assert output.endswith("Finished reading matching contacts: 1 of 1.\n")
+    assert "Reading matching contacts: 1 of 1" in output
+    assert output.endswith("Reading matching contacts: finished.\n")
     assert "finished:" not in output

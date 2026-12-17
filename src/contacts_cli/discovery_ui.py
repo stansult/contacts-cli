@@ -53,10 +53,14 @@ def resume_command(session, invocation=None):
     )
 
 
-def discovery_counts(state):
+def inspected_messages(state):
     messages = "message" if state["inspected"] == 1 else "messages"
+    return f"{state['inspected']} {messages} inspected"
+
+
+def discovery_counts(state):
     candidates = "candidate" if state["candidates"] == 1 else "candidates"
-    return f"{state['inspected']} {messages} inspected; {state['candidates']} unique {candidates}"
+    return f"{inspected_messages(state)}; {state['candidates']} unique {candidates}"
 
 
 def review_discovery(session, source, *, allow_large=False, interactive=None, invocation=None):
@@ -113,7 +117,7 @@ def review_discovery(session, source, *, allow_large=False, interactive=None, in
                 emit("Continuing discovery.")
             elif kind == "complete":
                 heading = "Saved results" if showing_saved else "Discovery finished"
-                emit(f"{heading}: {discovery_counts(state)}{duration}.")
+                emit(f"{heading}: {inspected_messages(state)}{duration}.")
                 if state["gaps"]:
                     emit(
                         f"Discovery has gaps in {state['gaps']} {'message' if state['gaps'] == 1 else 'messages'}; results are incomplete.",
